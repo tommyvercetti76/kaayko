@@ -22,7 +22,7 @@ function setStatus(id, msg, tone) { const el = $(id); if (!el) return; el.hidden
 function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function normaliseUrl(v) {
   let s = String(v || '').trim();
-  if (!s) return '';
+  if (!s || /\s/.test(s)) return '';   // a browser will percent-encode a space into a host; nobody means that
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
   try { const u = new URL(s); return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : ''; } catch { return ''; }
 }
@@ -139,10 +139,9 @@ function friendly(data, fallback) { return (data && (FRIENDLY[data.code] || data
 const CAPS = { email: false, lifetimeDays: 365, linkLimit: 25, analyticsDays: 7, sessionHours: 12 };
 function applyCaps() {
   const on = !!CAPS.email;
-  ['mk-email-field', 'ws-email', 'ws-email-dot', 'mg-lost'].forEach(id => { $(id).hidden = !on; });
+  ['ws-email', 'ws-email-dot', 'mg-lost'].forEach(id => { $(id).hidden = !on; });
   $('mg-lost-off').hidden = on;
-  if (!on) { $('mk-email').value = ''; $('recover-form').hidden = true; $('ws-email-form').hidden = true; }
-  renderFacts();
+  if (!on) { $('recover-form').hidden = true; $('ws-email-form').hidden = true; }
 }
 async function loadCaps() {
   const { ok, data } = await guestApi('/capabilities');
@@ -194,31 +193,19 @@ const MODE_NOTES = {
   dynamic: 'A kaay.link address behind the QR. Re-point it after printing; see every scan. Free for a year.',
   static: 'The address itself, drawn as a code. Nothing stored, nothing to see later, never changeable.'
 };
-function modeFacts(next) {
-  if (next === 'static') return ['the address itself', 'works forever', 'nothing stored', 'no access code', 'no scan counts', 'cannot be changed'];
-  const year = CAPS.lifetimeDays >= 365 ? 'a year' : `${CAPS.lifetimeDays} days`;
-  return ['short kaay.link address', 'change where it points', 'scans by day, device, country', 'night and day destinations', 'scan caps and end dates', 'campaign tags', 'access code shown once', `free for ${year}`];
-}
-function renderFacts() { $('mode-facts').innerHTML = modeFacts(mode).map(f => `<li>${escapeHtml(f)}</li>`).join(''); }
 function setMode(next) {
   mode = next;
   $('mode-dynamic').classList.toggle('active', next === 'dynamic'); $('mode-dynamic').setAttribute('aria-pressed', next === 'dynamic');
   $('mode-static').classList.toggle('active', next === 'static'); $('mode-static').setAttribute('aria-pressed', next === 'static');
   $('mode-note').textContent = MODE_NOTES[next];
-  $('mk-options').hidden = next === 'static';
   $('mk-submit').textContent = next === 'static' ? 'Make QR' : 'Create';
-  renderFacts();
   $('mk-foot').hidden = next === 'static';
-  if (next === 'static' && $('mk-utm-hint')) { $('mk-utm-hint').hidden = true; $('mk-utm-hint').innerHTML = ''; }
 }
 $('mode-dynamic').addEventListener('click', () => setMode('dynamic'));
 $('mode-static').addEventListener('click', () => setMode('static'));
 
 /* Night routing (time-of-day windows, evaluated on the server in this zone) */
 function browserTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } }
-$('mk-tz').value = browserTz();
-$('mk-night-on').addEventListener('change', () => { $('mk-night-fields').hidden = !$('mk-night-on').checked; if ($('mk-night-on').checked) $('mk-night-url').focus(); });
-$('mk-ask-on').addEventListener('change', () => { $('mk-ask-fields').hidden = !$('mk-ask-on').checked; if ($('mk-ask-on').checked) $('mk-ask-q').focus(); });
 
 /* One question at the scan. Read from the maker (mk) or the detail form (dt).
    Returns { value } (an object, or null when the box is unticked) or { error }. */
@@ -241,27 +228,6 @@ function answersHtml(t) {
     : 'Nobody has answered yet. The question shows the moment someone scans.';
   return `<div class="mini-list answers"><div><h4>${escapeHtml(t.question)}</h4><ul>${parts}</ul><p class="note">${escapeHtml(line)}</p></div></div>`;
 }
-$('mk-utm-on').addEventListener('change', () => { $('mk-utm-fields').hidden = !$('mk-utm-on').checked; if ($('mk-utm-on').checked) $('mk-utm-source').focus(); });
-$('mk-limit-on').addEventListener('change', () => { $('mk-limit-fields').hidden = !$('mk-limit-on').checked; if ($('mk-limit-on').checked) $('mk-max').focus(); });
-
-/* Campaign tags a pasted address already carries, read back in plain words. */
-$('mk-url').addEventListener('input', () => {
-  const hint = $('mk-utm-hint');
-  const d = (window.KortexUtm && mode === 'dynamic') ? KortexUtm.decode(normaliseUrl($('mk-url').value) || $('mk-url').value) : null;
-  if (!d || !d.hasTags) { hint.hidden = true; hint.innerHTML = ''; return; }
-  // The form carries source, medium and campaign; term and content stay on the address.
-  const movable = ['utm_source', 'utm_medium', 'utm_campaign'];
-  try { const keep = new URL(d.cleanUrl); ['utm_term', 'utm_content'].forEach(k => { if (d.tags[k]) keep.searchParams.set(k, d.tags[k]); }); d.cleanUrl = keep.toString(); } catch {}
-  if (!movable.some(k => d.tags[k])) { hint.hidden = true; hint.innerHTML = ''; return; }
-  hint.hidden = false;
-  hint.innerHTML = `This address already carries campaign tags: ${KortexUtm.chips(d.tags).map(c => `<b>${escapeHtml(c.label)}</b> ${escapeHtml(c.value)}`).join(' · ')}. ${escapeHtml(KortexUtm.sentence(d.tags))} <button type="button" class="action-link quiet" id="mk-utm-move">Move them into the link</button>`;
-  $('mk-utm-move').addEventListener('click', () => {
-    $('mk-url').value = d.cleanUrl;
-    $('mk-options').open = true; $('mk-utm-on').checked = true; $('mk-utm-fields').hidden = false;
-    $('mk-utm-source').value = d.tags.utm_source || ''; $('mk-utm-medium').value = d.tags.utm_medium || ''; $('mk-utm-campaign').value = d.tags.utm_campaign || '';
-    hint.hidden = true; hint.innerHTML = '';
-  });
-});
 
 function dateInputValue(iso) {
   if (!iso) return '';
@@ -314,8 +280,6 @@ function bindPlacementLabel(prefix) {
   select.addEventListener('change', () => { sync(); if (!field.hidden) input.focus(); });
   sync();
 }
-$('mk-placement').innerHTML = placementOptions('');
-bindPlacementLabel('mk');
 /* Each reader returns { value, error }: the value the API takes (null clears) or the sentence to show. */
 function placementFromFields(prefix) {
   const key = $(`${prefix}-placement`).value;
@@ -391,7 +355,7 @@ function showResult(r) {
 }
 function resetMaker() {
   $('result').classList.remove('show'); $('make-form').hidden = false;
-  $('mk-url').value = ''; $('mk-title').value = ''; $('mk-url').focus();
+  $('mk-url').value = ''; $('mk-url').focus();
 }
 
 $('make-form').addEventListener('submit', async (e) => {
@@ -405,51 +369,10 @@ $('make-form').addEventListener('submit', async (e) => {
     showResult({ kind: 'static', text: url, qr });
     return;
   }
-  let schedule;
-  if ($('mk-night-on').checked) {
-    const nightUrl = normaliseUrl($('mk-night-url').value);
-    if (!nightUrl) { setAlert('mk-alert', 'error', 'Enter the night destination, or untick night routing.'); $('mk-options').open = true; $('mk-night-url').focus(); return; }
-    schedule = { timezone: $('mk-tz').value.trim() || browserTz(), windows: [{ label: 'night', start: $('mk-night-start').value || '18:00', end: $('mk-night-end').value || '06:00', url: nightUrl }] };
-  }
-  let limits, expiresAt, utm;
-  if ($('mk-limit-on').checked) {
-    const max = $('mk-max').value.trim();
-    const fallbackRaw = $('mk-fallback').value.trim();
-    const fallbackUrl = fallbackRaw ? normaliseUrl(fallbackRaw) : null;
-    $('mk-options').open = true;
-    if (fallbackRaw && !fallbackUrl) { setAlert('mk-alert', 'error', 'Enter a full web address for the fallback, or leave it empty.'); $('mk-fallback').focus(); return; }
-    if (max && !/^\d+$/.test(max)) { setAlert('mk-alert', 'error', 'The scan limit must be a whole number.'); $('mk-max').focus(); return; }
-    expiresAt = expiryFromDateInput($('mk-expires').value);
-    if (!max && !expiresAt) { setAlert('mk-alert', 'error', 'Enter a number of scans or an end date, or untick the limit.'); $('mk-max').focus(); return; }
-    if ($('mk-expires').value && !expiresAt) { setAlert('mk-alert', 'error', 'That end date is not valid.'); $('mk-expires').focus(); return; }
-    if (expiresAt && new Date(expiresAt) < new Date()) { setAlert('mk-alert', 'error', 'The end date is already in the past.'); $('mk-expires').focus(); return; }
-    if (max || fallbackUrl) limits = { maxClicks: max ? Number(max) : undefined, fallbackUrl: fallbackUrl || undefined };
-  }
-  if ($('mk-utm-on').checked) { const tags = utmFromFields('mk'); if (Object.keys(tags).length) utm = tags; }
-  const placement = placementFromFields('mk'), economics = economicsFromFields('mk', ''), campaignWindow = campaignWindowFromFields('mk');
-  const measureProblem = placement.error || economics.error || campaignWindow.error;
-  if (measureProblem) { setAlert('mk-alert', 'error', measureProblem); $('mk-options').open = true; $('mk-measure').open = true; return; }
-  const ask = askFromFields('mk');
-  if (ask.error) { setAlert('mk-alert', 'error', ask.error); $('mk-options').open = true; $('mk-ask-q').focus(); return; }
-  const campaign = $('mk-campaign').value.trim();
-  if (campaign && !(utm && utm.utm_campaign)) utm = { ...utm, utm_campaign: campaign };
+  // One field. A name, phone-specific addresses, a night address, limits, tags
+  // and a question are set on the link's own page, once there is a link.
   const btn = $('mk-submit'); btn.disabled = true; btn.textContent = 'Checking…';
-  const body = {
-    destination: url,
-    title: $('mk-title').value.trim() || undefined,
-    iosDestination: normaliseUrl($('mk-ios').value) || undefined,
-    androidDestination: normaliseUrl($('mk-android').value) || undefined,
-    email: $('mk-email').value.trim() || undefined,
-    schedule,
-    limits,
-    expiresAt,
-    utm,
-    placement: placement.value || undefined,
-    economics: economics.value || undefined,
-    campaignWindow: campaignWindow.value || undefined,
-    ask: ask.value || undefined,
-    website: $('mk-website').value || undefined
-  };
+  const body = { destination: url, website: $('mk-website').value || undefined };
   const { ok, data } = await guestApi('/links', { method: 'POST', body });
   btn.disabled = false; btn.textContent = 'Create';
   if (!ok) {
@@ -458,7 +381,7 @@ $('make-form').addEventListener('submit', async (e) => {
     return;
   }
   saveGuestSession(data.session, data.workspace);
-  showResult({ kind: 'dynamic', link: data.link, qrPng: data.qr.png, accessCode: data.accessCode, email: body.email, emailSent: !!(data.accessCode && body.email), emailDelivery: data.emailDelivery, workspace: data.workspace });
+  showResult({ kind: 'dynamic', link: data.link, qrPng: data.qr.png, accessCode: data.accessCode, emailDelivery: data.emailDelivery, workspace: data.workspace });
 });
 
 $('rs-copy-url').addEventListener('click', () => copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')));
@@ -544,7 +467,7 @@ async function openWorkspaceFromSession(revived) {
   if ((data.readOnly || isSampleWorkspace(data.workspace)) && !demoFocus) { clearGuestSession(); renderWorkspace(null); return false; }
   wsLinks = demoFocus ? data.links.filter(l => l.code === demoFocus) : data.links;
   wsMeta = data.workspace; renderWorkspace(data.workspace, revived);
-  if (demoFocus && wsLinks.length) { await openDetail(demoFocus); const d = $('detail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (demoFocus && wsLinks.length) await openDetail(demoFocus);
   return true;
 }
 function renderWorkspace(ws, revived) {
@@ -601,7 +524,7 @@ function fillNightFields(schedule) {
 }
 function lightFields(fields) {
   const els = fields.filter(Boolean);
-  els.forEach(el => el.classList.add('prefill-hl'));
+  els.forEach(el => { el.classList.add('prefill-hl'); for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; });
   if (!els.length) return;
   els[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => els[0].focus({ preventScroll: true }), 400);
@@ -644,8 +567,13 @@ let detailSeq = 0;
 let shareReveal = null;
 async function openDetail(code) {
   const seq = ++detailSeq;
+  // The status line sits under the first Save; anything said from further down the page is brought into view.
+  const say = (msg, tone) => { setStatus('dt-status', msg, tone); const el = $('dt-status'); if (msg && el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   openCode = code; pendingAction = null; renderWorkspace(wsMeta);
-  const box = $('detail'); box.hidden = false; box.innerHTML = '<p class="note">Loading scans…</p>';
+  const box = $('detail');
+  const sameLink = box.dataset.code === code;
+  const keepOpen = sameLink ? [...box.querySelectorAll('details[open]')].map(d => d.id) : [];
+  box.dataset.code = code; box.hidden = false; box.innerHTML = '<p class="note">Loading…</p>';
   const { ok, data } = await guestApi(`/links/${encodeURIComponent(code)}/analytics?tz=${encodeURIComponent(browserTz())}`);
   if (seq !== detailSeq) return; // a newer link was opened meanwhile
   if (!ok) { box.innerHTML = `<p class="alert error show">${escapeHtml(friendly(data, 'Could not load this link.'))}</p>`; return; }
@@ -654,25 +582,50 @@ async function openDetail(code) {
   const nightWin = nightWindowOf(link.schedule);
   const stateLine = (link.status === 'blocked' ? `Blocked by the safety check. <a href="/kortex/appeal?code=${encodeURIComponent(link.code)}" style="color:var(--gold)">Request a review</a>.` : link.status === 'held' ? 'Under review; it goes live once checked.' : (!link.enabled ? 'Paused: scans see a "link disabled" page.' : 'Live.'))
     + (nightWin ? ` ${escapeHtml(nightSummary(link.schedule))}.` : '') + (limitSummary(link) ? ` ${escapeHtml(limitSummary(link))}` : '')
-    + ` <b>${data.lifetime.clicks}</b> scans lifetime, last ${fmtAgo(data.lifetime.lastClickedAt)}; scan detail covers the last ${days} days.`;
+    + ` <b>${data.lifetime.clicks}</b> ${data.lifetime.clicks === 1 ? 'scan' : 'scans'}${data.lifetime.lastClickedAt ? `, the last ${fmtAgo(data.lifetime.lastClickedAt)}` : ''}.`;
+  // The folds a person had open stay open when the same link is drawn again (a save, a dismissal, a share).
+  const opened = id => keepOpen.includes(id);
+  const summary = (a.points || []).length ? KortexViews.plainSummary(a) : '<p class="ac-plain">No scans yet. Scan the code once with your own phone and it shows here within a minute.</p>';
   const points = (a.points || []).map(p => ptOf(p, false));
   const lostPoints = ((a.outcomes && a.outcomes.points) || []).map(ptOfLost);
-  const variation = variationOf(link);
   const placement = placementSelection(link);
   const reveal = shareReveal && shareReveal.code === code ? shareReveal : null; shareReveal = null;
   const shareLine = link.shared ? `Shared, read-only, ${link.shareExpiresAt ? `until ${fmtDate(link.shareExpiresAt)}` : 'with no end date'}. The address was shown once; a new one replaces it.` : '';
+  box.className = 'detail lp';
   box.innerHTML = `
-    <div>
-      <p class="note">${escapeHtml(variation.blurb)}</p>
-      ${answersHtml(data.answers)}
+    <div class="short-line"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span><button type="button" class="action-link quiet" id="dt-copy">Copy</button></div>
+    <p class="note lp-state">${stateLine}</p>
+    <form id="dt-form" novalidate>
+      <div class="field"><label class="field-label" for="dt-url">Points to</label><input class="field-input big" id="dt-url" type="url" inputmode="url" value="${escapeHtml((link.destinations && link.destinations.web) || '')}"></div>
+      <button type="submit" class="btn-submit">Save</button>
+      <p class="status" id="dt-status" hidden></p>
+    </form>
+    ${summary}
+    ${answersHtml(data.answers)}
+    <details class="options lp-fold" id="dt-fold-scans"${opened('dt-fold-scans') || reveal ? ' open' : ''}>
+      <summary>See scans</summary>
+      <p class="note">Scan detail covers the last ${days} days; the total above never resets.</p>
       <div id="dt-actions"></div>
-      ${viewsHtml('dt')}
-      <div class="mini-list">
-        <div><h4>Recent scans</h4><ul>${scans}</ul></div>
-        <div><h4>Status</h4><p class="note">${stateLine}</p></div>
+      ${viewsHtml('dt', ['graphs', 'table'])}
+      <div class="mini-list"><div><h4>Recent scans</h4><ul>${scans}</ul></div></div>
+      <div class="actions lp-acts">
+          <button type="button" class="action-link quiet" id="dt-csv">Download CSV</button>
+          <span class="action-dot" aria-hidden="true">&middot;</span>
+          <button type="button" class="action-link quiet" id="dt-share">${link.shared ? 'Stop sharing' : 'Share report'}</button>
+          ${link.shared ? '<span class="action-dot" aria-hidden="true">&middot;</span><button type="button" class="action-link quiet" id="dt-share-rotate">New share address</button>' : ''}
       </div>
-      <div class="mini-list">
-        <div>
+        ${shareLine ? `<p class="note">${shareLine}</p>` : ''}
+        ${reveal ? `<div class="share-box"><div class="short-line"><span class="short-url">${escapeHtml(reveal.shareUrl)}</span><button type="button" class="action-link quiet" id="dt-share-copy">Copy</button></div><p class="note">Shown once. Anyone holding this address can read this one report${reveal.expiresAt ? ` until ${fmtDate(reveal.expiresAt)}` : ''}, nothing else.</p></div>` : ''}
+    </details>
+    <details class="options lp-fold" id="dt-fold-qr"${opened('dt-fold-qr') ? ' open' : ''}>
+      <summary>QR code</summary>
+      ${link.status === 'held' || link.status === 'blocked' ? '<p class="note">The QR image is available once the link is live.</p>' : `<div class="qr-frame"><img alt="QR code" src="${escapeHtml(qrSrc(link.qrUrl))}"></div>`}
+      ${link.status === 'held' || link.status === 'blocked' ? '' : `<div class="field-row qr-colours">
+        <div class="field"><label class="field-label" for="dt-ink">Ink</label><input class="field-input" id="dt-ink" type="color" value="#000000"></div>
+        <div class="field"><label class="field-label" for="dt-paper">Paper</label><input class="field-input" id="dt-paper" type="color" value="#ffffff"></div>
+      </div>
+      <p class="note"><a class="action-link quiet" id="dt-png" href="${escapeHtml(qrSrc(link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG at print size</a> <a class="action-link quiet" id="dt-svg" href="${escapeHtml(qrSrc(link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">SVG</a> <span id="dt-colour-note">Keep the ink dark and the paper light, or phones struggle.</span></p>`}
+      <div class="lp-sim">
           <h4>Try it before you print</h4>
           <div class="field-row">
             <div class="field"><label class="field-label" for="dt-sim-platform">Phone</label><select class="field-select" id="dt-sim-platform"><option value="ios">iPhone</option><option value="android">Android</option><option value="web">Computer</option></select></div>
@@ -680,20 +633,11 @@ async function openDetail(code) {
           </div>
           <button type="button" class="action-link" id="dt-sim-go">Show me where it goes</button>
           <div id="dt-sim-out" class="note" aria-live="polite"></div>
-        </div>
       </div>
-    </div>
-    <div class="detail-side">
-      ${link.status === 'held' || link.status === 'blocked' ? '<p class="note">The QR image is available once the link is live.</p>' : `<div class="qr-frame"><img alt="QR code" src="${escapeHtml(qrSrc(link.qrUrl))}"></div>`}
-      <div class="short-line"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span><button type="button" class="action-link quiet" id="dt-copy">Copy</button></div>
-      ${link.status === 'held' || link.status === 'blocked' ? '' : `<div class="field-row qr-colours">
-        <div class="field"><label class="field-label" for="dt-ink">Ink</label><input class="field-input" id="dt-ink" type="color" value="#000000"></div>
-        <div class="field"><label class="field-label" for="dt-paper">Paper</label><input class="field-input" id="dt-paper" type="color" value="#ffffff"></div>
-      </div>
-      <p class="note"><a class="action-link quiet" id="dt-png" href="${escapeHtml(qrSrc(link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG at print size</a> <a class="action-link quiet" id="dt-svg" href="${escapeHtml(qrSrc(link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">SVG</a> <span id="dt-colour-note">Keep the ink dark and the paper light, or phones struggle.</span></p>`}
-      <form id="dt-form">
+    </details>
+    <details class="options lp-fold" id="dt-fold-more"${opened('dt-fold-more') ? ' open' : ''}>
+      <summary>More settings</summary>
         <div class="field"><label class="field-label" for="dt-title">Name</label><input class="field-input" id="dt-title" maxlength="120" value="${escapeHtml(link.title || '')}"></div>
-        <div class="field"><label class="field-label" for="dt-url">Points to</label><input class="field-input" id="dt-url" type="url" value="${escapeHtml((link.destinations && link.destinations.web) || '')}"></div>
         <div class="field-row">
           <div class="field"><label class="field-label" for="dt-ios">iPhone destination</label><input class="field-input" id="dt-ios" type="url" placeholder="same as above" value="${escapeHtml((link.destinations && link.destinations.ios) || '')}"></div>
           <div class="field"><label class="field-label" for="dt-android">Android destination</label><input class="field-input" id="dt-android" type="url" placeholder="same as above" value="${escapeHtml((link.destinations && link.destinations.android) || '')}"></div>
@@ -721,6 +665,8 @@ async function openDetail(code) {
           <div class="field"><label class="field-label" for="dt-expires">Ends on (end of that day)</label><input class="field-input" id="dt-expires" type="date" value="${escapeHtml(dateInputValue(link.expiresAt))}"></div>
         </div>
         <div class="field"><label class="field-label" for="dt-fallback">After the limit, send people to</label><input class="field-input" id="dt-fallback" type="url" placeholder="leave empty for a plain page" value="${escapeHtml((link.limits && link.limits.fallbackUrl) || '')}"></div>
+      <details class="options" id="dt-fold-measure"${opened('dt-fold-measure') ? ' open' : ''}>
+        <summary>Measuring a campaign</summary>
         <div class="field-row">
           <div class="field"><label class="field-label" for="dt-utm-source">Source tag</label><input class="field-input" id="dt-utm-source" maxlength="100" placeholder="poster" value="${escapeHtml((link.utm && link.utm.utm_source) || '')}"></div>
           <div class="field"><label class="field-label" for="dt-utm-medium">Medium tag</label><input class="field-input" id="dt-utm-medium" maxlength="100" placeholder="qr" value="${escapeHtml((link.utm && link.utm.utm_medium) || '')}"></div>
@@ -739,75 +685,67 @@ async function openDetail(code) {
           <div class="field"><label class="field-label" for="dt-camp-start">Campaign starts</label><input class="field-input" id="dt-camp-start" type="date" value="${escapeHtml(dateInputValue(link.campaignWindow && link.campaignWindow.startAt))}"></div>
           <div class="field"><label class="field-label" for="dt-camp-end">Campaign ends</label><input class="field-input" id="dt-camp-end" type="date" value="${escapeHtml(dateInputValue(link.campaignWindow && link.campaignWindow.endAt))}"></div>
         </div>
-        <button type="submit" class="btn-submit">Save</button>
-        <div class="actions" style="margin-top:8px">
-          <button type="button" class="action-link quiet" id="dt-toggle">${link.enabled ? 'Pause' : 'Resume'}</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="dt-delete">Delete</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="dt-csv">Download CSV</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="dt-share">${link.shared ? 'Stop sharing' : 'Share report'}</button>
-          ${link.shared ? '<span class="action-dot" aria-hidden="true">&middot;</span><button type="button" class="action-link quiet" id="dt-share-rotate">New share address</button>' : ''}
-        </div>
-        ${shareLine ? `<p class="note">${shareLine}</p>` : ''}
-        ${reveal ? `<div class="share-box"><div class="short-line"><span class="short-url">${escapeHtml(reveal.shareUrl)}</span><button type="button" class="action-link quiet" id="dt-share-copy">Copy</button></div><p class="note">Shown once. Anyone holding this address can read this one report${reveal.expiresAt ? ` until ${fmtDate(reveal.expiresAt)}` : ''}, nothing else.</p></div>` : ''}
-        <p class="status" id="dt-status" hidden></p>
-      </form>
+      </details>
+      <button type="submit" class="btn-submit" form="dt-form">Save settings</button>
+    </details>
+    <div class="actions lp-end">
+      <button type="button" class="action-link quiet" id="dt-toggle">${link.enabled ? 'Pause' : 'Resume'}</button>
+      <button type="button" class="action-link quiet lp-danger" id="dt-delete">Delete this link</button>
     </div>`;
-  renderActionCenter($('dt-actions'), a, { onAction: (finding, opts) => actOnFinding(code, finding, opts) });
+  renderActionCenter($('dt-actions'), a, { brief: true, onAction: (finding, opts) => actOnFinding(code, finding, opts) });
+  if (!sameLink) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   mountViews('dt', { points, lostPoints, hasCode: false, uniquePeople: a.unique ? a.unique.distinctVisitors : null, windowRows: link.schedule ? tallyOf(points, 'win').map(r => ({ ...r, value: r.value === '—' ? 'day address' : 'night address' })) : null, skyTitle: 'This link\'s scans, as a star each', mapTitle: 'Where each scan went' });
   bindPlacementLabel('dt');
   $('dt-copy').addEventListener('click', () => copyText(link.shortUrl, $('dt-copy')));
   if (reveal) $('dt-share-copy').addEventListener('click', () => copyText(reveal.shareUrl, $('dt-share-copy')));
   const mintShare = async (suffix) => {
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}/share${suffix}`, { method: 'POST', body: {} });
-    if (!k) { setStatus('dt-status', friendly(d, 'Could not share the report.'), 'err'); return; }
+    if (!k) { say( friendly(d, 'Could not share the report.'), 'err'); return; }
     shareReveal = { code, shareUrl: d.shareUrl, expiresAt: d.expiresAt };
     await openDetail(code);
-    setStatus('dt-status', 'Shared. Copy the address now: it is shown once.', 'ok');
+    say( 'Shared. Copy the address now: it is shown once.', 'ok');
   };
   $('dt-share').addEventListener('click', async () => {
     if (!link.shared) { mintShare(''); return; }
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}/share`, { method: 'DELETE' });
-    if (!k) { setStatus('dt-status', friendly(d, 'Could not stop sharing.'), 'err'); return; }
+    if (!k) { say( friendly(d, 'Could not stop sharing.'), 'err'); return; }
     await openDetail(code);
-    setStatus('dt-status', 'Sharing stopped. The public address no longer works.', 'ok');
+    say( 'Sharing stopped. The public address no longer works.', 'ok');
   });
   if (link.shared) $('dt-share-rotate').addEventListener('click', () => mintShare('/rotate'));
   $('dt-csv').addEventListener('click', () => guestDownload(`/links/${encodeURIComponent(code)}/analytics.csv`, `kortex-${code}-scans.csv`, $('dt-csv')));
   $('dt-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const url = normaliseUrl($('dt-url').value); if (!url) { setStatus('dt-status', 'Enter a full web address.', 'err'); return; }
+    const url = normaliseUrl($('dt-url').value); if (!url) { say( 'Enter a full web address.', 'err'); return; }
     const nightRaw = $('dt-night-url').value.trim();
     let schedule = null;
     if (nightRaw) {
       const nightUrl = normaliseUrl(nightRaw);
-      if (!nightUrl) { setStatus('dt-status', 'Enter a full web address for the night destination.', 'err'); return; }
+      if (!nightUrl) { say( 'Enter a full web address for the night destination.', 'err'); return; }
       schedule = { timezone: $('dt-tz').value.trim() || browserTz(), windows: [{ label: 'night', start: $('dt-night-start').value || '18:00', end: $('dt-night-end').value || '06:00', url: nightUrl }] };
     }
     const maxRaw = $('dt-max').value.trim();
-    if (maxRaw && !/^\d+$/.test(maxRaw)) { setStatus('dt-status', 'The scan limit must be a whole number.', 'err'); return; }
+    if (maxRaw && !/^\d+$/.test(maxRaw)) { say( 'The scan limit must be a whole number.', 'err'); return; }
     const fallbackRaw = $('dt-fallback').value.trim();
     const fallbackUrl = fallbackRaw ? normaliseUrl(fallbackRaw) : null;
-    if (fallbackRaw && !fallbackUrl) { setStatus('dt-status', 'Enter a full web address for the fallback, or leave it empty.', 'err'); return; }
+    if (fallbackRaw && !fallbackUrl) { say( 'Enter a full web address for the fallback, or leave it empty.', 'err'); return; }
     const expiresAt = $('dt-expires').value ? expiryFromDateInput($('dt-expires').value) : null;
-    if ($('dt-expires').value && !expiresAt) { setStatus('dt-status', 'That end date is not valid.', 'err'); return; }
+    if ($('dt-expires').value && !expiresAt) { say( 'That end date is not valid.', 'err'); return; }
     const limits = (maxRaw || fallbackUrl) ? { maxClicks: maxRaw ? Number(maxRaw) : undefined, fallbackUrl: fallbackUrl || undefined } : null;
     const utm = utmFromFields('dt');
     const placementIn = placementFromFields('dt'), economics = economicsFromFields('dt', $('dt-currency').value.trim()), campaignWindow = campaignWindowFromFields('dt');
     const measureProblem = placementIn.error || economics.error || campaignWindow.error;
-    if (measureProblem) { setStatus('dt-status', measureProblem, 'err'); return; }
+    if (measureProblem) { say( measureProblem, 'err'); return; }
     const askIn = askFromFields('dt');
-    if (askIn.error) { setStatus('dt-status', askIn.error, 'err'); return; }
+    if (askIn.error) { say( askIn.error, 'err'); return; }
     const iosRaw = $('dt-ios').value.trim(), androidRaw = $('dt-android').value.trim();
     const iosUrl = iosRaw ? normaliseUrl(iosRaw) : '', androidUrl = androidRaw ? normaliseUrl(androidRaw) : '';
-    if ((iosRaw && !iosUrl) || (androidRaw && !androidUrl)) { setStatus('dt-status', 'Enter full web addresses for the iPhone and Android destinations, or leave them empty.', 'err'); return; }
+    if ((iosRaw && !iosUrl) || (androidRaw && !androidUrl)) { say( 'Enter full web addresses for the iPhone and Android destinations, or leave them empty.', 'err'); return; }
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'PATCH', body: { destination: url, iosDestination: iosUrl, androidDestination: androidUrl, title: $('dt-title').value.trim(), placement: placementIn.value, economics: economics.value, campaignWindow: campaignWindow.value, ask: askIn.value, schedule, limits, expiresAt, utm } });
-    if (!k) { setStatus('dt-status', friendly(d, 'Could not save.') + (d.reasons ? ' ' + d.reasons.map(r => r.detail).join(' ') : ''), 'err'); return; }
+    if (!k) { say( friendly(d, 'Could not save.') + (d.reasons ? ' ' + d.reasons.map(r => r.detail).join(' ') : ''), 'err'); return; }
     const noted = await recordApplied(code, false);
     await openWorkspaceFromSession(); await openDetail(code);
-    setStatus('dt-status', noted ? 'Saved. Every scan now goes to the new address.' : 'Saved, but the change could not be recorded as a checkpoint.', noted ? 'ok' : 'err');
+    say( noted ? 'Saved. Every scan now goes to the new address.' : 'Saved, but the change could not be recorded as a checkpoint.', noted ? 'ok' : 'err');
   });
   $('dt-ask-on').addEventListener('change', () => { $('dt-ask-fields').hidden = !$('dt-ask-on').checked; });
   const simOut = $('dt-sim-out');
@@ -824,7 +762,7 @@ async function openDetail(code) {
   const recolour = () => {
     const ink = $('dt-ink'), paper = $('dt-paper'); if (!ink || !paper) return;
     const q = `?fg=${encodeURIComponent(ink.value.slice(1))}&bg=${encodeURIComponent(paper.value.slice(1))}`;
-    const img = document.querySelector('.qr-frame img'); if (img) img.src = `${qrSrc(link.qrUrl)}${q}`;
+    const img = box.querySelector('.qr-frame img'); if (img) img.src = `${qrSrc(link.qrUrl)}${q}`;
     $('dt-png').href = `${qrSrc(link.qrUrl)}${q}&size=1024`;
     $('dt-svg').href = `${qrSrc(link.qrUrl).replace(/\.png$/, '.svg')}${q}`;
     const lum = (h) => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); };
@@ -833,15 +771,15 @@ async function openDetail(code) {
   ['dt-ink', 'dt-paper'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', recolour); });
   $('dt-toggle').addEventListener('click', async () => {
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'PATCH', body: { enabled: !link.enabled } });
-    if (!k) { setStatus('dt-status', friendly(d, 'Could not update.'), 'err'); return; }
+    if (!k) { say( friendly(d, 'Could not update.'), 'err'); return; }
     const noted = await recordApplied(code, true);
     await openWorkspaceFromSession(); await openDetail(code);
-    if (!noted) setStatus('dt-status', 'Changed, but it could not be recorded as a checkpoint.', 'err');
+    if (!noted) say( 'Changed, but it could not be recorded as a checkpoint.', 'err');
   });
   $('dt-delete').addEventListener('click', async () => {
     if (!confirm('Delete this link? Anything printed with this QR will stop working. This cannot be undone.')) return;
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'DELETE' });
-    if (!k) { setStatus('dt-status', friendly(d, 'Could not delete.'), 'err'); return; }
+    if (!k) { say( friendly(d, 'Could not delete.'), 'err'); return; }
     openCode = null; $('detail').hidden = true; await openWorkspaceFromSession();
   });
 }
@@ -936,7 +874,7 @@ async function loadOverview(ws) {
   const observed = data.links.reduce((s, l) => s + l.observed, 0);
   $('ov-note').textContent = `${data.links.length} links · ${observed} scans in ${data.window.days} days · hours shown in ${browserTz()}`;
   renderWorkspaceQueue($('ov-queue'), data, { onOpen: async (code, finding) => { await openDetail(code); if (finding && finding.action) actOnFinding(code, finding); else $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
-  $('ov-views-host').innerHTML = '<div id="ov-insights"></div>' + viewsHtml('ov');
+  $('ov-views-host').innerHTML = '<div id="ov-insights"></div>' + viewsHtml('ov', ['graphs', 'table']);
   mountViews('ov', { points, lostPoints: [], hasCode: true, linkRows: data.links, uniquePeople: data.uniquePeople, skyTitle: 'Every scan in the workspace, as a star', mapTitle: 'Where the workspace\'s scans went' });
   renderInsights($('ov-insights'), data.insights, { keys: WORKSPACE_INSIGHT_KEYS, compact: true });
 }

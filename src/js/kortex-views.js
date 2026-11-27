@@ -73,10 +73,12 @@ function radarAxes(points, uniquePeople) {
   ];
 }
 const VIEW_TABS = [['table', 'Table'], ['graphs', 'Graphs'], ['spider', 'Spider'], ['map', 'Field Map'], ['sky', 'Sky']];
-function viewsHtml(id) {
+/** `only` limits the ways of looking (keys of VIEW_TABS, in that order). One way needs no switch, so none is drawn. */
+function viewsHtml(id, only) {
+  const tabs = only ? only.map(k => VIEW_TABS.find(([key]) => key === k)).filter(Boolean) : VIEW_TABS;
   return `<div class="views" id="${id}-views">
-    <div class="views-nav" role="group" aria-label="Ways of looking at it">${VIEW_TABS.map(([k, l], i) => `<button type="button" data-view="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
-    ${VIEW_TABS.map(([k], i) => `<div class="view-pane" data-pane="${k}" ${i ? 'hidden' : ''}></div>`).join('')}
+    ${tabs.length > 1 ? `<div class="views-nav" role="group" aria-label="Ways of looking at it">${tabs.map(([k, l], i) => `<button type="button" data-view="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>` : ''}
+    ${tabs.map(([k], i) => `<div class="view-pane" data-pane="${k}" ${i ? 'hidden' : ''}></div>`).join('')}
   </div>`;
 }
 /** ds = { points, lostPoints, hasCode, uniquePeople, windowRows, linkRows, skyTitle, mapTitle }. */
@@ -84,14 +86,16 @@ function mountViews(id, ds) {
   const root = $(`${id}-views`); if (!root) return;
   const d = { ...ds, points: ds.points || [], lostPoints: ds.lostPoints || [] };
   const panes = Object.fromEntries([...root.querySelectorAll('.view-pane')].map(p => [p.dataset.pane, p]));
-  panes.table.innerHTML = renderTables(d);
-  panes.graphs.innerHTML = renderGraphs(d);
-  panes.spider.innerHTML = renderRadar(d);
-  panes.map.innerHTML = `<div class="fm-wrap"><h5>${esc(d.mapTitle || 'Where every scan went')}</h5><div class="fm" data-fm></div></div>`;
-  panes.sky.innerHTML = `<div class="sky-wrap"><h5>${esc(d.skyTitle || 'Every scan, as a star')}</h5><canvas></canvas><div class="sky-legend"><span><i style="background:#d9bd7b"></i>QR scan</span><span><i style="background:#cdd6ec"></i>tap on the link</span><span>clock: hour of the day, your time · rings: days ago, today outermost · lines: the order they arrived</span></div></div>`;
+  if (panes.table) panes.table.innerHTML = renderTables(d);
+  if (panes.graphs) panes.graphs.innerHTML = renderGraphs(d);
+  if (panes.spider) panes.spider.innerHTML = renderRadar(d);
+  if (panes.map) panes.map.innerHTML = `<div class="fm-wrap"><h5>${esc(d.mapTitle || 'Where every scan went')}</h5><div class="fm" data-fm></div></div>`;
+  if (panes.sky) panes.sky.innerHTML = `<div class="sky-wrap"><h5>${esc(d.skyTitle || 'Every scan, as a star')}</h5><canvas></canvas><div class="sky-legend"><span><i style="background:#d9bd7b"></i>QR scan</span><span><i style="background:#cdd6ec"></i>tap on the link</span><span>clock: hour of the day, your time · rings: days ago, today outermost · lines: the order they arrived</span></div></div>`;
   attachTips(root);
   // The map and the sky measure their container, so they draw once their pane is visible.
-  const pending = { map: () => mountFieldMap(panes.map.querySelector('[data-fm]'), d.points, d.lostPoints, !!d.windowRows), sky: () => drawSky(panes.sky.querySelector('canvas'), d.points) };
+  const pending = {};
+  if (panes.map) pending.map = () => mountFieldMap(panes.map.querySelector('[data-fm]'), d.points, d.lostPoints, !!d.windowRows);
+  if (panes.sky) pending.sky = () => drawSky(panes.sky.querySelector('canvas'), d.points);
   root.querySelectorAll('.views-nav button').forEach(btn => btn.addEventListener('click', () => {
     root.querySelectorAll('.views-nav button').forEach(b => b.setAttribute('aria-pressed', b === btn));
     Object.entries(panes).forEach(([k, pane]) => { pane.hidden = k !== btn.dataset.view; });
@@ -484,8 +488,10 @@ function variationOf(link) {
   function sectionHtml(title, findings, empty, actions) {
     return `<section class="ac-section"><h5>${title}</h5>${findings.length ? `<div class="ki-grid">${findings.map(f => insightCard(f, actions)).join('')}</div>` : `<p class="ac-none">${empty}</p>`}</section>`;
   }
-  /** `onAction(finding)` for a CTA button, `onAction(finding, { dismissed })` for the Dismiss menu; a CTA link navigates on its own; `readOnly` hides all three. */
-  function renderActionCenter(container, analytics, { onAction, readOnly = false } = {}) {
+  /** `brief` (the free link page): no four-number strip, no five tabs. What needs a look, what is going well, then
+      every other finding that has something to say, once each; a finding with nothing to say is left out.
+      `onAction(finding)` for a CTA button, `onAction(finding, { dismissed })` for the Dismiss menu; a CTA link navigates on its own; `readOnly` hides all three. */
+  function renderActionCenter(container, analytics, { onAction, readOnly = false, brief = false } = {}) {
     if (!container) return;
     const a = analytics || {}, t = a.totals || {}, ac = a.actionCenter || {}, insights = a.insights || {};
     const observed = t.observed ?? t.events ?? 0;
@@ -499,11 +505,30 @@ function variationOf(link) {
     const metrics = `${PLAIN ? plainSummary(a) : ''}<div class="ac-metrics"><div class="ac-metric"><b>${useful}</b><span>${L[0]}</span></div><div class="ac-metric ac-m-lost"><b>${lost}</b><span>${L[1]}</span></div><div class="ac-metric ac-m-rescued"><b>${rescued}</b><span>${L[2]}</span></div><div class="ac-metric"><b>${pct(usefulRate)}</b><span>${L[3]}</span></div></div>
       ${PLAIN ? '' : `<p class="ac-support">${scans(observed)} observed · ${peopleLine(a.unique)}</p>`}`;
     if (observed < 5) {
-      container.innerHTML = `<div class="ac">${metrics}<p class="ac-low">Counts only for now: findings begin at five scans, timing and trend reads at thirty across several days.</p></div>`;
+      container.innerHTML = `<div class="ac">${brief ? '' : metrics}<p class="ac-low">Counts only for now: findings begin at five scans, timing and trend reads at thirty across several days.</p></div>`;
       return;
     }
     const pick = keys => (keys || []).map(k => insights[k]).filter(Boolean);
     const explore = ac.explore || {};
+    if (brief) {
+      const look = pick(ac.needsAttention).slice(0, 2), well = pick(ac.working).slice(0, 2);
+      const shown = new Set([...look, ...well].map(f => f.key));
+      const rest = [];
+      EXPLORE_TABS.forEach(([k]) => pick(explore[k]).forEach(f => { if (!shown.has(f.key) && f.status !== 'none' && !f.insufficient && f.key !== 'replay') { shown.add(f.key); rest.push(f); } }));
+      container.innerHTML = `<div class="ac">
+        ${lost || rescued ? `<p class="ac-support">${lost} did not get there${rescued ? `; ${rescued} went to the backup address` : ''}.</p>` : ''}
+        ${look.length ? sectionHtml('Worth a look', look, '', !readOnly) : ''}
+        ${well.length ? sectionHtml('Going well', well, '', false) : ''}
+        ${ac.sinceLastChange ? `<section class="ac-section"><h5>Since your last change</h5>${sinceHtml(ac.sinceLastChange)}</section>` : ''}
+        ${rest.length ? `<details class="ac-rest"><summary>${rest.length} more ${rest.length === 1 ? 'finding' : 'findings'}</summary><div class="ki-grid ki-compact">${rest.map(f => insightCard(f)).join('')}</div></details>` : ''}
+        ${look.length || well.length || rest.length ? '' : '<p class="ac-none">Nothing stands out yet.</p>'}
+      </div>`;
+      attachTips(container);
+      const found = el => insights[el.closest('[data-key]').dataset.key];
+      container.querySelectorAll('button.ki-cta').forEach(b => b.addEventListener('click', () => { if (onAction) onAction(found(b)); }));
+      container.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => { b.closest('details').open = false; if (onAction) onAction(found(b), { dismissed: b.dataset.dismiss }); }));
+      return;
+    }
     container.innerHTML = `<div class="ac">${metrics}
       ${sectionHtml(PLAIN ? 'Worth a look' : 'Needs attention', pick(ac.needsAttention).slice(0, 3), 'Nothing needs a fix right now.', !readOnly)}
       ${sectionHtml(PLAIN ? 'Going well' : "What's working", pick(ac.working).slice(0, 2), 'Nothing stands out as working yet.', false)}
@@ -542,5 +567,5 @@ function variationOf(link) {
   }
 
   window.KortexViews = {
-    renderInsights, renderActionCenter, renderWorkspaceQueue, setPlain, ptOf, ptOfLost, tallyOf, radarAxes, pct, viewsHtml, mountViews, drawSky, variationOf, localHour, localDow, esc, fmtDate, stripScheme, showTip, hideTip, attachTips };
+    renderInsights, renderActionCenter, renderWorkspaceQueue, setPlain, plainSummary, ptOf, ptOfLost, tallyOf, radarAxes, pct, viewsHtml, mountViews, drawSky, variationOf, localHour, localDow, esc, fmtDate, stripScheme, showTip, hideTip, attachTips };
 })();
