@@ -129,7 +129,8 @@
     window.openDetail = async function (code) {
       const out = await baseOpen(code);
       const link = (typeof wsLinks !== 'undefined' && Array.isArray(wsLinks)) ? wsLinks.find((l) => l.code === code) : null;
-      const slot = $('dt-actions');
+      // Its own place at the top of the link page (dt-doors); dt-actions sits inside the "See scans" fold.
+      const slot = $('dt-doors') || $('dt-actions');
       if (link && link.ask && slot && !$('dt-host')) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'action-link'; b.id = 'dt-host'; b.textContent = link.invite ? 'Open the guest list' : 'Open the answers';

@@ -13,7 +13,8 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
-document.getElementById('env-badge').textContent = CONFIG.ENVIRONMENT.charAt(0).toUpperCase() + CONFIG.ENVIRONMENT.slice(1);
+// A customer never needs to read "Production" above the form; the badge is for a developer pointed at the emulator.
+{ const badge = document.getElementById('env-badge'); if (CONFIG.ENVIRONMENT === 'production') badge.hidden = true; else badge.textContent = CONFIG.ENVIRONMENT.charAt(0).toUpperCase() + CONFIG.ENVIRONMENT.slice(1); }
 /* ── FORGOT PASSWORD ── */
 $('forgot-password-link').addEventListener('click', async (e) => {
   e.preventDefault();

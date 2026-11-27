@@ -49,8 +49,10 @@ function fmtAgo(iso) {
   return `${Math.round(h / 24)} days ago`;
 }
 function stripScheme(url) { return String(url || '').replace(/^https?:\/\//, ''); }
-/* The apex kaay.link has no certificate yet; www.kaay.link serves the same image. Drop this once the apex mints. */
-function qrSrc(url) { return String(url || '').replace(/^https:\/\/kaay\.link\//, 'https://www.kaay.link/'); }
+/* The QR image, from the address the API gave. It was once rewritten to www.kaay.link (15 Sep 2026, before the
+   apex had a certificate); the pages' Content-Security-Policy allows images from kaay.link only, so on kaay.link
+   and on kaayko.com/kortex every link page showed a broken image until 26 Nov 2026. Do not rewrite the host. */
+function qrSrc(url) { return String(url || ''); }
 /* ── STATIC QR (client-side, nothing leaves the browser) ── */
 function scanTarget(shortUrl) { try { const u = new URL(shortUrl); u.searchParams.set('s', 'qr'); return u.toString(); } catch { return shortUrl; } }
 function buildStaticQr(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr; }
@@ -595,6 +597,7 @@ async function openDetail(code) {
   box.innerHTML = `
     <div class="short-line"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span><button type="button" class="action-link quiet" id="dt-copy">Copy</button></div>
     <p class="note lp-state">${stateLine}</p>
+    <div id="dt-doors" class="lp-doors"></div>
     <form id="dt-form" novalidate>
       <div class="field"><label class="field-label" for="dt-url">Points to</label><input class="field-input big" id="dt-url" type="url" inputmode="url" value="${escapeHtml((link.destinations && link.destinations.web) || '')}"></div>
       <button type="submit" class="btn-submit">Save</button>
