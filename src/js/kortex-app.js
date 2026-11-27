@@ -231,6 +231,9 @@ function answersHtml(t) {
   return `<div class="mini-list answers"><div><h4>${escapeHtml(t.question)}</h4><ul>${parts}</ul><p class="note">${escapeHtml(line)}</p></div></div>`;
 }
 
+/* A calendar day that was saved as a day (campaign start and end): the API keeps it as midnight UTC. Read through the
+   viewer's clock it became the day before anywhere west of Greenwich, and every Save moved it back another day. */
+function dayInputValue(iso) { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(iso || '')); return m ? m[1] : ''; }
 function dateInputValue(iso) {
   if (!iso) return '';
   const d = new Date(iso); if (isNaN(d)) return '';
@@ -685,8 +688,8 @@ async function openDetail(code) {
         </div>
         <div class="field"><label class="field-label" for="dt-currency">Currency</label><input class="field-input" id="dt-currency" maxlength="3" spellcheck="false" placeholder="USD" value="${escapeHtml((link.economics && link.economics.currency) || '')}"></div>
         <div class="field-row">
-          <div class="field"><label class="field-label" for="dt-camp-start">Campaign starts</label><input class="field-input" id="dt-camp-start" type="date" value="${escapeHtml(dateInputValue(link.campaignWindow && link.campaignWindow.startAt))}"></div>
-          <div class="field"><label class="field-label" for="dt-camp-end">Campaign ends</label><input class="field-input" id="dt-camp-end" type="date" value="${escapeHtml(dateInputValue(link.campaignWindow && link.campaignWindow.endAt))}"></div>
+          <div class="field"><label class="field-label" for="dt-camp-start">Campaign starts</label><input class="field-input" id="dt-camp-start" type="date" value="${escapeHtml(dayInputValue(link.campaignWindow && link.campaignWindow.startAt))}"></div>
+          <div class="field"><label class="field-label" for="dt-camp-end">Campaign ends</label><input class="field-input" id="dt-camp-end" type="date" value="${escapeHtml(dayInputValue(link.campaignWindow && link.campaignWindow.endAt))}"></div>
         </div>
       </details>
       <button type="submit" class="btn-submit" form="dt-form">Save settings</button>

@@ -59,7 +59,7 @@
   function render(report) {
     const { link, window: win, totals } = report;
     const name = link.title || link.code;
-    document.title = `${name} · Kortex report`;
+    document.title = `${name} · kaay.link report`;
     $('r-title').textContent = name;
     $('r-sub').textContent = `${win.days}-day window · ${fmtDate(win.from)} to ${fmtDate(win.to)} · ${win.timeZone || tz}`;
     $('r-qr').src = link.qrUrl; $('r-qr').alt = `QR code for ${name}`;

@@ -226,7 +226,7 @@
             },
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://kaayko.com https://api-vwcc5j4qda-uc.a.run.app data:; connect-src 'self' https://api-vwcc5j4qda-uc.a.run.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+              "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://kaayko.com https://kaay.link https://api-vwcc5j4qda-uc.a.run.app data:; connect-src 'self' https://api-vwcc5j4qda-uc.a.run.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
             }
           ]
         },
@@ -854,7 +854,7 @@
             },
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://kaayko.com https://api-vwcc5j4qda-uc.a.run.app data:; connect-src 'self' https://api-vwcc5j4qda-uc.a.run.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+              "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://kaayko.com https://kaay.link https://api-vwcc5j4qda-uc.a.run.app data:; connect-src 'self' https://api-vwcc5j4qda-uc.a.run.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
             }
           ]
         },
