@@ -15,7 +15,7 @@
   <meta property="og:title" content="kaay.link — links, QR codes and invitations you can change">
   <meta property="og:description" content="Paste an address, get kaay.link/… and a QR in two seconds. No account. Re-point it any time; see every scan.">
   <meta property="og:image" content="https://kaay.link/assets/kortex-og-image.png">
-  <meta property="og:site_name" content="Kortex">
+  <meta property="og:site_name" content="kaay.link">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="kaay.link — links, QR codes and invitations you can change">
@@ -37,8 +37,8 @@
       {
         "@type": "WebSite",
         "@id": "https://kaay.link/#website",
-        "name": "Kortex",
-        "alternateName": ["Kortex by Kaayko", "kaay.link"],
+        "name": "kaay.link",
+        "alternateName": ["kaay.link by Kaayko", "kaay.link"],
         "url": "https://kaay.link/",
         "inLanguage": "en",
         "publisher": { "@id": "https://kaayko.com/#organization" }
@@ -46,8 +46,8 @@
       {
         "@type": "SoftwareApplication",
         "@id": "https://kaay.link/#kortex",
-        "name": "Kortex",
-        "alternateName": ["Kortex by Kaayko", "kaay.link"],
+        "name": "kaay.link",
+        "alternateName": ["kaay.link by Kaayko", "kaay.link"],
         "url": "https://kaay.link/",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
@@ -82,7 +82,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261126a">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261126b">
   <style>
 /* ================================================================
    KORTEX by KAAYKO — kaay.link  (v2, 15 Sep 2026)
@@ -620,10 +620,10 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
               <select class="field-select field-input" id="iv-access">
                 <option value="open">Anyone with the link</option>
                 <option value="approve">I let each one in</option>
-                <option value="code">Needs an invite code</option>
+                <option value="code">Needs a passcode</option>
               </select>
             </div>
-            <div class="field" id="iv-pass-field" hidden><label class="field-label" for="iv-pass">Invite code</label><input class="field-input" type="text" id="iv-pass" maxlength="32" autocomplete="off" placeholder="6 or more characters"></div>
+            <div class="field" id="iv-pass-field" hidden><label class="field-label" for="iv-pass">Passcode</label><input class="field-input" type="text" id="iv-pass" maxlength="32" autocomplete="off" placeholder="6 or more characters"></div>
           </div>
           <div class="field-row">
             <div class="field"><label class="field-label" for="iv-capacity">Room for (optional)</label><input class="field-input" type="number" id="iv-capacity" min="1" max="5000" step="1" inputmode="numeric" placeholder="250"></div>
@@ -653,10 +653,10 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
             <p class="note">Shown once. It opens the list of who is coming. Keep it to yourself.</p>
           </div>
           <div class="code-card" id="rs-code-card">
-            <div class="code-label" id="rs-code-label">Your access code</div>
+            <div class="code-label" id="rs-code-label">Your key</div>
             <div class="code-value" id="rs-code"></div>
             <div class="code-actions">
-              <button type="button" class="action-link" id="rs-copy-code">Copy code</button>
+              <button type="button" class="action-link" id="rs-copy-code">Copy key</button>
               <span class="action-dot" aria-hidden="true">&middot;</span>
               <button type="button" class="action-link quiet" id="rs-keycard">Save key card</button>
             </div>
@@ -666,17 +666,17 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
           <p class="note" id="rs-expiry" hidden></p>
           <ol class="next-steps" id="rs-next" hidden>
             <li><b>Download the QR</b> and put it on the poster, menu, sign or slide.</li>
-            <li><b>Keep the access code.</b> Copy it or save the key card now; it will not be shown again.</li>
-            <li><b>Come back any time.</b> kaay.link, then your access code: change where it points, see its scans, and set a night address, a limit or a question.</li>
+            <li><b>Keep the key.</b> Copy it or save the key card now; it will not be shown again.</li>
+            <li><b>Come back any time.</b> kaay.link, then your key: change where it points, see its scans, and set a night address, a limit or a question.</li>
           </ol>
           <form class="inline-form" id="rs-email-form" hidden>
-            <div class="field"><label class="field-label" for="rs-email">Email me this code</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@organisation.com"></div>
+            <div class="field"><label class="field-label" for="rs-email">Email me this key</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@organisation.com"></div>
             <button type="submit" class="btn-submit" id="rs-email-btn">Send</button>
           </form>
-          <p class="note" id="rs-static-note" hidden>This QR <strong>is</strong> the address, drawn as a code. Nothing was stored, so there is no access code, no dashboard and no scan count. It works forever and cannot be changed after printing. Want to change it later, or count the scans? Make it dynamic instead.</p>
+          <p class="note" id="rs-static-note" hidden>This QR <strong>is</strong> the address, drawn as a code. Nothing was stored, so there is no key, no dashboard and no scan count. It works forever and cannot be changed after printing. Want to change it later, or count the scans? Make it dynamic instead.</p>
           <p class="note" id="rs-ws-note" hidden></p>
           <div class="confirm" id="rs-confirm" hidden>
-            <p class="note">Your access code has not been copied or saved. Once this is gone it cannot be shown again.</p>
+            <p class="note">Your key has not been copied or saved. Once this is gone it cannot be shown again.</p>
             <div class="actions">
               <button type="button" class="action-link" id="rs-confirm-copy">Copy it now</button>
               <span class="action-dot" aria-hidden="true">&middot;</span>
@@ -688,7 +688,7 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
             <span class="action-dot" aria-hidden="true">&middot;</span>
             <button type="button" class="action-link quiet" id="rs-dl-svg">SVG</button>
             <span class="action-dot" aria-hidden="true" id="rs-email-dot">&middot;</span>
-            <button type="button" class="action-link quiet" id="rs-email-toggle">Email me the code</button>
+            <button type="button" class="action-link quiet" id="rs-email-toggle">Email me the key</button>
             <span class="action-dot" aria-hidden="true">&middot;</span>
             <button type="button" class="action-link quiet" id="rs-another">Make another</button>
             <span class="action-dot" aria-hidden="true" id="rs-dyn-dot">&middot;</span>
@@ -713,42 +713,42 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
 
 <!-- ═══ FOOTER ═══ -->
 <section class="section narrow" id="manage" aria-label="Open your workspace">
-  <h2 class="section-label reveal">already have a code?</h2>
+  <h2 class="section-label reveal">already have a key?</h2>
   <p class="section-title reveal">Your links, your scans</p>
   <div class="panel reveal">
     <div class="panel-narrow" id="manage-enter">
       <form id="code-form" autocomplete="off">
         <div class="enter-row">
           <div class="field">
-            <label class="field-label" for="mg-code">Access code</label>
+            <label class="field-label" for="mg-code">Your key</label>
             <input class="field-input mono" type="text" id="mg-code" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" maxlength="40">
           </div>
           <button type="submit" class="btn-submit" id="mg-submit">Open</button>
         </div>
         <div id="mg-alert" class="alert" role="alert" style="margin-top:12px"></div>
         <p class="form-note">Type or paste it; case and dashes don&rsquo;t matter.</p>
-        <p class="form-note"><a href="#" id="mg-lost" hidden>Lost your code?</a><span id="mg-lost-off">A lost code cannot be recovered: it is the only key, and nothing else identifies you. The QR itself keeps working.</span></p>
+        <p class="form-note"><a href="#" id="mg-lost" hidden>Lost your key?</a><span id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. The QR itself keeps working.</span></p>
       </form>
       <form id="recover-form" hidden>
         <div class="enter-row">
           <div class="field"><label class="field-label" for="rc-email">Email you added to the workspace</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@organisation.com"></div>
-          <button type="submit" class="btn-submit">Send a new code</button>
+          <button type="submit" class="btn-submit">Send a new key</button>
         </div>
         <div id="rc-alert" class="alert" role="alert" style="margin-top:12px"></div>
-        <p class="form-note">We email a fresh code and retire the old one. No email on file means the code can&rsquo;t be recovered; that is what keeps your links yours.</p>
+        <p class="form-note">We email a fresh key and retire the old one. No email on file means the key can&rsquo;t be recovered; that is what keeps your links yours.</p>
       </form>
     </div>
 
     <div id="workspace" hidden>
       <div class="ws-head">
         <div class="ws-meta" id="ws-meta"></div>
-        <p class="note ws-upgrade">Need more than 25 codes, a year of daily totals, or a team? <a href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1" style="color:var(--gold)">Upgrade to Pro</a>, $29 a month. Your links and your code come with you.</p>
+        <p class="note ws-upgrade">Need more than 25 codes, a year of daily totals, or a team? <a href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1" style="color:var(--gold)">Upgrade to Pro</a>, $29 a month. Your links and your key come with you.</p>
         <div class="actions">
           <button type="button" class="action-link quiet" id="ws-add">Add a link</button>
           <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-email" hidden>Email me my code</button>
+          <button type="button" class="action-link quiet" id="ws-email" hidden>Email me my key</button>
           <span class="action-dot" aria-hidden="true" id="ws-email-dot" hidden>&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-rotate">New code</button>
+          <button type="button" class="action-link quiet" id="ws-rotate">New key</button>
           <span class="action-dot" aria-hidden="true">&middot;</span>
           <button type="button" class="action-link quiet" id="ws-export">Export CSV</button>
           <span class="action-dot" aria-hidden="true">&middot;</span>
@@ -756,17 +756,17 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
           <button type="button" class="action-link quiet" id="ws-delete">Delete this workspace</button>
         </div>
         <div class="code-card compact" id="ws-code-card" hidden>
-          <div class="code-label" id="ws-code-label">Your access code</div>
+          <div class="code-label" id="ws-code-label">Your key</div>
           <div class="code-value" id="ws-code"></div>
           <div class="code-actions">
-            <button type="button" class="action-link" id="ws-copy-code">Copy code</button>
+            <button type="button" class="action-link" id="ws-copy-code">Copy key</button>
             <span class="action-dot" aria-hidden="true">&middot;</span>
             <button type="button" class="action-link quiet" id="ws-keycard">Save key card</button>
           </div>
           <p class="note" id="ws-code-note"></p>
         </div>
         <form class="inline-form" id="ws-email-form" hidden>
-          <div class="field"><label class="field-label" for="ws-email-input">Email for a fresh code</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@organisation.com"></div>
+          <div class="field"><label class="field-label" for="ws-email-input">Email for a fresh key</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@organisation.com"></div>
           <button type="submit" class="btn-submit">Send</button>
         </form>
         <p class="status" id="ws-email-status" hidden></p>
@@ -844,7 +844,7 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
         <li>Unlimited static QR codes</li>
         <li>25 dynamic kaay.link codes, re-point any time</li>
         <li>Scans for the last 7 days, lifetime totals</li>
-        <li>Live for a year, renews with your code</li>
+        <li>Live for a year, renewed each time you open it with your key</li>
         <li>iPhone and Android routing, night and day, caps</li>
         <li>A brief &ldquo;Made with kaay.link&rdquo; page before the redirect</li>
         <li>Help within 3 business days</li>
@@ -879,7 +879,7 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
       <a class="action-link" href="https://kaayko.com/kortex/signin?plan=business&amp;claim=1">Upgrade to Business</a>
     </div>
   </div>
-  <p class="note plan-foot reveal">Prices in USD. Universities and event companies with a security review: <a href="mailto:kortex@kaayko.com?subject=Kortex%20Enterprise" style="color:var(--gold)">talk to us</a>.</p>
+  <p class="note plan-foot reveal">Prices in USD. Universities and event companies with a security review: <a href="mailto:kortex@kaayko.com?subject=kaay.link%20Enterprise" style="color:var(--gold)">talk to us</a>.</p>
 </section>
 
 <section class="section" id="connect" aria-label="Request a team workspace or sign in">
@@ -917,7 +917,7 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
     </div>
     <div class="signin-card">
       <div class="connect-head"><h3>Already on a team?</h3><p>Team and admin accounts sign in on kaayko.com.</p></div>
-      <p>Free links never sign in: <a href="#manage" style="color:var(--gold)">enter your code</a>.</p>
+      <p>Free links never sign in: <a href="#manage" style="color:var(--gold)">enter your key</a>.</p>
       <a class="btn-submit" href="/kortex/signin">Sign in on kaayko.com</a>
     </div>
   </div>
@@ -940,8 +940,8 @@ details.overview > summary { display:flex; width:100%; min-height:52px }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-utm.js"></script>
-<script src="/js/kortex-views.js?v=20261126a"></script>
-<script src="/js/kortex-app.js?v=20261126a"></script>
+<script src="/js/kortex-views.js?v=20261126b"></script>
+<script src="/js/kortex-app.js?v=20261126b"></script>
 <script src="/js/kaaylink-invite.js?v=20261115a"></script>
 <script>
 /* Page-only: the poster's changing destination, this week's sample numbers, the bar, reveals. */

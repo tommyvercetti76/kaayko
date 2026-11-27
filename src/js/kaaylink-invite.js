@@ -84,7 +84,7 @@
     if (Number.isNaN(end.getTime()) || end <= start) { setAlert('iv-alert', 'error', 'It has to end after it starts.'); return $('iv-end').focus(); }
     const access = $('iv-access').value;
     const passcode = $('iv-pass').value.trim();
-    if (access === 'code' && passcode.length < 6) { setAlert('iv-alert', 'error', 'Give it an invite code of at least 6 characters.'); return $('iv-pass').focus(); }
+    if (access === 'code' && passcode.length < 6) { setAlert('iv-alert', 'error', 'Give it a passcode of at least 6 characters.'); return $('iv-pass').focus(); }
     const theme = (form.querySelector('input[name="iv-theme"]:checked') || {}).value || 'night';
     const btn = $('iv-submit'); btn.disabled = true; btn.textContent = 'Creating…';
     const { ok, data } = await guestApi('/links', {

@@ -204,7 +204,7 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     <ul>
       <li><strong>When someone scans or taps a link:</strong> the time, device type, operating system, browser, country, the referring page if any, campaign tags, and the address we forwarded to. The visitor's IP address is turned into a keyed hash before anything is written; the raw address is discarded once the country has been looked up on our own servers. No cookie is set on a kaay.link redirect.</li>
       <li><strong>Search and social crawlers</strong> fetching a link are not counted as scans.</li>
-      <li><strong>Free workspaces</strong> are identified only by an access code. We store a salted hash of the code, never the code. If you attach an email address for recovery, we keep the address for delivery and a hash for lookup. Static QR codes are drawn in your browser and store nothing with us.</li>
+      <li><strong>Free workspaces</strong> are identified only by a key (a code beginning KX, shown once). We store a salted hash of the key, never the key. If you attach an email address for recovery, we keep the address for delivery and a hash for lookup. Static QR codes are drawn in your browser and store nothing with us.</li>
       <li><strong>Reports, appeals and support requests</strong> keep the message you write and the email you choose to give, plus a keyed hash of your IP for rate limiting.</li>
       <li><strong>Audit log:</strong> every change to a link and every reviewer action is recorded with a keyed IP hash, never a raw address.</li>
       <li><strong>The sample workspace</strong> on the Kortex page contains simulated scans only.</li>
@@ -261,7 +261,7 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     <ul>
       <li>Dashboards and exports show at most 30 days of scan detail (7 on the free tier); lifetime totals stay on the link.</li>
       <li>Scan records are marked to expire 30 days after they are written. Scheduled deletion of expired records is not yet enabled, so older records currently remain in our database until it is; they are not used for anything else. Ask us and we will delete a workspace's records.</li>
-      <li>A free workspace that is not opened with its code for 365 days has its links switched off, not deleted; opening it with the code restores them.</li>
+      <li>A free workspace that is not opened with its key for 365 days has its links switched off, not deleted; opening it with the key restores them.</li>
     </ul>
     <h2 data-kicon="link">Third-Party Services</h2>
     <p>We do not sell your personal information. We share data with third parties only as needed to operate:</p>

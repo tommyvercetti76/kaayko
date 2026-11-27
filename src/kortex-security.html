@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Security, data and status — Kortex by KAAYKO</title>
-  <meta name="description" content="What Kortex stores about a scan, how long, where, who processes it, what you can delete yourself, how to report a problem, and whether the redirects are up right now.">
+  <title>Security, data and status — kaay.link by Kaayko</title>
+  <meta name="description" content="What kaay.link stores about a scan, how long, where, who processes it, what you can delete yourself, how to report a problem, and whether the redirects are up right now.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.run.app https://*.cloudfunctions.net; base-uri 'self'; form-action 'self'">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +53,7 @@ code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; color:var(--go
     <tr><td>Daily totals</td><td>Counts per day per code: scans, delivered, lost, QR versus tap, device and country totals. No visitor keys.</td><td>The life of the link.</td></tr>
     <tr><td>Answers</td><td>If a code asks a question: the choice, the party size, the time, a hash of the client so a second answer replaces the first. No name, no address.</td><td>400 days.</td></tr>
     <tr><td>Access code</td><td>A salted hash. We cannot read it back or re-send it.</td><td>While the workspace exists.</td></tr>
-    <tr><td>Email</td><td>Only if you attach one: the address, to send your access code and any replacement code you ask for, plus a salted hash of it so a recovery request can find the workspace. Nothing else is sent to it.</td><td>While the workspace exists.</td></tr>
+    <tr><td>Email</td><td>Only if you attach one: the address, to send your key and any replacement key you ask for, plus a salted hash of it so a recovery request can find the workspace. Nothing else is sent to it.</td><td>While the workspace exists.</td></tr>
     <tr><td>Audit trail</td><td>Who changed a link and when: old destination, new destination, actor.</td><td>While the workspace exists.</td></tr>
   </table>
 
@@ -62,7 +62,7 @@ code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; color:var(--go
     <tr><th>Processor</th><th>What for</th><th>Where</th></tr>
     <tr><td>Google Cloud (Firebase)</td><td>Hosting, the redirect and API functions, the database, secrets.</td><td><code>us-central1</code>, United States</td></tr>
     <tr><td>Stripe</td><td>Card payments for paid plans. We never see the card number.</td><td>United States and the European Union</td></tr>
-    <tr><td>Zoho Mail</td><td>Outbound email: access codes, replacement codes and receipts.</td><td>United States and India</td></tr>
+    <tr><td>Zoho Mail</td><td>Outbound email: keys, replacement keys and receipts.</td><td>United States and India</td></tr>
     <tr><td>Google Fonts</td><td>The two typefaces on these pages.</td><td>Global</td></tr>
   </table>
   <p>No advertising pixels, no third-party analytics on kaay.link or kaayko.com/kortex. We do not sell data. A data processing agreement for organisations is available on request; write to the address at the foot of this page.</p>
@@ -71,7 +71,7 @@ code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; color:var(--go
   <ul>
     <li><b>Export</b> a link or the whole workspace as CSV from the page.</li>
     <li><b>Delete</b> a link, or the whole workspace with every scan and answer, from the page. Deletion is immediate and cannot be undone; printed codes stop resolving.</li>
-    <li><b>Rotate</b> the access code, or revoke a shared read-only report, at any time.</li>
+    <li><b>Rotate</b> your key, or revoke a shared read-only report, at any time.</li>
     <li><b>Pause</b> a code so scans see a paused page instead of the destination.</li>
   </ul>
 
@@ -85,15 +85,15 @@ code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; color:var(--go
   </ul>
 
   <h2>Reporting a security problem</h2>
-  <p>Write to <a href="mailto:security@kaayko.com?subject=Kortex%20security">security@kaayko.com</a> with the subject <i>Kortex security</i>. You will get a human reply, and we will not pursue anyone who reports in good faith and does not access other people's data. Please do not run automated scanners against live redirects; they are counted as abuse.</p>
+  <p>Write to <a href="mailto:security@kaayko.com?subject=kaay.link%20security">security@kaayko.com</a> with the subject <i>kaay.link security</i>. You will get a human reply, and we will not pursue anyone who reports in good faith and does not access other people's data. Please do not run automated scanners against live redirects; they are counted as abuse.</p>
 
   <h2>Accessibility</h2>
   <p>The pages are built to WCAG 2.1 AA: keyboard reachable with visible focus, form controls with labels, colour never the only signal, text that scales. Functional text on the dashboard is upright and at least 16 pixels. If something is not usable for you, tell us at the address above and we will fix it.</p>
 
   <h2>Cookies and local storage</h2>
-  <p>No cookies. The page keeps your session token, your view preferences and an unsent draft in your browser's local storage; nothing there is read by a third party. Clearing site data signs you out on that device; your access code still opens the workspace.</p>
+  <p>No cookies. The page keeps your session token, your view preferences and an unsent draft in your browser's local storage; nothing there is read by a third party. Clearing site data signs you out on that device; your key still opens the workspace.</p>
 
-  <p class="foot">Kortex is operated by Kaayko. Terms: <a href="https://kaayko.com/legal/kortex-terms">kaayko.com/legal/kortex-terms</a>. Support: <a href="https://kaayko.com/kortex/support">kaayko.com/kortex/support</a>. Contact: <a href="mailto:help@kaayko.com">help@kaayko.com</a>. Security: <a href="mailto:security@kaayko.com">security@kaayko.com</a>.</p>
+  <p class="foot">kaay.link is operated by Kaayko. Terms: <a href="https://kaayko.com/legal/kortex-terms">kaayko.com/legal/kortex-terms</a>. Support: <a href="https://kaayko.com/kortex/support">kaayko.com/kortex/support</a>. Contact: <a href="mailto:help@kaayko.com">help@kaayko.com</a>. Security: <a href="mailto:security@kaayko.com">security@kaayko.com</a>.</p>
 </main>
 <script>
 (async () => {

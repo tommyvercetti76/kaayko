@@ -87,7 +87,7 @@ function sessionEnded() {
   clearGuestSession(); openCode = null;
   if ($('detail')) $('detail').hidden = true;
   renderWorkspace(null);
-  setAlert('mg-alert', 'error', 'Your session ended. Enter your access code again.');
+  setAlert('mg-alert', 'error', 'Your session ended. Enter your key again.');
   if (location.hash !== '#manage') location.hash = '#manage';
   setTimeout(() => $('mg-code').focus(), 300);
 }
@@ -124,11 +124,11 @@ const FRIENDLY = {
   DESTINATION_BLOCKED: 'That destination was refused by our safety check.',
   RATE_LIMIT_UNAVAILABLE: 'We are briefly unable to take new links. Try again in a minute.',
   get PLAN_LIMIT_EXCEEDED() { return `This free workspace has reached ${CAPS.linkLimit} links.`; },
-  INVALID_ACCESS_CODE: 'That access code is not valid. It has 22 letters and numbers after KX.',
+  INVALID_ACCESS_CODE: 'That key is not valid. It has 22 letters and numbers after KX.',
   ACCESS_CODE_LOCKED: 'Too many attempts. Try again in about an hour.',
   GUEST_NOT_CONFIGURED: 'Free links are not available right now.',
-  GUEST_SESSION_REQUIRED: 'Enter your access code to continue.',
-  READ_ONLY_DEMO: 'This is a sample card, read-only. Make your own link above and the code you receive can change it.'
+  GUEST_SESSION_REQUIRED: 'Enter your key to continue.',
+  READ_ONLY_DEMO: 'This is a sample card, read-only. Make your own link above and the key you receive can change it.'
 };
 function friendly(data, fallback) { return (data && (FRIENDLY[data.code] || data.error)) || fallback; }
 /* ── WHAT THE SERVER CAN DO RIGHT NOW ──
@@ -172,19 +172,19 @@ async function keyCard(code, link, ws) {
   x.fillStyle = '#080808'; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(181,147,90,0.55)'; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#b5935a'; x.font = `italic 28px ${serif}`; x.fillText('K O R T E X   ·   A C C E S S   C O D E', W / 2, 120);
+  x.fillStyle = '#b5935a'; x.font = `italic 28px ${serif}`; x.fillText('K A A Y . L I N K   ·   K E Y', W / 2, 120);
   x.fillStyle = '#ede8df'; x.font = '600 60px ui-monospace, Menlo, Consolas, monospace'; x.fillText(code, W / 2, 245);
   x.fillStyle = 'rgba(237,232,223,0.8)'; x.font = `italic 32px ${serif}`;
   const title = link && link.title ? String(link.title).slice(0, 40) : '';
-  x.fillText(link ? stripScheme(link.shortUrl) + (title ? '   ·   ' + title : '') : 'Your free Kortex workspace', W / 2, 345);
-  if (ws && ws.expiresAt) x.fillText(`Live until ${fmtDate(ws.expiresAt)}. Opening it with this code renews it.`, W / 2, 395);
-  x.fillText(`Open it at ${HOME}, then “I have a code”.`, W / 2, 465);
+  x.fillText(link ? stripScheme(link.shortUrl) + (title ? '   ·   ' + title : '') : 'Your kaay.link workspace', W / 2, 345);
+  if (ws && ws.expiresAt) x.fillText(`Live until ${fmtDate(ws.expiresAt)}. Opening it with this key renews it.`, W / 2, 395);
+  x.fillText(`Open it at ${HOME}, then “already have a key?”.`, W / 2, 465);
   x.fillStyle = '#d9bd7b'; x.font = `italic 28px ${serif}`;
   x.fillText('Private. Keep it away from the printed QR.', W / 2, 550);
-  x.fillText('Anyone holding this code can re-point the link.', W / 2, 590);
+  x.fillText('Anyone holding this key can re-point the link.', W / 2, 590);
   x.fillStyle = 'rgba(237,232,223,0.5)'; x.font = `italic 24px ${serif}`;
   x.fillText('Saved ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 665);
-  c.toBlob(b => download(`kortex-key-${String(code).split('-')[1] || 'card'}.png`, b), 'image/png');
+  c.toBlob(b => download(`kaaylink-key-${String(code).split('-')[1] || 'card'}.png`, b), 'image/png');
 }
 /* ── MAKE ── */
 let mode = 'dynamic';
@@ -334,18 +334,18 @@ function showResult(r) {
     $('rs-code-card').hidden = !code;
     if (code) {
       $('rs-code').textContent = code;
-      $('rs-code-label').textContent = newWorkspace ? 'Your access code' : 'Your access code, same as before';
+      $('rs-code-label').textContent = newWorkspace ? 'Your key' : 'Your key, same as before';
       $('rs-code-note').innerHTML = newWorkspace
-        ? 'Shown <strong>once</strong>. It is the only key to this link\'s scans and settings, and anyone holding it can re-point the QR. Keep it private, away from the printed code.'
-        : 'This link joined the workspace that code already opens. Nothing new to keep.';
+        ? 'Shown <strong>once</strong>. It is the only way into this link\'s scans and settings, and anyone holding it can re-point the QR. Keep it private, away from the printed code.'
+        : 'This link joined the workspace that key already opens. Nothing new to keep.';
     }
     $('rs-email-toggle').hidden = !CAPS.email || !newWorkspace || !!r.emailSent; $('rs-email-dot').hidden = $('rs-email-toggle').hidden;
     if (newWorkspace && r.emailSent) {
-      setStatus('rs-status', r.emailDelivery === 'sent' ? `A copy went to ${r.email}.` : r.emailDelivery === 'failed' ? `The email to ${r.email} could not be sent, so keep the code shown here.` : `A copy is on its way to ${r.email}.`, r.emailDelivery === 'failed' ? 'err' : 'ok');
+      setStatus('rs-status', r.emailDelivery === 'sent' ? `A copy went to ${r.email}.` : r.emailDelivery === 'failed' ? `The email to ${r.email} could not be sent, so keep the key shown here.` : `A copy is on its way to ${r.email}.`, r.emailDelivery === 'failed' ? 'err' : 'ok');
     }
     const exp = r.workspace && r.workspace.expiresAt;
     $('rs-expiry').hidden = !exp;
-    if (exp) $('rs-expiry').textContent = `Live until ${fmtDate(exp)}. Opening it with your code renews it for another ${CAPS.lifetimeDays >= 365 ? 'year' : CAPS.lifetimeDays + ' days'}.`;
+    if (exp) $('rs-expiry').textContent = `Live until ${fmtDate(exp)}. Opening it with your key renews it for another ${CAPS.lifetimeDays >= 365 ? 'year' : CAPS.lifetimeDays + ' days'}.`;
     $('rs-next').hidden = !newWorkspace;
     $('rs-ws-note').hidden = newWorkspace;
     if (!newWorkspace) $('rs-ws-note').textContent = `Added to your workspace: ${r.workspace.links} of ${r.workspace.linkLimit} links.`;
@@ -387,15 +387,15 @@ $('make-form').addEventListener('submit', async (e) => {
 $('rs-copy-url').addEventListener('click', () => copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')));
 $('rs-dl-png').addEventListener('click', async () => {
   if (!lastResult) return;
-  if (lastResult.kind === 'static') { qrCanvas(lastResult.qr, 1024, 2).toBlob(b => download('kortex-qr.png', b), 'image/png'); return; }
+  if (lastResult.kind === 'static') { qrCanvas(lastResult.qr, 1024, 2).toBlob(b => download('kaaylink-qr.png', b), 'image/png'); return; }
   const b64 = String(lastResult.qrPng).split(',')[1] || '';
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  download(`kortex-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
+  download(`kaaylink-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
 });
 $('rs-dl-svg').addEventListener('click', () => {
   if (!lastResult) return;
   const qr = lastResult.kind === 'static' ? lastResult.qr : buildStaticQr(scanTarget(lastResult.link.shortUrl));
-  download(lastResult.kind === 'static' ? 'kortex-qr.svg' : `kortex-${lastResult.link.code}.svg`, new Blob([qrSvg(qr)], { type: 'image/svg+xml' }));
+  download(lastResult.kind === 'static' ? 'kaaylink-qr.svg' : `kaaylink-${lastResult.link.code}.svg`, new Blob([qrSvg(qr)], { type: 'image/svg+xml' }));
 });
 $('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) markCodeSaved(); });
 $('rs-keycard').addEventListener('click', () => { keyCard($('rs-code').textContent, lastResult && lastResult.link, lastResult && lastResult.workspace); markCodeSaved(); });
@@ -424,7 +424,7 @@ $('rs-email-form').addEventListener('submit', async (e) => {
   // Attaching an email issues a fresh code (the old one is never stored).
   $('rs-code').textContent = data.accessCode; saveGuestSession(data.session, data.workspace); rememberCode(data.accessCode, data.workspace && data.workspace.id); markCodeSaved();
   $('rs-email-form').hidden = true; $('rs-email-toggle').hidden = true; $('rs-email-dot').hidden = true;
-  setStatus('rs-status', data.emailDelivery === 'sent' ? `Sent to ${address}. This new code replaces the earlier one.` : `We'll email it to ${address} shortly. The code shown is the new one.`, 'ok');
+  setStatus('rs-status', data.emailDelivery === 'sent' ? `Sent to ${address}. This new key replaces the earlier one.` : `We'll email it to ${address} shortly. The key shown is the new one.`, 'ok');
 });
 /* ── MANAGE ── */
 let wsLinks = [];
@@ -450,7 +450,7 @@ $('recover-form').addEventListener('submit', async (e) => {
   const rbtn = e.submitter || $('recover-form').querySelector('button[type="submit"]'); if (rbtn) rbtn.disabled = true;
   const { ok, data } = await guestApi('/recover', { method: 'POST', body: { email: address } });
   if (rbtn) rbtn.disabled = false;
-  if (!ok) { setAlert('rc-alert', 'error', friendly(data, 'Could not send a new code.')); return; }
+  if (!ok) { setAlert('rc-alert', 'error', friendly(data, 'Could not send a new key.')); return; }
   setAlert('rc-alert', 'success', data.emailConfigured === false ? 'Request received. Email delivery is being set up, so this may take a little while.' : data.message);
 });
 
@@ -475,12 +475,12 @@ function renderWorkspace(ws, revived) {
   if (!ws) return;
   if (wsLinks.length && !demoFocus) loadOverview(ws); else $('ws-overview').hidden = true;
   $('ws-meta').innerHTML = demoFocus
-    ? `<b>Sample card</b> · read-only · scans simulated to a realistic rhythm, refreshed weekly, plus any real scans of the printed card · your own code opens your own`
+    ? `<b>Sample card</b> · read-only · scans simulated to a realistic rhythm, refreshed weekly, plus any real scans of the printed card · your own key opens your own`
     : `<b>${ws.links}</b> of ${ws.linkLimit} free links · live until <b>${fmtDate(ws.expiresAt)}</b> · ${ws.hasEmail ? `recovery email <b>${escapeHtml(ws.email)}</b>` : 'no email on file'}${revived ? ` · <b>${revived} link${revived === 1 ? '' : 's'} revived</b>` : ''}`;
   ['ws-email', 'ws-email-dot', 'ws-rotate', 'ws-export'].forEach(id => { const el = $(id); if (el && demoFocus) el.hidden = true; });
-  $('ws-lifetime').textContent = `Free links stay live for ${Math.round(ws.lifetimeDays / 30)} months and renew every time you open them with your code. Scan detail covers the last ${ws.analyticsDays} days; lifetime totals never reset.`;
+  $('ws-lifetime').textContent = `Free links stay live for ${Math.round(ws.lifetimeDays / 30)} months and renew every time you open them with your key. Scan detail covers the last ${ws.analyticsDays} days; lifetime totals never reset.`;
   const kc = knownCode();
-  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your access code', 'Kept in this tab only. Copy it or save the key card if you have not already.', false);
+  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', 'Kept in this tab only. Copy it or save the key card if you have not already.', false);
   if (!kc) $('ws-code-card').hidden = true;
   const list = $('links-list'); list.innerHTML = '';
   if (!wsLinks.length) { list.innerHTML = '<p class="note" style="padding:16px 0;text-align:center">No links yet. Make one above and it will appear here.</p>'; }
@@ -713,7 +713,7 @@ async function openDetail(code) {
     say( 'Sharing stopped. The public address no longer works.', 'ok');
   });
   if (link.shared) $('dt-share-rotate').addEventListener('click', () => mintShare('/rotate'));
-  $('dt-csv').addEventListener('click', () => guestDownload(`/links/${encodeURIComponent(code)}/analytics.csv`, `kortex-${code}-scans.csv`, $('dt-csv')));
+  $('dt-csv').addEventListener('click', () => guestDownload(`/links/${encodeURIComponent(code)}/analytics.csv`, `kaaylink-${code}-scans.csv`, $('dt-csv')));
   $('dt-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = normaliseUrl($('dt-url').value); if (!url) { say( 'Enter a full web address.', 'err'); return; }
@@ -786,7 +786,7 @@ async function openDetail(code) {
 
 $('ws-add').addEventListener('click', () => { setMode('dynamic'); resetMaker(); $('make').scrollIntoView({ behavior: 'smooth' }); });
 $('ws-delete').addEventListener('click', async () => {
-  const code = prompt('Delete this workspace? Every link, every scan and every answer goes, and anything printed with these codes stops working. Type the access code to confirm.');
+  const code = prompt('Delete this workspace? Every link, every scan and every answer goes, and anything printed with these codes stops working. Type your key to confirm.');
   if (!code) return;
   const { ok, data } = await guestApi('/workspace', { method: 'DELETE', body: { accessCode: code.trim() } });
   if (!ok) { alert(friendly(data, 'Could not delete the workspace.')); return; }
@@ -811,25 +811,25 @@ $('ws-email-form').addEventListener('submit', async (e) => {
   if (ebtn) ebtn.disabled = false;
   if (!ok) { setStatus('ws-email-status', friendly(data, 'Could not send.'), 'err'); return; }
   saveGuestSession(data.session, data.workspace); wsMeta = data.workspace; rememberCode(data.accessCode, data.workspace && data.workspace.id); renderWorkspace(wsMeta);
-  showWsCode(data.accessCode, 'Your new access code', 'The previous code no longer works. Copy this one or save the key card now.');
+  showWsCode(data.accessCode, 'Your new key', 'The previous key no longer works. Copy this one or save the key card now.');
   $('ws-email-form').hidden = true;
-  setStatus('ws-email-status', `New code ${data.accessCode} ${data.emailDelivery === 'sent' ? 'sent to' : 'will be emailed to'} ${address}. Your previous code no longer works.`, 'ok');
+  setStatus('ws-email-status', `New key ${data.accessCode} ${data.emailDelivery === 'sent' ? 'sent to' : 'will be emailed to'} ${address}. Your previous key no longer works.`, 'ok');
 });
 function showWsCode(code, label, note, scroll = true) {
   $('ws-code-card').hidden = false; $('ws-code').textContent = code; $('ws-code-label').textContent = label; $('ws-code-note').textContent = note;
   if (scroll) $('ws-code-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('ws-copy-code').addEventListener('click', () => copyText($('ws-code').textContent, $('ws-copy-code')));
-$('ws-export').addEventListener('click', () => guestDownload('/workspace/export.csv', 'kortex-links.csv', $('ws-export')));
+$('ws-export').addEventListener('click', () => guestDownload('/workspace/export.csv', 'kaaylink-links.csv', $('ws-export')));
 $('ws-keycard').addEventListener('click', () => keyCard($('ws-code').textContent, null, wsMeta));
 $('ws-rotate').addEventListener('click', async () => {
-  if (!confirm('Issue a new access code? The current one stops working the moment the new one appears, and the new one is shown once.')) return;
+  if (!confirm('Issue a new key? The current one stops working the moment the new one appears, and the new one is shown once.')) return;
   if ($('ws-rotate').disabled) return; $('ws-rotate').disabled = true;
   const { ok, data } = await guestApi('/rotate', { method: 'POST' });
   $('ws-rotate').disabled = false;
-  if (!ok) { setStatus('ws-email-status', friendly(data, 'Could not issue a new code.'), 'err'); return; }
+  if (!ok) { setStatus('ws-email-status', friendly(data, 'Could not issue a new key.'), 'err'); return; }
   saveGuestSession(data.session, data.workspace || wsMeta); rememberCode(data.accessCode, (data.workspace || wsMeta || {}).id);
-  showWsCode(data.accessCode, 'Your new access code', 'The previous code no longer works. Copy this one or save the key card now.');
+  showWsCode(data.accessCode, 'Your new key', 'The previous key no longer works. Copy this one or save the key card now.');
 });
 /* ── REQUEST A TEAM WORKSPACE (lead capture; set up by hand) ── */
 document.querySelectorAll('[data-request]').forEach(b => b.addEventListener('click', () => {

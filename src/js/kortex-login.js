@@ -56,7 +56,7 @@ async function handleCreateStep() {
   const accessCode = $('claim-code').value.trim(), name = $('org-name').value.trim();
   const loginBtn = $('login-btn'), loading = $('loading'), form = $('login-form');
   if (password.length < 8) { showAlert('error', 'Use a password of at least 8 characters.'); return; }
-  if (!accessCode && !name) { showAlert('error', 'Enter the access code of your free workspace, or a name for a new one.'); return; }
+  if (!accessCode && !name) { showAlert('error', 'Enter the key of your free workspace, or a name for a new one.'); return; }
   try {
     loginBtn.disabled = true; form.style.display = 'none'; loading.classList.add('show'); hideAlert();
     let user;
