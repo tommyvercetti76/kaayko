@@ -236,6 +236,12 @@
    The engraved room is now one fixed layer over this (.room::before) whose
    OPACITY changes, which the compositor does without painting anything. */
 html, body { margin: 0; background: #0B0A08; color: var(--paper); overflow-x: clip; }
+/* A one-screen page has nothing to scroll, and a phone dragged it anyway: 60pt
+   of rubber band up and down under any finger that landed off the card, the
+   header sliding under the status bar (iOS 26.5 Safari, measured 26 Nov 2026).
+   The root does not chain or bounce. Where the page really is taller than the
+   screen (a phone on its side) it still scrolls; it just stops at its ends. */
+html { overscroll-behavior: none; }
 /* The page changes colour on the same clock as the skull becomes the rose
    (MORPH_MS in pages/card.js). One-time transitions of colour on a few
    elements; nothing here runs while the card turns. */
@@ -254,7 +260,10 @@ body {
   font-family: var(--serif);
   min-height: 100svh;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  /* No overflow-x here. With the root at `clip`, `hidden` on the body does not
+     pass up to the viewport: it made the BODY its own scroll box (overflow-y
+     computes to auto), a second scroller inside the page. The root's clip
+     already contains the sideways bleed. */
 }
 a { color: inherit; text-decoration: none; }
 .cap {
@@ -289,6 +298,10 @@ a { color: inherit; text-decoration: none; }
   padding: clamp(22px, 4vw, 40px) clamp(10px, 3vw, 20px);
   padding-bottom: max(clamp(22px, 4vw, 40px), env(safe-area-inset-bottom));
   isolation: isolate;
+  /* A finger resting anywhere in the room selected "Why not?" or the caption
+     and raised Copy / Find Selection / Translate over the card. Nothing here is
+     for copying; the links still open, and still preview on a long press. */
+  user-select: none; -webkit-user-select: none;
 }
 /* the lamp itself — the one light the card is lit by, seen on the wall behind
    it. A real element, not a pseudo-element, so the model can move it with a

@@ -10,6 +10,25 @@ checked, and how to undo it.
 
 ---
 
+## 2026-11-26 · The page no longer drags or selects under a finger
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the commit after this one, or the Hosting release history, 26 Nov 2026
+- **Why:** Rohan reported an over-scroll problem on phones. Measured in iOS 26.5
+  Safari (iPhone 17 Pro simulator, frames captured mid-drag): a finger anywhere
+  off the card dragged the whole one-screen page about 60pt down or up and let it
+  spring back, the header sliding under the status bar. A resting finger also
+  selected "Why not?" or the caption and raised Copy / Find Selection / Translate.
+- **What:** `src/index.html`, CSS only. `html { overscroll-behavior: none }`.
+  `overflow-x: hidden` removed from `body`: with the root at `clip` it made the
+  body its own scroll box (overflow-y computed to auto). `.room` is
+  `user-select: none`. No JS, no layout change.
+- **Checked:** same simulator, same drag (hold 3 s, pull down 200pt, hold, push up,
+  hold), ten frames a second apart: the page does not move and nothing selects.
+  Browser pane: 320x568 and 1024x768 fit with no scroll; 667x375 (phone on its
+  side) still scrolls its 89px to the footer. No console errors.
+- **To undo:** `git revert` this commit and deploy both sites.
+
 ## 2026-11-09 · The search listing says what Kaayko does; Privacy is noindex
 
 - **Commits:** `6024d44` (the change), the commit carrying this entry (sitemap, 36 URLs)
