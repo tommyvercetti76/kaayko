@@ -318,13 +318,21 @@ function renderTables(ds) {
 const DENSE_BARS = 10;
 function barsHtml(values, labels, dense) {
   const max = Math.max(1, ...values);
-  return `<div class="bars${dense ? ' dense' : ''}">${values.map((v, i) => `<div class="bar" data-tip="<b>${esc(labels[i])}</b> · ${scans(v)}"><i style="height:${Math.max(2, Math.round(v / max * 100))}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
+  // A bar says how many: a number on top when there is room for one (a touch screen has no hover to ask).
+  return `<div class="bars${dense ? ' dense' : ''}">${values.map((v, i) => `<div class="bar" data-tip="<b>${esc(labels[i])}</b> · ${scans(v)}">${dense || !v ? '' : `<b class="bar-n">${v}</b>`}<i style="height:${v ? Math.max(2, Math.round(v / max * 100)) : 0}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
 }
 function renderGraphs(ds) {
   const hours = new Array(24).fill(0); ds.points.forEach(p => { hours[Math.floor(localHour(p.ms))]++; });
   const dows = new Array(7).fill(0); ds.points.forEach(p => { dows[localDow(p.ms)]++; });
-  const days = new Map(); ds.points.forEach(p => { const k = new Date(p.ms).toISOString().slice(5, 10); days.set(k, (days.get(k) || 0) + 1); });
-  const dayKeys = [...days.keys()].sort();
+  // Every day from the first scan shown to today, the empty ones included: a chart that drops the quiet days
+  // draws four busy days side by side and hides that nothing has happened since.
+  const byDay = new Map(); ds.points.forEach(p => { const k = new Date(p.ms).toISOString().slice(0, 10); byDay.set(k, (byDay.get(k) || 0) + 1); });
+  const days = new Map();
+  if (byDay.size) {
+    const first = [...byDay.keys()].sort()[0], last = new Date().toISOString().slice(0, 10);
+    for (let t = Date.parse(first + 'T00:00:00Z'), end = Date.parse(last + 'T00:00:00Z'), n = 0; t <= end && n < 400; t += 86400000, n++) { const k = new Date(t).toISOString().slice(0, 10); days.set(k.slice(5), byDay.get(k) || 0); }
+  }
+  const dayKeys = [...days.keys()];
   // Past ten bars the labels no longer fit side by side, so the chart thins them.
   const linkTitles = ds.linkRows ? ds.linkRows.map(r => r.title.split(' · ')[0].slice(0, 12)) : [];
   const perLink = ds.linkRows ? `<div><h5>Scans per link, 7 days</h5>${barsHtml(ds.linkRows.map(r => r.events), linkTitles, linkTitles.length > DENSE_BARS)}</div>` : '';

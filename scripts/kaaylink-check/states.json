@@ -1,0 +1,50 @@
+[
+ {
+  "name": "default",
+  "js": "return null;"
+ },
+ {
+  "name": "invitation",
+  "js": "document.querySelector('#kind-invite').click(); await new Promise(r => setTimeout(r, 500)); return { shown: !document.querySelector('#invite-form').hidden };"
+ },
+ {
+  "name": "plain",
+  "js": "document.querySelector('#kind-plain').click(); await new Promise(r => setTimeout(r, 400)); return { note: document.querySelector('#mode-note').textContent };"
+ },
+ {
+  "name": "options-open",
+  "js": "for (const c of document.querySelectorAll('#mk-opts .chip')) { c.click(); await new Promise(r => setTimeout(r, 250)); } scrollTo(0,0); return { open: [...document.querySelectorAll('#mk-opts .opt')].filter(o => !o.hidden).length };"
+ },
+ {
+  "name": "pricing-click",
+  "js": "const a = document.querySelector('.top-nav a[data-nav=pricing]'); a.click(); await new Promise(r => setTimeout(r, 1200)); const p = document.querySelector('#pricing').getBoundingClientRect(); return { pricingTop: Math.round(p.top), onScreen: p.top < innerHeight && p.bottom > 0 };"
+ },
+ {
+  "name": "my-links-no-key",
+  "js": "document.querySelector('.top-nav a[data-nav=manage]').click(); await new Promise(r => setTimeout(r, 900)); return { ownerShown: !document.querySelector('#owner').hidden };"
+ },
+ {
+  "name": "example-link",
+  "js": "const b = document.querySelector('[data-example=\"KX-DEMO-SHELF\"]'); if (!b) return 'no example button'; b.click(); await new Promise(r => setTimeout(r, 9000)); const d = document.querySelector('#detail'); if (!d || d.hidden) return { opened: false, slot: (document.querySelector('#example-slot') || {}).innerText }; return { opened: true, rows: [...d.querySelectorAll('.row-name')].map(e => e.textContent) };"
+ },
+ {
+  "name": "example-scans",
+  "js": "const b = document.querySelector('[data-example=\"KX-DEMO-BAITHAK\"]'); if (!b) return 'no example button'; b.click(); await new Promise(r => setTimeout(r, 9000)); const d = document.querySelector('#detail'); if (!d || d.hidden) return { opened: false, slot: (document.querySelector('#example-slot') || {}).innerText };{ const hd = document.querySelector('#detail .row[data-row=\"scans\"] .row-head'); if (hd) { hd.click(); await new Promise(r => setTimeout(r, 1000)); hd.scrollIntoView({ block: 'start' }); scrollBy(0, -80); } } return { opened: true };"
+ },
+ {
+  "name": "example-qr-row",
+  "js": "const b = document.querySelector('[data-example=\"KX-DEMO-LAKE\"]'); if (!b) return 'no example button'; b.click(); await new Promise(r => setTimeout(r, 9000)); const d = document.querySelector('#detail'); if (!d || d.hidden) return { opened: false, slot: (document.querySelector('#example-slot') || {}).innerText };{ const hd = document.querySelector('#detail .row[data-row=\"qr\"] .row-head'); if (hd) { hd.click(); await new Promise(r => setTimeout(r, 1000)); hd.scrollIntoView({ block: 'start' }); scrollBy(0, -80); } } return { opened: true };"
+ },
+ {
+  "name": "feature-door-night",
+  "js": "const b = document.querySelector('.can-row[data-row=\"night\"]'); if (!b) return 'no door'; b.click(); await new Promise(r => setTimeout(r, 9500)); const d = document.querySelector('#detail'); const open = d && d.querySelector('.row[data-open=\"true\"]'); if (open) { open.scrollIntoView({ block: 'start' }); scrollBy(0, -80); } return { opened: !!(d && !d.hidden), rowOpen: open ? open.dataset.row : null, name: d ? (d.querySelector('.lp-name') || {}).textContent : null };"
+ },
+ {
+  "name": "feature-door-limit",
+  "js": "const b = document.querySelector('.can-row[data-row=\"limit\"]'); if (!b) return 'no door'; b.click(); await new Promise(r => setTimeout(r, 9500)); const d = document.querySelector('#detail'); const open = d && d.querySelector('.row[data-open=\"true\"]'); if (open) { open.scrollIntoView({ block: 'start' }); scrollBy(0, -80); } return { opened: !!(d && !d.hidden), rowOpen: open ? open.dataset.row : null, name: d ? (d.querySelector('.lp-name') || {}).textContent : null };"
+ },
+ {
+  "name": "feature-door-question",
+  "js": "const b = document.querySelector('.can-row[data-row=\"ask\"]'); if (!b) return 'no door'; b.click(); await new Promise(r => setTimeout(r, 9500)); const d = document.querySelector('#detail'); const open = d && d.querySelector('.row[data-open=\"true\"]'); if (open) { open.scrollIntoView({ block: 'start' }); scrollBy(0, -80); } return { opened: !!(d && !d.hidden), rowOpen: open ? open.dataset.row : null, name: d ? (d.querySelector('.lp-name') || {}).textContent : null };"
+ }
+]

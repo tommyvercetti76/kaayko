@@ -1,0 +1,361 @@
+#!/usr/bin/env node
+/**
+ * flow.mjs — use kaay.link the way an owner, a guest and a scanner would, in
+ * real headless Chrome against the LIVE API, and write down what each step did.
+ *
+ *   node scripts/kaaylink-check/flow.mjs <out-dir> <stage> [base-url]
+ *
+ * Stages, in order: create, rows, scans, after-scans, invite, workspace, cleanup
+ * (tidy is a one-off). `create` makes ONE real free workspace on production
+ * with a test link pointing at example.com; `invite` adds a test invitation;
+ * `cleanup` deletes the workspace again. Never leave a run without `cleanup`.
+ * <out-dir> must be OUTSIDE the repo: it holds screenshots, downloads and the
+ * test key. Secrets the flow needs between stages (the test
+ * workspace's key, a host link, a share address) are kept in
+ * <out-dir>/.secrets.json (mode 600), never printed and never written to a
+ * report. The test workspace is deleted by the `cleanup` stage.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, chmodSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const OUT = process.argv[2], STAGE = process.argv[3], BASE = process.argv[4] || 'https://kaay.link/';
+if (!OUT || !STAGE) { console.error('usage: kl-flow.mjs <out-dir> <stage> [base]'); process.exit(2); }
+mkdirSync(OUT, { recursive: true }); mkdirSync(join(OUT, 'downloads'), { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SECRETS_FILE = join(OUT, '.secrets.json');
+const S = existsSync(SECRETS_FILE) ? JSON.parse(readFileSync(SECRETS_FILE, 'utf8')) : {};
+const saveSecrets = () => { writeFileSync(SECRETS_FILE, JSON.stringify(S)); chmodSync(SECRETS_FILE, 0o600); };
+const SECRET_VALUES = () => Object.entries(S).filter(([k]) => /key|host|share/i.test(k)).map(([, v]) => v).filter((v) => typeof v === 'string' && v.length > 8);
+const scrub = (x) => { let t = typeof x === 'string' ? x : JSON.stringify(x); for (const v of SECRET_VALUES()) t = t.split(v).join('«secret»'); return typeof x === 'string' ? t : JSON.parse(t); };
+
+const UA = {
+  desktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+};
+const VIEW = {
+  desktop: { width: 1512, height: 830, mobile: false, dpr: 1, ua: UA.desktop },
+  iphone: { width: 390, height: 844, mobile: true, dpr: 2, ua: UA.iphone },
+  android: { width: 412, height: 915, mobile: true, dpr: 2, ua: UA.android },
+};
+
+/* Helpers every page gets, before its own scripts run. */
+const HELPERS = `(() => {
+  window.__csp = [];
+  document.addEventListener('securitypolicyviolation', (e) => { window.__csp.push((e.effectiveDirective || e.violatedDirective) + ' blocked ' + (e.blockedURI || '').slice(0, 120)); });
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const q = (s) => typeof s === 'string' ? document.querySelector(s) : s;
+  const vis = (s) => { const e = q(s); if (!e) return false; const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!(r.width > 0 && r.height > 0) || c.visibility === 'hidden' || c.display === 'none') return false; for (let d = e.parentElement && e.parentElement.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) { if (!d.open && !(e.closest('summary') && e.closest('summary').parentElement === d)) return false; } return true; };
+  window.__h = {
+    wait, vis,
+    text: (s) => { const e = q(s); return e ? (e.innerText || e.textContent || '').trim().replace(/\\s+/g, ' ') : null; },
+    set: (s, v) => { const e = q(s); if (!e) throw new Error('no element ' + s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return e; },
+    check: (s, on) => { const e = q(s); if (!e) throw new Error('no element ' + s); if (e.checked !== on) e.click(); return e; },
+    click: (s) => { const e = q(s); if (!e) throw new Error('no element ' + s); e.click(); return e; },
+    until: async (fn, ms = 12000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { const v = fn(); if (v) return v; } catch (_) {} await wait(150); } return null; },
+    visTexts: (s) => [...document.querySelectorAll(s)].filter(vis).map(e => (e.innerText || e.value || e.getAttribute('aria-label') || e.id || '').trim().replace(/\\s+/g, ' ').slice(0, 40)),
+    inFold: (s) => { const e = q(s); const d = e && e.parentElement && e.parentElement.closest('details'); return d ? (d.id || d.querySelector('summary').textContent.trim()) + (d.open ? ' (open)' : ' (closed)') : null; },
+    row: async (id) => { const r = document.querySelector('#detail .row[data-row="' + id + '"]'); if (!r) throw new Error('no row ' + id); if (r.dataset.open !== 'true') { r.querySelector('.row-head').click(); await wait(300); } return r; },
+    rowVal: (id) => { const r = document.querySelector('#detail .row[data-row="' + id + '"] .row-val'); return r ? r.textContent.trim().replace(/\\s+/g, ' ') : null; },
+    rows: () => [...document.querySelectorAll('#detail .row')].map(r => r.querySelector('.row-name').textContent.trim() + ': ' + r.querySelector('.row-val').textContent.trim().replace(/\\s+/g, ' ').slice(0, 70)),
+    press: async (sel, statusId, ms = 20000) => { const st = document.getElementById(statusId); if (st) { st.hidden = true; st.textContent = ''; } const b = document.querySelector(sel); if (!b) throw new Error('no button ' + sel); b.click(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const s = document.getElementById(statusId); if (s && !s.hidden && s.textContent.trim().length > 2) return s.textContent.trim(); await wait(150); } return '(no message within ' + ms + 'ms)'; },
+    imgOk: async (s) => { const i = q(s); if (!i) return 'no image'; for (let k = 0; k < 40 && !i.complete; k++) await wait(150); return i.complete && i.naturalWidth > 0 ? 'loaded' : 'BROKEN'; },
+  };
+})();`;
+
+async function browser() {
+  const profile = join(OUT, '.profile-' + STAGE);
+  rmSync(profile, { recursive: true, force: true });
+  const port = 9400 + Math.floor(Math.random() * 400);
+  const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-component-update', '--disable-background-networking', 'about:blank'], { stdio: 'ignore' });
+  let version;
+  for (let i = 0; i < 60 && !version; i++) { await sleep(200); try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (_) {} }
+  if (!version) { proc.kill(); throw new Error('Chrome did not start'); }
+  return { port, close: async () => { proc.kill('SIGTERM'); await sleep(800); rmSync(profile, { recursive: true, force: true }); } };
+}
+
+async function openTab(port, viewName) {
+  const view = VIEW[viewName];
+  const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let id = 0; const pending = new Map(); const log = []; const reqUrl = new Map(); let docStatus = null;
+  const dialog = { promptText: '' };
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
+    const p = msg.params || {};
+    if (msg.method === 'Runtime.exceptionThrown') log.push('exception: ' + (p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').split('\n')[0].slice(0, 240));
+    if (msg.method === 'Runtime.consoleAPICalled' && p.type === 'error') log.push('console.error: ' + p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 240));
+    if (msg.method === 'Log.entryAdded' && p.entry && p.entry.level === 'error') log.push('log: ' + String(p.entry.text || '').slice(0, 200) + (p.entry.url ? ' @ ' + String(p.entry.url).slice(0, 110) : ''));
+    if (msg.method === 'Network.requestWillBeSent') { reqUrl.set(p.requestId, p.request.url); if (p.type === 'Document') docStatus = null; }
+    if (msg.method === 'Network.responseReceived') { const r = p.response; if (p.type === 'Document') docStatus = r.status; if (r.status >= 400) log.push(`http ${r.status} ${p.type} ${r.url.slice(0, 140)}`); }
+    if (msg.method === 'Network.loadingFailed' && !p.canceled && p.type !== 'Ping') log.push(`failed ${p.errorText}${p.blockedReason ? ' (' + p.blockedReason + ')' : ''} ${p.type} ${(reqUrl.get(p.requestId) || '').slice(0, 140)}`);
+    if (msg.method === 'Page.javascriptDialogOpening') { log.push(`dialog ${p.type}: ${String(p.message).slice(0, 260)}`); send('Page.handleJavaScriptDialog', { accept: true, promptText: dialog.promptText }); }
+  };
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Log.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+  await send('Emulation.setDeviceMetricsOverride', { width: view.width, height: view.height, deviceScaleFactor: view.dpr, mobile: view.mobile });
+  if (view.mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Network.setUserAgentOverride', { userAgent: view.ua });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: HELPERS });
+  try { await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: join(OUT, 'downloads') }); } catch (_) {}
+  try { await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: join(OUT, 'downloads') }); } catch (_) {}
+  const evaluate = async (expression) => {
+    const out = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (out.result?.exceptionDetails) throw new Error(out.result.exceptionDetails.exception?.description || out.result.exceptionDetails.text || 'evaluate failed');
+    return out.result?.result?.value;
+  };
+  return {
+    view: viewName, send, evaluate, dialog,
+    goto: async (url, wait = 3500) => { await send('Page.navigate', { url }); await sleep(wait); },
+    mark: () => log.length,
+    since: (n) => [...new Set(log.slice(n))],
+    status: () => docStatus,
+    shot: async (name) => { const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); if (s.result?.data) { const f = join(OUT, name + '.jpg'); writeFileSync(f, Buffer.from(s.result.data, 'base64')); return f; } return null; },
+    close: () => { try { ws.close(); } catch (_) {} fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); },
+  };
+}
+
+const steps = [];
+async function step(tab, name, js, { shot = false } = {}) {
+  const n = tab.mark(); const rec = { step: name, on: tab.view };
+  try {
+    const v = await tab.evaluate(`(async () => { const h = window.__h; ${js} })()`);
+    if (v && typeof v === 'object' && v.__secret) { Object.assign(S, v.__secret); delete v.__secret; saveSecrets(); }
+    rec.result = v;
+  } catch (e) { rec.error = e.message.slice(0, 500); }
+  await sleep(350);
+  const noise = tab.since(n); if (noise.length) rec.log = noise;
+  try { const csp = await tab.evaluate('(() => { const c = [...new Set(window.__csp || [])]; window.__csp = []; return c; })()'); if (csp.length) rec.blockedByPolicy = csp; } catch (_) {}
+  if (shot) { try { rec.shot = await tab.shot(`${STAGE}--${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`); } catch (_) {} }
+  const clean = scrub(rec); steps.push(clean);
+  const flag = clean.error || (clean.log && clean.log.some(l => /exception|console\.error|http [45]|failed/.test(l))) || clean.blockedByPolicy ? 'XX' : 'ok';
+  console.log(`${flag}  ${name} [${tab.view}]${clean.error ? '  ERROR ' + clean.error : ''}`);
+  if (clean.result !== undefined && clean.result !== null) console.log('      ' + JSON.stringify(clean.result).slice(0, 900));
+  (clean.log || []).slice(0, 6).forEach(l => console.log('      · ' + l));
+  (clean.blockedByPolicy || []).forEach(l => console.log('      · POLICY ' + l));
+  return rec.result;
+}
+/* A visit in a fresh tab (a scanner, a guest, a member of the public). */
+async function visit(port, viewName, name, url, js = 'return null;', { wait = 4500, shot = true, keep = false } = {}) {
+  const tab = await openTab(port, viewName);
+  await tab.goto(url, wait);
+  const r = await step(tab, name, `const out = await (async () => { ${js} })(); return { status: ${'__STATUS__'}, finalUrl: location.href.slice(0, 160), title: document.title.slice(0, 80), ...(out && typeof out === 'object' ? out : { value: out }) };`.replace('__STATUS__', String(tab.status())), { shot });
+  if (keep) return { tab, r };
+  tab.close(); return { r };
+}
+const openWithKey = `
+  h.set('#mg-code', ${'__KEY__'}); document.querySelector('#code-form').requestSubmit();
+  const ok = await h.until(() => !document.querySelector('#workspace').hidden || (document.querySelector('#mg-alert').textContent.trim()), 15000);
+  if (document.querySelector('#workspace').hidden) return { opened: false, alert: h.text('#mg-alert') };
+`;
+const withKey = (js) => js.replace('__KEY__', JSON.stringify(S.key || ''));
+const openLink = (codeExpr) => `
+  { const want = ${codeExpr}; const row = [...document.querySelectorAll('#links-list .link-row')].find(r => r.innerText.includes('kaay.link/' + want)); if (!row) return { opened: false, why: 'no row for ' + want, rows: h.visTexts('#links-list .link-row') }; row.click();
+    await h.until(() => document.querySelector('#detail .lp-state, #detail .alert'), 15000); await h.wait(600); }
+`;
+
+const b = await browser();
+const NOW = new Date();
+const hh = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const J = JSON.stringify;
+/* On the rebuilt page: My links, the key, then the list. */
+const openKey2 = () => `
+  if (location.hash !== '#manage') { location.hash = '#manage'; await h.wait(500); }
+  h.set('#mg-code', ${J(S.key || '')}); document.querySelector('#code-form').requestSubmit();
+  await h.until(() => !document.querySelector('#workspace').hidden || document.querySelector('#mg-alert').textContent.trim(), 15000);
+  if (document.querySelector('#workspace').hidden) return { opened: false, alert: h.text('#mg-alert') };
+  await h.wait(1200);
+`;
+const openLink2 = (code) => `
+  { if (document.querySelector('#detail').hidden || document.querySelector('#detail').dataset.code !== ${J(code)}) {
+      const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); }
+      const row = document.querySelector('#links-list .link-row[data-code=${J(code)}]'); if (!row) return { opened: false, why: 'no row for ' + ${J(code)}, rows: h.visTexts('#links-list .link-row') };
+      row.click(); }
+    await h.until(() => document.querySelector('#detail .rows, #detail .alert'), 15000); await h.wait(500); }
+`;
+try {
+  /* ───────── tidy: delete yesterday's test link and invitation through the new page ───────── */
+  if (STAGE === 'tidy') {
+    const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, heading: h.text('#workspace h2'), line: h.text('#ws-meta'), links: h.visTexts('#links-list .link-row'), detailOpen: !document.querySelector('#detail').hidden, buttons: h.visTexts('#ws-chrome button') };`, { shot: true });
+    if (S.codeA) await step(t, 'open the test link: its rows', openLink2(S.codeA) + `return { name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), rows: h.rows(), listHidden: document.querySelector('#ws-chrome').hidden, qr: await h.imgOk('#detail .lp-qr img') };`, { shot: true });
+    if (S.codeA) await step(t, 'delete the test link', `const msg = await h.press('#dt-delete', 'dt-status-end', 6000); await h.wait(2500); return { said: msg, listBack: !document.querySelector('#ws-chrome').hidden || !document.querySelector('#detail').hidden, links: h.visTexts('#links-list .link-row'), nowOpen: document.querySelector('#detail').hidden ? null : h.text('#detail .lp-name') };`);
+    await step(t, 'back to the list', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(400); } return { listShown: !document.querySelector('#ws-chrome').hidden, links: h.visTexts('#links-list .link-row'), keyBlock: h.text('#ws-key-block h3'), danger: h.text('#ws-danger') };`, { shot: true });
+    t.dialog.promptText = S.key || '';
+    await step(t, 'delete everything (key typed to confirm)', `h.click('#ws-delete'); await h.until(() => document.querySelector('#workspace').hidden, 20000); await h.wait(600); return { gone: document.querySelector('#workspace').hidden, keyFieldBack: h.vis('#mg-code') };`);
+    await step(t, 'the old key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`);
+    for (const k of ['key', 'oldKey', 'codeA', 'shortA', 'hostUrl', 'hostA', 'shareUrl', 'codeI', 'shortI']) delete S[k]; saveSecrets();
+    t.close();
+  }
+
+  /* ───────── create: a first-time visitor, with all four add-ons ───────── */
+  if (STAGE === 'create') {
+    const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
+    await step(t, 'first screen', `return { title: document.title, h1: h.text('h1'), nav: h.visTexts('.top-nav a'), kinds: h.visTexts('#kind-seg button'), addOns: h.visTexts('#mk-opts .chip'), button: h.text('#mk-submit'), ownerHidden: document.querySelector('#owner').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
+    const ns = hh(new Date(NOW.getTime() - 60 * 60000)), ne = hh(new Date(NOW.getTime() + 3 * 3600000));
+    await step(t, 'make a link with all four add-ons', `
+      h.set('#mk-url', 'https://example.com/?kltest=b');
+      for (const k of ['night', 'limit', 'ask', 'phones']) { document.querySelector('#mk-opts .chip[data-opt="' + k + '"]').click(); await h.wait(150); }
+      const shown = ['night', 'limit', 'ask', 'phones'].filter(k => !document.getElementById('mk-opt-' + k).hidden);
+      h.set('#mk-night-url', 'https://example.com/?kltest=night'); h.set('#mk-night-start', ${J(ns)}); h.set('#mk-night-end', ${J(ne)});
+      h.set('#mk-max', '6'); h.set('#mk-fallback', 'https://example.com/?kltest=after-limit');
+      h.set('#mk-ios', 'https://example.com/?kltest=iphone'); h.set('#mk-android', 'https://example.com/?kltest=android');
+      document.querySelector('#make-form').requestSubmit();
+      await h.until(() => document.querySelector('#result').classList.contains('show') || document.querySelector('#mk-alert').textContent.trim(), 25000);
+      if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#mk-alert'), shown };
+      const key = (document.querySelector('#rs-code') || {}).textContent || '';
+      return { created: true, addOnFieldsShown: shown, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), whatWasSet: [...document.querySelectorAll('#rs-set li')].map(l => l.textContent), keyShown: /^KX-[0-9A-Z]{6}-[0-9A-Z-]{10,}$/.test(key.trim()), keyLabel: h.text('#rs-code-label'), keyNote: h.text('#rs-code-note'), liveUntil: h.text('#rs-expiry'), buttons: h.visTexts('#result button, #result a'), makerHidden: document.querySelector('#kind-seg').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1,
+        __secret: { key: key.trim(), codeA: lastResult.link.code, shortA: lastResult.link.shortUrl } };`, { shot: true });
+    await step(t, 'try to leave before keeping the key', `h.click('#rs-open'); await h.wait(500); return { warned: h.vis('#rs-confirm'), warning: h.text('#rs-confirm p'), stillOnResult: document.querySelector('#result').classList.contains('show') && !document.querySelector('#visitor').hidden };`);
+    await step(t, 'save the key as a picture, download the QR', `h.click('#rs-keycard'); await h.wait(1500); h.click('#rs-dl-png'); await h.wait(600); h.click('#rs-dl-svg'); await h.wait(600); return { warningGone: !h.vis('#rs-confirm') };`);
+    await step(t, 'a feature door on the result: Night address', `document.querySelector('#rs-next [data-open-row="night"]').click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(900);
+      const open = document.querySelector('#detail .row[data-open="true"]');
+      return { place: location.hash, linkPageShown: !document.querySelector('#detail').hidden, rowOpened: open ? open.dataset.row : null, nightField: (document.querySelector('#dt-night-url') || {}).value, name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), rows: h.rows(), qr: await h.imgOk('#detail .lp-qr img'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(t, 'reload: a returning owner lands on My links', `location.href = ${J(BASE)}; return null;`);
+    await sleep(5000);
+    await step(t, 'after the reload', `return { hash: location.hash, ownerShown: !document.querySelector('#owner').hidden, visitorHidden: document.querySelector('#visitor').hidden, linkPageOpen: !document.querySelector('#detail').hidden, name: h.text('#detail .lp-name'), keyCardStillInTab: h.vis('#ws-code-card') };`);
+    t.close();
+  }
+
+  /* ───────── rows: every row of the link page, saved and read back ───────── */
+  if (STAGE === 'rows') {
+    const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, linkPageOpenedDirectly: !document.querySelector('#detail').hidden, rows: h.rows() };`, { shot: true });
+    await step(t, 'Goes to: change and save', openLink2(S.codeA) + `await h.row('goes'); h.set('#dt-url', 'https://example.com/?kltest=b2'); const said = await h.press('#detail [data-save="goes"]', 'dt-status-goes'); return { said, rowStillOpen: document.querySelector('#detail .row[data-row="goes"]').dataset.open, field: document.querySelector('#dt-url').value, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations };`);
+    await step(t, 'Its name', `await h.row('name'); h.set('#dt-title', 'kaay.link test B'); const said = await h.press('#detail [data-save="name"]', 'dt-status-name'); return { said, heading: h.text('#detail .lp-name') };`);
+    await step(t, 'At night: off, then on again', `await h.row('night'); const before = document.querySelector('#dt-night-url').value; const off = await h.press('#detail [data-clear="night"]', 'dt-status-night'); const offVal = document.querySelector('#dt-night-url').value; const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).schedule;
+      await h.row('night'); h.set('#dt-night-url', 'https://example.com/?kltest=night2'); h.set('#dt-night-start', ${J(hh(new Date(NOW.getTime() - 60 * 60000)))}); h.set('#dt-night-end', ${J(hh(new Date(NOW.getTime() + 3 * 3600000)))}); const on = await h.press('#detail [data-save="night"]', 'dt-status-night');
+      return { before, off, offVal, offKept, on, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).schedule };`);
+    await step(t, 'Stops on its own: off, then a number and a day', `await h.row('limit'); const off = await h.press('#detail [data-clear="limit"]', 'dt-status-limit'); const offKept = { limits: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).limits, expiresAt: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).expiresAt };
+      await h.row('limit'); h.set('#dt-max', '40'); h.set('#dt-expires', ${J(ymd(new Date(NOW.getTime() + 20 * 86400000)))}); h.set('#dt-fallback', 'https://example.com/?kltest=after-limit'); const on = await h.press('#detail [data-save="limit"]', 'dt-status-limit');
+      const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {}; return { off, offKept, on, kept: { limits: l.limits, expiresAt: l.expiresAt }, dayField: document.querySelector('#dt-expires').value };`);
+    await step(t, 'A question first: stop, then start', `await h.row('ask'); const hadAnswersTable = !!document.querySelector('#dt-row-ask .ans'); const off = await h.press('#detail [data-clear="ask"]', 'dt-status-ask'); const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).ask; const doorGone = !document.querySelector('#detail .lp-doors');
+      await h.row('ask'); const startLabel = h.text('#detail [data-save="ask"]'); const on = await h.press('#detail [data-save="ask"]', 'dt-status-ask'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      return { hadAnswersTable, off, offKept, doorGone, startLabel, on, kept: l.ask && { q: l.ask.question, options: l.ask.options.map(o => o.label), guests: l.ask.guests }, doorBack: h.text('#detail .lp-doors') };`);
+    await step(t, 'iPhone and Android: clear, then set', `await h.row('phones'); h.set('#dt-ios', ''); h.set('#dt-android', ''); const off = await h.press('#detail [data-save="phones"]', 'dt-status-phones'); const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations;
+      await h.row('phones'); h.set('#dt-ios', 'https://example.com/?kltest=iphone'); h.set('#dt-android', 'https://example.com/?kltest=android'); const on = await h.press('#detail [data-save="phones"]', 'dt-status-phones');
+      return { off, offKept, on, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations };`);
+    await step(t, 'For a campaign: place, tags, cost, dates', `await h.row('campaign'); h.set('#dt-placement', 'menu'); await h.wait(200); const labelShown = h.vis('#dt-placement-label'); h.set('#dt-placement-label', 'counter');
+      h.set('#dt-utm-source', 'menu'); h.set('#dt-utm-medium', 'qr'); h.set('#dt-utm-campaign', 'kltest'); h.set('#dt-print-cost', '12'); h.set('#dt-value', '3'); h.set('#dt-currency', 'USD'); h.set('#dt-camp-start', ${J(ymd(NOW))}); h.set('#dt-camp-end', ${J(ymd(new Date(NOW.getTime() + 7 * 86400000)))});
+      const said = await h.press('#detail [data-save="campaign"]', 'dt-status-campaign'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      await h.row('campaign'); const again = await h.press('#detail [data-save="campaign"]', 'dt-status-campaign'); const l2 = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      return { labelShown, said, kept: { placement: l.placement, label: l.placementLabel, utm: l.utm, economics: l.economics, window: l.campaignWindow }, startFieldAfterSave: document.querySelector('#dt-camp-start').value, savedTwiceStartStill: l2.campaignWindow && l2.campaignWindow.startAt, typed: ${J(ymd(NOW))} };`);
+    await step(t, 'QR code: colours, PNG and SVG', `await h.row('qr'); const plain = await h.imgOk('#dt-qr-img'); h.set('#dt-ink', '#1a2a6c'); h.set('#dt-paper', '#fff7e6'); await h.wait(900); const coloured = await h.imgOk('#dt-qr-img');
+      h.set('#dt-ink', '#dddddd'); await h.wait(400); const warn = h.text('#dt-colour-note'); h.set('#dt-ink', '#000000'); h.set('#dt-paper', '#ffffff');
+      return { plain, coloured, labels: h.visTexts('#dt-row-qr .field-label'), warningForPaleQr: warn, png: document.querySelector('#dt-png').getAttribute('href').replace(/^https:\\/\\/[^/]+/, ''), svg: document.querySelector('#dt-svg').getAttribute('href').replace(/^https:\\/\\/[^/]+/, ''), headerQr: await h.imgOk('#detail .lp-qr img') };`);
+    await step(t, 'Test a scan: three devices', `await h.row('test'); const out = {}; for (const p of ['ios', 'android', 'web']) { h.set('#dt-sim-platform', p); h.click('#dt-sim-go'); await h.until(() => (h.text('#dt-sim-out') || '').length > 12 && !/Checking/.test(h.text('#dt-sim-out')), 9000); out[p] = h.text('#dt-sim-out'); await h.wait(300); } return out;`);
+    await step(t, 'Show someone the numbers: make the address', `await h.row('share'); const said = await h.press('#dt-share', 'dt-status-share'); const url = h.text('#dt-row-share .share-box .short-url');
+      return { said, shown: !!url, looksLike: url ? url.replace(/[A-Za-z0-9_-]{16,}/g, '…') : null, rowStillOpen: document.querySelector('#detail .row[data-row="share"]').dataset.open, value: h.rowVal('share'), buttons: h.visTexts('#dt-row-share button'), __secret: { shareUrl: url } };`);
+    if (S.shareUrl) await visit(b.port, 'iphone', 'the public page of the numbers', /^https?:/.test(S.shareUrl) ? S.shareUrl : 'https://' + S.shareUrl, `await h.wait(2500); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 300), brokenImages: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src.slice(0, 80)) };`, { wait: 6000 });
+    await step(t, 'stop sharing', `await h.row('share'); const said = await h.press('#dt-share', 'dt-status-share'); return { said, value: h.rowVal('share') };`);
+    if (S.shareUrl) await visit(b.port, 'iphone', 'the public page after sharing stopped', /^https?:/.test(S.shareUrl) ? S.shareUrl : 'https://' + S.shareUrl, `await h.wait(2000); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 5000 });
+    await step(t, 'Scans row, before any scan', `await h.row('scans'); return { value: h.rowVal('scans'), body: h.text('#dt-row-scans').slice(0, 300) };`);
+    await step(t, 'pause', `const said = await h.press('#dt-toggle', 'dt-status-end'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle') };`);
+    await visit(b.port, 'iphone', 'a scan while paused', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
+    await step(t, 'make it live again', `const said = await h.press('#dt-toggle', 'dt-status-end'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle') };`);
+    await visit(b.port, 'iphone', 'a scan the second it is live again', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
+    await step(t, 'every row, closed: what it says', `document.querySelectorAll('#detail .row[data-open="true"] .row-head').forEach(x => x.click()); await h.wait(300); return { rows: h.rows(), bottom: h.visTexts('#detail .lp-end button') };`, { shot: true });
+    t.close();
+  }
+
+  /* ───────── scans: what a person who scans gets ───────── */
+  if (STAGE === 'scans') {
+    const Q = `const body = () => document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200);`;
+    const land = async (view, name, url, js) => { const v = await visit(b.port, view, name, url, js, { wait: 4500, keep: true }); await sleep(5000); const where = await v.tab.evaluate('location.href').catch(() => null); console.log('      landed on: ' + String(where).slice(0, 120)); steps.push({ step: name + ' → landed', on: view, result: { landedOn: String(where).slice(0, 140) } }); v.tab.close(); };
+    await visit(b.port, 'iphone', 'iPhone scan: the question', S.shortA + '?s=qr', `${Q} return { asks: body(), choices: h.visTexts('label, button, a') };`);
+    await land('iphone', 'iPhone scan: skip the question', S.shortA + '?s=qr', `const skip = [...document.querySelectorAll('a, button')].find(e => /skip/i.test(e.textContent)); if (!skip) return { noSkip: true }; setTimeout(() => skip.click(), 50); return { clicked: 'skip' };`);
+    await land('android', 'Android scan: answer Yes, 2 people', S.shortA + '?s=qr', `const yes = [...document.querySelectorAll('input[type=radio]')].find(e => /yes/i.test(e.value) || /yes/i.test((e.closest('label') || {}).textContent || '')) || [...document.querySelectorAll('label')].find(e => /^\\s*yes\\s*$/i.test(e.textContent)); if (!yes) return { noYes: true }; yes.click(); const n = document.querySelector('input[type=number], input[name=guests], select[name=guests]'); if (n) { n.value = '2'; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); } const send = [...document.querySelectorAll('button')].find(e => /send/i.test(e.textContent)); setTimeout(() => send && send.click(), 50); return { guestsField: !!n, clicked: 'send' };`);
+    await land('desktop', 'computer scan: skip', S.shortA, `const skip = [...document.querySelectorAll('a, button')].find(e => /skip/i.test(e.textContent)); if (!skip) return { noSkip: true, text: document.body.innerText.slice(0, 100) }; setTimeout(() => skip.click(), 50); return { clicked: 'skip' };`);
+  }
+
+  /* ───────── after-scans: the owner, on a phone ───────── */
+  if (STAGE === 'after-scans') {
+    const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
+    await step(t, 'My links on a phone: open with the key', openKey2() + `return { opened: true, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
+    await step(t, 'the link after the scans', openLink2(S.codeA) + `return { name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), doorVisible: h.vis('#detail .lp-doors [data-host]'), rows: h.rows(), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(t, 'Scans row', `const r = await h.row('scans'); r.scrollIntoView(); await h.wait(900);
+      const out = { sentence: h.text('#dt-sentence'), graphTitles: h.visTexts('#detail [data-pane=graphs] h5'), bars: document.querySelectorAll('#detail .bars .bar').length, numbersOnBars: [...document.querySelectorAll('#detail .bars .bar-n')].slice(0, 6).map(e => e.textContent), dayLabels: [...document.querySelectorAll('#detail [data-pane=graphs] .graph-grid > div:first-child .bar span')].map(e => e.textContent), findings: h.text('#dt-actions').slice(0, 500), recent: h.visTexts('#dt-row-scans .mini-list li') };
+      h.click('#detail .views-nav button[data-view=table]'); await h.wait(300); out.tables = h.visTexts('#detail [data-pane=table] h5'); out.sideScroll = document.documentElement.scrollWidth > innerWidth + 1; return out;`, { shot: true });
+    await step(t, 'A question first: the answers', `const r = await h.row('ask'); r.scrollIntoView(); await h.wait(400); return { value: null, table: h.text('#dt-row-ask .ans'), line: h.text('#dt-row-ask .answers .note'), buttons: h.visTexts('#dt-row-ask button') };`, { shot: true });
+    await step(t, 'the door to the answers', `const s = guestSession(); const r = await fetch(CONFIG.API_BASE + '/kortex/guest/links/' + ${J(S.codeA)} + '/host-session', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kortex-Guest-Session': s.token }, body: '{}' }); const d = await r.json().catch(() => ({})); return { status: r.status, gotHostUrl: !!d.hostUrl, __secret: { hostA: d.hostUrl || '' } };`);
+    if (S.hostA) await visit(b.port, 'iphone', 'the answers page', S.hostA, `await h.wait(1500); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 260) };`, { wait: 6000 });
+    t.close();
+  }
+
+  /* ───────── invite: an invitation, a guest, the host, and changing it ───────── */
+  if (STAGE === 'invite') {
+    const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true };`);
+    await step(t, 'New link, from My links', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#ws-add'); await h.wait(700);
+      return { place: location.hash, makerShown: !document.querySelector('#visitor').hidden && h.vis('#mk-url'), navCurrent: h.visTexts('.top-nav a[aria-current]') };`);
+    await step(t, 'make an invitation', `h.click('#kind-invite'); await h.wait(300); const note = h.text('#mode-note'); const visibleFields = [...document.querySelectorAll('#invite-form input, #invite-form select')].filter(h.vis).map(e => e.id || e.name);
+      h.set('#iv-title', 'kaay.link test party'); await h.wait(1500); document.querySelector('#iv-more').open = true; await h.wait(200); const suggested = document.querySelector('#iv-name').value; const nameSays = h.text('#iv-name-status');
+      h.set('#iv-name', ''); await h.wait(500); h.set('#iv-area', 'Test City'); h.set('#iv-reveal', '12 Test Street, Test City 75000'); const paper = document.querySelector('input[name=iv-theme][value=paper]'); if (paper) paper.click(); h.set('#iv-capacity', '5'); h.check('#iv-plus', true);
+      document.querySelector('#invite-form').requestSubmit();
+      await h.until(() => document.querySelector('#result').classList.contains('show') || document.querySelector('#iv-alert').textContent.trim(), 25000); await h.wait(600);
+      if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#iv-alert'), note, visibleFields };
+      const hostUrl = (document.querySelector('#rs-host-open') || {}).href || '';
+      return { created: true, note, visibleFields, suggested, nameSays, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), hostCardShown: h.vis('#rs-host'), hostLooksLike: h.text('#rs-host-url'), keyCardShown: h.vis('#rs-code-card'), keyLabel: h.text('#rs-code-label'), joined: h.text('#rs-ws-note'), nextDoorsHidden: !h.vis('#rs-next'), buttons: h.visTexts('#result button, #result a'),
+        __secret: { hostUrl, codeI: lastResult.link.code, shortI: lastResult.link.shortUrl } };`, { shot: true });
+    const guest = await visit(b.port, 'iphone', 'a guest opens the invitation', S.shortI, `await h.wait(1200); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 260) };`, { wait: 6000, keep: true });
+    await step(guest.tab, 'the guest says In, as two people', `const name = document.querySelector('input[name=name], #rsvp-name'); if (name) { name.value = 'Test Guest'; name.dispatchEvent(new Event('input', { bubbles: true })); }
+      const plus = document.querySelector('select[name=guests], input[name=guests], input[type=number]'); if (plus) { plus.value = '2'; plus.dispatchEvent(new Event('change', { bubbles: true })); plus.dispatchEvent(new Event('input', { bubbles: true })); }
+      const yes = [...document.querySelectorAll('button')].find(e => /i.?m in/i.test(e.textContent)); if (!yes) return { noYes: true }; yes.click(); await h.wait(4500);
+      return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 300) };`);
+    guest.tab.close();
+    await step(t, 'Open its page, from the result', `h.click('#rs-open'); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(800);
+      return { place: location.hash, name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), doorVisibleWithoutOpeningARow: h.vis('#detail .lp-doors [data-host]'), rows: h.rows(), noLinkOnlyRows: !document.querySelector('#detail .row[data-row="goes"]') };`, { shot: true });
+    await step(t, 'Guests row', `await h.row('guests'); return { table: h.text('#dt-row-guests .ans'), line: h.text('#dt-row-guests .answers .note'), buttons: h.visTexts('#dt-row-guests button') };`);
+    await step(t, 'The invitation: change its title and place', `await h.row('invite'); const fields = [...document.querySelectorAll('#dt-row-invite input, #dt-row-invite select')].filter(h.vis).map(e => e.id || e.name); const was = { title: document.querySelector('#ie-title').value, area: document.querySelector('#ie-area').value, reveal: document.querySelector('#ie-reveal').value, theme: (document.querySelector('input[name=ie-theme]:checked') || {}).value, capacity: document.querySelector('#ie-capacity').value, plus: document.querySelector('#ie-plus').checked, start: document.querySelector('#ie-start').value };
+      h.set('#ie-title', 'kaay.link test party (moved)'); h.set('#ie-area', 'Other City');
+      const said = await h.press('#detail [data-save="invite"]', 'dt-status-invite'); const l = wsLinks.find(x => x.code === ${J(S.codeI || '')}) || {};
+      return { fields, was, said, kept: l.invite && { title: l.invite.title, area: l.invite.area, theme: l.invite.theme, startsAt: l.invite.startsAt }, revealKept: l.ask && l.ask.reveal, capacityKept: l.ask && l.ask.capacity, heading: h.text('#detail .lp-name'), value: h.rowVal('invite') };`);
+    await visit(b.port, 'iphone', 'the guest page after the change', S.shortI, `await h.wait(1200); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 6000 });
+    if (S.hostUrl) await visit(b.port, 'desktop', 'the host opens the guest list', S.hostUrl, `await h.wait(1500); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 320) };`, { wait: 6000 });
+    await step(t, 'back to all my links', `document.querySelector('#detail [data-back]').click(); await h.wait(2500); const f = document.querySelector('#ws-overview'); return { links: h.visTexts('#links-list .link-row'), allTogetherOffered: f && !f.hidden, line: h.text('#ws-meta') };`, { shot: true });
+    await step(t, 'All my links together', `const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.wait(3000); return { note: h.text('#ov-note'), queue: h.text('#ov-queue').slice(0, 260), switch: h.visTexts('#ws-overview .views-nav button') };`);
+    t.close();
+  }
+
+  /* ───────── workspace: the owner's own controls, on a phone ───────── */
+  if (STAGE === 'workspace') {
+    const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row'), keyBlockButtons: h.visTexts('#ws-key-block button'), danger: h.visTexts('#ws-danger button'), lifetime: h.text('#ws-lifetime'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(t, 'download all links', `const s = guestSession(); const r = await fetch(CONFIG.API_BASE + '/kortex/guest/workspace/export.csv', { headers: { 'X-Kortex-Guest-Session': s.token } }); const text = await r.text(); h.click('#ws-export'); await h.wait(1200); return { status: r.status, lines: text.trim().split('\\n').length, buttonSays: h.text('#ws-export') };`);
+    await step(t, 'open an example while signed in, then come back', `location.hash = '#examples'; await h.wait(500); document.querySelector('[data-example="KX-DEMO-SHELF"]').click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(500);
+      const example = h.text('#detail .lp-name'); const stillSignedIn = !!guestSession();
+      location.hash = '#manage'; await h.until(() => !document.querySelector('#workspace').hidden && document.querySelectorAll('#links-list .link-row').length > 0, 15000); await h.wait(800);
+      return { example, stillSignedIn, backOnMyLinks: !document.querySelector('#owner').hidden, myLinks: h.visTexts('#links-list .link-row'), exampleClosed: document.querySelector('#example-slot').innerHTML === '' };`);
+    await step(t, 'sign out on this device', `h.click('#ws-forget'); await h.wait(500); return { keyFieldBack: h.vis('#mg-code'), text: h.text('#manage-enter').slice(0, 260) };`, { shot: true });
+    await step(t, 'a wrong key', `h.set('#mg-code', 'KX-AAAAAA-AAAA-AAAA-AAAA-AAAA'); document.querySelector('#code-form').requestSubmit(); await h.until(() => document.querySelector('#mg-alert').textContent.trim(), 12000); return { says: h.text('#mg-alert') };`);
+    await step(t, 'open again, then get a new key', openKey2() + `
+      h.click('#ws-rotate'); await h.until(() => h.vis('#ws-code-card') && /new/i.test(h.text('#ws-code-label') || ''), 15000); await h.wait(500);
+      const key = (document.querySelector('#ws-code') || {}).textContent || '';
+      return { newKeyShown: /^KX-/.test(key.trim()), label: h.text('#ws-code-label'), note: h.text('#ws-code-note'), __secret: { oldKey: ${J(S.key || '')}, key: key.trim() } };`);
+    await step(t, 'the old key no longer opens it', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.oldKey || 'x')} }) }); return { status: s.status };`);
+    t.close();
+  }
+
+  /* ───────── cleanup: delete the test link, the invitation and the key ───────── */
+  if (STAGE === 'cleanup') {
+    const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row') };`);
+    t.dialog.promptText = S.key || '';
+    await step(t, 'delete everything (key typed to confirm)', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#ws-delete'); await h.until(() => document.querySelector('#workspace').hidden, 20000); await h.wait(600); return { gone: document.querySelector('#workspace').hidden, keyFieldBack: h.vis('#mg-code') };`);
+    await step(t, 'the key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`);
+    if (S.shortA) await visit(b.port, 'iphone', 'the deleted link, scanned', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
+    if (S.shortI) await visit(b.port, 'iphone', 'the deleted invitation, opened', S.shortI, `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
+    t.close();
+  }
+} finally { await b.close(); }
+
+const dl = readdirSync(join(OUT, 'downloads')).map(f => `${f} (${statSync(join(OUT, 'downloads', f)).size} bytes)`);
+writeFileSync(join(OUT, `${STAGE}.json`), JSON.stringify({ stage: STAGE, base: BASE, steps, downloads: dl }, null, 2));
+console.log('downloads:', dl.join(', ') || 'none');
+console.log('wrote', join(OUT, `${STAGE}.json`));

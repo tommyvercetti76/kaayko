@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>kaay.link — links, QR codes and invitations you can change</title>
-  <meta name="description" content="Paste an address, get a kaay.link QR code in two seconds. No account. Re-point it after it's printed, route by device and time of day, and see every scan. Free.">
+  <meta name="description" content="Paste an address, get a QR code and a short kaay.link address. No account. Change where it goes after it is printed, send night scans somewhere else, and see every scan. Free.">
   <meta name="author" content="KAAYKO">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-  <link rel="canonical" href="https://kaay.link/"><!-- apex, as printed on every code; www also serves this page (24 Oct 2026) -->
+  <link rel="canonical" href="https://kaay.link/"><!-- the apex, as printed on every QR; www.kaay.link and kaayko.com/kortex serve this same file -->
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaay.link/">
   <meta property="og:title" content="kaay.link — links, QR codes and invitations you can change">
-  <meta property="og:description" content="Paste an address, get kaay.link/… and a QR in two seconds. No account. Re-point it any time; see every scan.">
+  <meta property="og:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
   <meta property="og:image" content="https://kaay.link/assets/kortex-og-image.png">
   <meta property="og:site_name" content="kaay.link">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="kaay.link — links, QR codes and invitations you can change">
-  <meta name="twitter:description" content="Paste an address, get a kaay.link QR in two seconds. No account. Re-point it any time; see every scan.">
+  <meta name="twitter:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
   <meta name="twitter:image" content="https://kaay.link/assets/kortex-twitter-card.png">
 
   <script type="application/ld+json">
@@ -51,7 +51,7 @@
         "url": "https://kaay.link/",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
-        "description": "QR codes and short links on kaay.link that can be re-pointed after printing, with device and time-of-day routing, scan caps, safety checks and scan analytics. No account needed.",
+        "description": "QR codes, short links and invitations on kaay.link whose destination can be changed after printing, with a night address, phone-specific addresses, scan limits, safety checks and scan counts. No account needed.",
         "publisher": { "@id": "https://kaayko.com/#organization" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "description": "Free, no account: unlimited static QR codes, 25 dynamic links, 7 days of scan detail, lifetime totals" },
         "featureList": [
@@ -76,914 +76,837 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://api-vwcc5j4qda-uc.a.run.app">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <!-- The type arrives when it arrives. As a plain stylesheet it held the first paint: with fonts.googleapis.com
+       unreachable (a DNS outage, 26 Nov 2026) the page stayed blank until the request timed out. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"></noscript>
 
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261126b">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261127a">
   <style>
 /* ================================================================
-   KORTEX by KAAYKO — kaay.link  (v2, 15 Sep 2026)
-   The page is the instrument: the maker sits in the hero, the result
-   replaces it, the code is the key, the workspace is one screen down.
-   Same night sky and gold as kaayko.com; less of everything else.
+   kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
+
+   Rebuilt after the owner could not read his own page ("too cluttered,
+   none of the features are accessible"). Four first-time visitors agreed
+   on the cause: one type treatment (small gold italic spaced capitals)
+   was doing eight jobs, so nothing looked more tappable or more important
+   than anything else, and every feature sat behind a fold with a vague name.
+
+   The rules this sheet keeps:
+   · A button looks like a button (a box). A link looks like a link
+     (underlined). A label looks like a label (small upright capitals in
+     the text colour, never gold). A heading is larger and white.
+   · Gold means "you can press this". Nothing that cannot be pressed is gold.
+   · Italic is for one thing: the hint under a control.
+   · Text is never smaller than 15px; body is 18px (Cormorant runs small).
+   · One column, one left edge: .wrap. Text sits on the plain ground or on
+     an opaque plate; nothing decorative passes behind it.
+   · Nothing waits for a script or an animation to become visible.
 ================================================================ */
 :root {
-  --bg:#080808; --fg:#ede8df;
-  --muted:rgba(237,232,223,0.76); --dim:rgba(237,232,223,0.62); --faint:rgba(237,232,223,0.46);
-  --gold:#b5935a; --gold-bright:#d9bd7b; --gold-dim:rgba(181,147,90,0.84); --gold-line:rgba(181,147,90,0.22);
-  --glow-xs:0 0 6px rgba(181,147,90,0.15);
-  --glow-sm:0 0 8px rgba(181,147,90,0.15), 0 0 20px rgba(181,147,90,0.06);
-  --glow-md:0 0 16px rgba(181,147,90,0.15), 0 0 40px rgba(181,147,90,0.06);
-  --glow-text:0 0 12px rgba(181,147,90,0.2), 0 0 40px rgba(181,147,90,0.12);
-  --glow-line:0 0 4px rgba(181,147,90,0.25), 0 0 12px rgba(181,147,90,0.1);
-  --err:#ef4444; --ok:#22c55e;
-  --ease-out:cubic-bezier(0.16,1,0.3,1); --dur-fast:150ms; --dur-normal:250ms; --dur-slow:400ms;
-  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:40px; --sp-8:48px; --sp-9:64px; --sp-10:80px; --sp-11:96px; --sp-12:120px;
+  --bg:#070b18; --plate:#0c1226; --plate-2:#121a36; --field:#060916;
+  --line:rgba(237,232,223,.18); --line-soft:rgba(237,232,223,.10);
+  --fg:#ede8df; --muted:rgba(237,232,223,.82); --dim:rgba(237,232,223,.66);
+  --gold:#cdab6b; --gold-bright:#e6cd92; --gold-ink:#17120a; --gold-line:rgba(205,171,107,.42);
+  --danger:#f29384; --danger-line:rgba(242,147,132,.5); --ok:#93d6a4; --err:#f6a195;
+  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --display:'Bebas Neue',Impact,'Arial Narrow',sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
-  --serif:'Cormorant Garamond',Georgia,serif; --display:'Bebas Neue',Impact,sans-serif;
-  --wide:1120px;
+  --w:1040px; --gut:16px; --r:6px; --top:56px;
+  /* names the shared findings/graphs sheet (kortex-views.css) reads */
+  --gold-dim:rgba(205,171,107,.84); --faint:rgba(237,232,223,.5); --surface:#0c1226;
 }
 *,*::before,*::after { margin:0; padding:0; box-sizing:border-box }
-html { scroll-behavior:smooth; scroll-padding-top:72px; -webkit-text-size-adjust:100% }
-html, body { overflow-x:clip; max-width:100% }
-body { font-family:var(--serif); font-weight:500; color:var(--fg); line-height:1.6; -webkit-font-smoothing:antialiased;
-  background:linear-gradient(180deg,#060b1e 0%,#0a1233 45%,#0a1129 70%,#080808 100%) fixed; }
-a { color:inherit; text-decoration:none }
+html { font-size:112.5%; -webkit-text-size-adjust:100%; scroll-padding-top:calc(var(--top) + 16px); overflow-x:clip }
+body { font-family:var(--serif); font-weight:500; font-size:1rem; line-height:1.5; color:var(--fg); -webkit-font-smoothing:antialiased;
+  background:#070b18 linear-gradient(180deg,#0a1130 0,#0a1233 360px,#080d22 900px,#070b18 1500px) no-repeat; min-height:100vh; overflow-x:clip }
 img, canvas, svg { max-width:100% }
-::selection { background:rgba(181,147,90,0.25); color:var(--fg) }
 [hidden] { display:none !important }
-.sky { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0; animation:skyIn 1.4s ease-out .2s forwards }
-@keyframes skyIn { to { opacity:1 } }
-.skip-link { position:absolute; left:-9999px; top:8px; z-index:200; background:var(--gold); color:var(--bg); padding:10px 16px; font-style:italic; letter-spacing:.12em; text-transform:uppercase; font-size:.9rem }
-.skip-link:focus { left:16px; outline:2px solid var(--gold-bright); outline-offset:3px }
-
-/* ── NAV ── */
-.nav { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4);
-  padding:max(var(--sp-3),env(safe-area-inset-top)) clamp(1rem,4vw,2.4rem); border-bottom:1px solid transparent; transition:background var(--dur-normal), border-color var(--dur-normal) }
-.nav::before { content:''; position:absolute; inset:0 0 -28px 0; z-index:-1; pointer-events:none; background:linear-gradient(180deg,rgba(5,8,18,.86),rgba(5,8,18,.55) 55%,rgba(5,8,18,0)); transition:opacity var(--dur-normal) }
-.nav.is-scrolled { background:rgba(5,8,18,.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-bottom-color:var(--gold-line) }
-.nav.is-scrolled::before { opacity:0 }
-.brand { display:flex; align-items:baseline; gap:10px; min-height:44px }
-.brand-word { font-family:var(--display); font-size:1.5rem; letter-spacing:.14em; color:var(--fg); text-shadow:var(--glow-text); line-height:1 }
-.brand-by { font-style:italic; font-size:.78rem; letter-spacing:.28em; text-transform:uppercase; color:var(--gold) }
-.nav-right { display:flex; gap:clamp(.9rem,3vw,1.6rem) }
-.nav-link { color:var(--gold-dim); font-style:italic; font-size:clamp(.8rem,1.5vw,.9rem); letter-spacing:.2em; text-transform:uppercase; min-height:44px; display:flex; align-items:center; transition:color var(--dur-normal), text-shadow var(--dur-normal) }
-.nav-link:hover { color:var(--gold-bright); text-shadow:var(--glow-xs) }
-.nav-link:focus-visible, .action-link:focus-visible { outline:1px solid var(--gold-bright); outline-offset:6px }
-
-/* ── HERO: the instrument on the left, the poster on the right ── */
-.hero { position:relative; z-index:1; display:grid; place-items:center; padding:calc(var(--sp-10) + 12px) clamp(1rem,4vw,2.4rem) var(--sp-9) }
-.hero-inner { width:100%; max-width:var(--wide); display:grid; grid-template-columns:minmax(0,3fr) minmax(0,7fr); gap:clamp(1.5rem,4vw,3.5rem); align-items:start }
-.hero-inner > * { min-width:0 }
-.hero-inner > * { min-width:0 }
-.eyebrow { font-style:italic; font-size:clamp(.78rem,1.3vw,.86rem); letter-spacing:.42em; text-transform:lowercase; color:var(--gold); margin-bottom:var(--sp-4) }
-.eyebrow b { font-family:var(--mono); font-style:normal; font-weight:500; letter-spacing:.08em; text-transform:none; color:var(--gold-bright) }
-h1.hero-title { font-family:var(--display); font-weight:400; font-size:clamp(2.9rem,6.6vw,5.4rem); line-height:.96; letter-spacing:.04em; text-transform:uppercase; color:var(--fg); text-shadow:var(--glow-text); margin-bottom:var(--sp-4) }
-h1.hero-title em { font-style:normal; color:var(--gold-bright) }
-.hero-sub { font-style:italic; font-size:clamp(1.05rem,1.9vw,1.28rem); color:var(--muted); letter-spacing:.03em; max-width:34rem; margin-bottom:var(--sp-6) }
-.hero-fade { opacity:0; transform:translateY(14px); animation:fadeUp .7s var(--ease-out) both }
-@keyframes fadeUp { to { opacity:1; transform:none } }
-.hero-fade:nth-child(1) { animation-delay:.15s } .hero-fade:nth-child(2) { animation-delay:.3s } .hero-fade:nth-child(3) { animation-delay:.45s } .hero-fade:nth-child(4) { animation-delay:.6s }
-
-.hero-side { padding-top:var(--sp-3) }
-.hero-mark-big { font-family:var(--display); font-weight:400; font-size:clamp(3.2rem,6vw,5.4rem); letter-spacing:.09em; line-height:.9; text-transform:uppercase; color:var(--fg); text-shadow:var(--glow-text); margin:0 0 .3em }
-.hero-side .hero-seam { width:min(100%,260px); height:1px; margin:0 0 var(--sp-4); background:linear-gradient(to right, var(--gold-line) 0%, var(--gold-line) 28%, transparent 28%, transparent 72%, var(--gold-line) 72%, var(--gold-line) 100%); box-shadow:var(--glow-line); position:relative }
-.hero-side .hero-mark { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:var(--gold); font-style:italic; font-size:.72rem; letter-spacing:.5em; text-transform:lowercase; white-space:nowrap; padding:0 8px }
-.hero-what { font-family:var(--serif); font-weight:500; font-size:clamp(1.25rem,2.1vw,1.6rem); line-height:1.25; color:var(--fg); margin:0 0 var(--sp-4) }
-.hero-what em { font-style:italic; color:var(--gold-bright) }
-.hero-facts { list-style:none; margin:0; padding:0; display:grid; gap:8px; font-style:italic; font-size:.98rem; color:var(--muted); line-height:1.45 }
-.hero-facts b { font-style:normal; font-weight:500; color:var(--gold-bright); letter-spacing:.06em }
-@media(max-width:960px) { .hero-inner { grid-template-columns:1fr } .hero-side { text-align:center } .hero-side .hero-seam { margin-left:auto; margin-right:auto } .hero-facts { justify-items:center } }
-
-/* ── SHARED FURNITURE ── */
-.section { position:relative; z-index:1; padding:0 clamp(1rem,4vw,2.4rem) var(--sp-12); max-width:var(--wide); margin:0 auto }
-.section.narrow { max-width:880px }
-.section-label { text-align:center; font-style:italic; font-size:clamp(.8rem,1.3vw,.9rem); letter-spacing:.4em; text-transform:lowercase; color:var(--gold); margin-bottom:var(--sp-3) }
-.section-title { text-align:center; font-family:var(--display); font-size:clamp(1.9rem,4vw,3rem); letter-spacing:.05em; text-transform:uppercase; line-height:1; color:var(--fg); margin-bottom:var(--sp-3) }
-.section-lead { text-align:center; max-width:560px; margin:0 auto var(--sp-7); font-style:italic; font-size:clamp(1rem,1.8vw,1.18rem); color:var(--muted); letter-spacing:.03em }
-.panel { position:relative; border:1px solid rgba(181,147,90,.24); background:rgba(5,7,14,.66); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-  box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 30px 80px rgba(0,0,0,.38), 0 0 40px rgba(181,147,90,.05); padding:var(--sp-6) var(--sp-6) }
-.panel::after { content:''; position:absolute; inset:-1px; pointer-events:none; opacity:.85; --tick:linear-gradient(var(--gold-bright),var(--gold-bright));
-  background:var(--tick) left top/18px 1px no-repeat,var(--tick) left top/1px 18px no-repeat,var(--tick) right top/18px 1px no-repeat,var(--tick) right top/1px 18px no-repeat,var(--tick) left bottom/18px 1px no-repeat,var(--tick) left bottom/1px 18px no-repeat,var(--tick) right bottom/18px 1px no-repeat,var(--tick) right bottom/1px 18px no-repeat }
-.panel-narrow { max-width:600px; margin:0 auto }
-.note { font-style:italic; font-size:.98rem; color:var(--muted); line-height:1.55 }
-.note strong { color:var(--gold-bright); font-weight:500 }
-.actions { display:flex; flex-wrap:wrap; gap:0 var(--sp-4); align-items:center; justify-content:center }
-.actions .action-dot { padding:0 var(--sp-1) }
-.action-link { color:var(--gold); font-style:italic; font-size:clamp(.88rem,1.6vw,.98rem); letter-spacing:.16em; text-transform:uppercase; min-height:44px; display:inline-flex; align-items:center; background:none; border:0; cursor:pointer; font-family:inherit; transition:color var(--dur-normal), text-shadow var(--dur-normal) }
-.action-link:hover { color:var(--gold-bright); text-shadow:var(--glow-xs) }
-.action-link.quiet { font-size:.86rem }
-.action-dot { color:var(--gold-dim); font-size:.65rem }
-.status { font-style:italic; font-size:.92rem; color:var(--muted); min-height:1.4em; margin-top:var(--sp-2) }
-.status.ok { color:rgba(34,197,94,.85) } .status.err { color:#f28b84 }
-
-/* ── FORM ELEMENTS ── */
-.field { margin-bottom:var(--sp-4); min-width:0 }
-.field-label { display:block; font-size:.8rem; font-style:italic; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-bottom:var(--sp-1) }
-.field-input,.field-select { width:100%; padding:10px 0; background:none; border:none; border-bottom:1px solid var(--gold-line); color:rgba(237,232,223,.88); font-family:var(--serif); font-size:1.04rem; letter-spacing:.06em; caret-color:var(--gold); outline:none; min-height:44px; transition:border-color var(--dur-normal), box-shadow var(--dur-normal) }
-.field-input.mono { font-family:var(--mono); letter-spacing:.1em; font-size:.95rem; text-transform:uppercase }
-.field-input.big { font-size:1.14rem; letter-spacing:.04em }
-.field-input:focus,.field-select:focus { border-bottom-color:var(--gold); box-shadow:0 4px 12px rgba(181,147,90,.1) }
-.field-input::placeholder { color:var(--faint); font-style:italic; opacity:1; text-transform:none; letter-spacing:.06em; font-family:var(--serif) }
-.field-input:focus-visible,.field-select:focus-visible { outline:1px solid var(--gold-bright); outline-offset:4px }
-.field-select { cursor:pointer; appearance:none; padding-right:24px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23b5935a'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 0 center }
-.field-select option { background:var(--bg); color:var(--fg) }
-.field-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-4) }
-.field-help { margin:var(--sp-2) 0 0; font-style:italic; font-size:.86rem; color:var(--muted); line-height:1.5 }
-input[type="time"].field-input, input[type="date"].field-input { color-scheme:dark }
-.btn-submit { width:100%; padding:14px; margin-top:var(--sp-2); background:var(--gold); border:none; color:var(--bg); font-family:var(--serif); font-weight:600; font-size:.88rem; letter-spacing:.16em; text-transform:uppercase; cursor:pointer; min-height:44px; white-space:nowrap; transition:background var(--dur-normal), transform var(--dur-normal), box-shadow var(--dur-slow) }
-.btn-submit:hover:not(:disabled) { background:var(--gold-bright); transform:translateY(-1px); box-shadow:0 0 16px rgba(181,147,90,.3), 0 0 32px rgba(181,147,90,.15) }
-.btn-submit:disabled { opacity:.35; cursor:not-allowed }
-.btn-submit:focus-visible { outline:2px solid var(--gold-bright); outline-offset:4px }
-a.btn-submit { display:block; text-align:center }
-.form-note { margin-top:var(--sp-3); font-style:italic; font-size:.86rem; color:var(--muted); letter-spacing:.03em; min-height:44px; display:flex; align-items:center; justify-content:center; text-align:center }
-.form-note a { color:var(--gold) }
-.form-success { display:none; padding:var(--sp-3) var(--sp-4); margin-top:var(--sp-3); border-left:2px solid var(--ok); font-style:italic; font-size:.95rem; color:rgba(34,197,94,.85) }
-.form-success.show { display:block }
-.alert { padding:10px var(--sp-3); margin-bottom:var(--sp-3); font-style:italic; font-size:.92rem; display:none; border-left:2px solid transparent; overflow-wrap:anywhere }
-.alert.show { display:block } .alert.error { border-left-color:var(--err); color:#f28b84 } .alert.success { border-left-color:var(--ok); color:rgba(34,197,94,.85) }
-.check { display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer; font-style:italic; font-size:1rem; color:var(--muted) }
-.check input { width:18px; height:18px; accent-color:var(--gold); flex:none }
-.honey { position:absolute; left:-9999px; width:1px; height:1px; opacity:0 }
-
-/* ── THE MAKER ── */
-.maker { padding:var(--sp-6) var(--sp-6) var(--sp-5) }
-.seg { display:flex; gap:var(--sp-5); margin-bottom:var(--sp-2) }
-.seg-btn { background:none; border:0; cursor:pointer; padding:8px 2px; min-height:44px; font-family:var(--serif); font-style:italic; font-size:.92rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid transparent; transition:color var(--dur-normal), border-color var(--dur-normal) }
-.seg-btn.active { color:var(--gold-bright); border-bottom-color:var(--gold); text-shadow:var(--glow-xs) }
-.seg-btn:focus-visible { outline:1px solid var(--gold-bright); outline-offset:4px }
-.seg-note { margin:0 0 var(--sp-2); min-height:2.6em; font-size:.94rem }
-.mode-facts { list-style:none; margin:0 0 var(--sp-4); padding:0; display:flex; flex-wrap:wrap; gap:var(--sp-1) 0; font-style:italic; font-size:.88rem; color:var(--dim); line-height:1.5 }
-.mode-facts li { white-space:nowrap }
-.mode-facts li + li::before { content:'·'; color:var(--gold-dim); padding:0 8px }
-.url-row { display:flex; gap:var(--sp-4); align-items:flex-end }
-.url-row .field { flex:1 1 auto; min-width:0; margin:0 }
-.url-row .btn-submit { width:auto; margin:0; padding:14px 26px; flex:0 0 auto }
-details.options { margin:var(--sp-4) 0 0 }
-details.options summary { cursor:pointer; list-style:none; min-height:44px; display:inline-flex; align-items:center; gap:var(--sp-2); font-style:italic; font-size:.86rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold) }
-details.options summary::-webkit-details-marker { display:none }
-details.options summary::before { content:'+'; font-family:var(--mono); color:var(--gold) }
-details.options[open] summary::before { content:'−' }
-details.options .field { margin-top:var(--sp-3) }
-details.options details.options { margin:var(--sp-4) 0 0; padding-top:var(--sp-2); border-top:1px solid rgba(181,147,90,.1) }
-.utm-hint { margin:var(--sp-3) 0 0 } .utm-hint b { color:var(--gold-bright); font-weight:500 } .utm-hint .action-link { margin-left:6px }
-
-/* result */
-.result { display:none; flex-direction:column; align-items:center; gap:var(--sp-4); text-align:center }
-.result.show { display:flex }
-.qr-frame { width:min(100%,220px); aspect-ratio:1; background:#fff; padding:12px; box-shadow:0 0 0 1px rgba(181,147,90,.25), var(--glow-md) }
-.qr-frame img, .qr-frame canvas { width:100%; height:100%; display:block; image-rendering:pixelated }
-.short-line { display:flex; align-items:center; justify-content:center; gap:var(--sp-3); flex-wrap:wrap; max-width:100% }
-.short-url { font-family:var(--mono); font-size:1.05rem; color:var(--gold-bright); letter-spacing:.02em; overflow-wrap:anywhere; text-align:center }
-.code-card { width:100%; max-width:520px; border:1px solid rgba(181,147,90,.35); padding:var(--sp-5) var(--sp-5) var(--sp-4); background:rgba(181,147,90,.05); box-shadow:var(--glow-sm) }
-.code-label { font-style:italic; font-size:.8rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold) }
-.code-value { font-family:var(--mono); font-size:clamp(1rem,3vw,1.2rem); letter-spacing:.08em; color:var(--fg); margin:var(--sp-2) 0 var(--sp-3); overflow-wrap:normal; word-break:normal; text-shadow:0 0 12px rgba(181,147,90,.15) }
-.code-card .note { text-align:center }
-.code-card.compact { margin:var(--sp-2) auto 0; max-width:560px }
-.code-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 var(--sp-3); margin:0 0 var(--sp-3) }
-.next-steps { width:100%; max-width:520px; margin:0 auto; padding:0 0 0 1.6em; text-align:left; font-style:italic; font-size:.98rem; color:var(--muted); line-height:1.55 }
-.next-steps li { margin:0 0 var(--sp-2); padding-left:4px }
-.next-steps li::marker { font-family:var(--mono); font-style:normal; color:var(--gold) }
-.next-steps b { color:var(--gold-bright); font-weight:500 } .next-steps i { color:var(--gold-bright) }
-.confirm { width:100%; max-width:520px; border-left:2px solid var(--gold); padding:var(--sp-3) var(--sp-4); text-align:left; background:rgba(181,147,90,.05) }
-.confirm .note { margin:0 0 var(--sp-2) } .confirm .actions { justify-content:flex-start }
-.inline-form { display:flex; gap:var(--sp-3); align-items:flex-end; width:100%; max-width:460px; margin:0 auto }
-.inline-form .field { flex:1 1 auto; min-width:0; margin:0 }
-.inline-form .btn-submit { width:auto; margin:0; padding:12px 18px; flex:0 0 auto }
-
-/* ── PROOF: the sample workspace (simulated scans, plus any real ones) ── */
-.tiers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-4) }
-.tier { display:flex; flex-direction:column; gap:6px; padding:var(--sp-5); min-width:0; border:1px solid rgba(181,147,90,.18); background:rgba(5,7,14,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); transition:border-color var(--dur-normal), box-shadow var(--dur-slow) }
-.tier:hover { border-color:rgba(181,147,90,.4); box-shadow:var(--glow-md) }
-.tier .lab { font-style:italic; font-size:.78rem; letter-spacing:.2em; text-transform:uppercase; color:var(--gold) }
-.tier .big { font-family:var(--display); font-size:2.6rem; letter-spacing:.04em; line-height:1; color:var(--gold-bright); text-shadow:var(--glow-text) }
-.tier .big small { display:block; font-family:var(--serif); font-style:italic; font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); text-shadow:none; margin-top:4px }
-.tier .ttl { font-size:1.02rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg) }
-.tier .spark { display:flex; align-items:flex-end; gap:3px; height:44px; margin:6px 0 }
-.tier .spark i { flex:1 1 0; background:linear-gradient(180deg,var(--gold-bright),var(--gold)); min-height:2px; box-shadow:var(--glow-xs) }
-.tier .meta { font-family:var(--mono); font-size:.74rem; color:var(--muted); letter-spacing:.02em }
-.proof-foot { text-align:center; margin-top:var(--sp-5) }
-.tiers-empty { text-align:center; font-style:italic; color:var(--muted); grid-column:1/-1 }
-
-/* ── HOW ── */
-.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-5); counter-reset:step }
-.step { position:relative; padding:var(--sp-6) var(--sp-5); border:1px solid rgba(181,147,90,.14); background:rgba(5,7,14,.5); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); min-width:0 }
-.step::before { counter-increment:step; content:'0' counter(step); display:block; font-family:var(--display); font-size:.9rem; letter-spacing:.25em; color:var(--gold); margin-bottom:var(--sp-3) }
-.step h3 { font-family:var(--display); font-size:1.8rem; letter-spacing:.05em; text-transform:uppercase; line-height:1; margin-bottom:var(--sp-3) }
-.step p { font-style:italic; color:var(--muted); font-size:1rem }
-.step code { font-family:var(--mono); font-style:normal; font-size:.86rem; color:var(--gold-bright) }
-
-/* ── STORIES ── */
-.story { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:clamp(1.5rem,4vw,3.5rem); align-items:center; padding:var(--sp-7) 0; border-top:1px solid var(--gold-line) }
-.story > * { min-width:0 }
-.story-who { display:block; font-style:italic; font-size:.8rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin-bottom:var(--sp-3) }
-.story h3 { font-family:var(--display); font-size:clamp(1.7rem,3.4vw,2.5rem); letter-spacing:.04em; text-transform:uppercase; line-height:1; margin-bottom:var(--sp-3) }
-.story p { font-style:italic; color:var(--muted); font-size:1.02rem; margin-bottom:var(--sp-3) }
-.story p b { color:var(--gold-bright); font-weight:500 }
-.story-rule { font-family:var(--mono); font-style:normal !important; font-size:.78rem !important; color:var(--dim) !important; line-height:1.6 }
-.story-widget { padding:var(--sp-5); border:1px solid rgba(181,147,90,.3); background:rgba(5,7,14,.66); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:var(--glow-sm) }
-.w-head { font-style:italic; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); margin-bottom:var(--sp-2) }
-.w-clock output { display:block; font-family:var(--display); font-size:3.2rem; letter-spacing:.06em; line-height:1; color:var(--fg); text-shadow:var(--glow-text); margin:var(--sp-2) 0 }
-.story-widget input[type=range] { width:100%; accent-color:var(--gold); margin:var(--sp-2) 0 4px }
-.w-scale { display:flex; justify-content:space-between; font-family:var(--mono); font-size:.68rem; color:var(--dim) }
-.w-result { margin-top:var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--gold-line); font-size:1.1rem }
-.w-result b { color:var(--gold-bright); font-weight:500 }
-.w-result small { display:block; font-style:italic; font-size:.82rem; color:var(--dim) }
-.w-arrow { color:var(--gold) }
-.w-seg { display:flex; gap:var(--sp-2); flex-wrap:wrap; margin:var(--sp-2) 0 }
-.w-btn { background:none; border:1px solid var(--gold-line); color:var(--muted); padding:8px 14px; min-height:44px; cursor:pointer; font-family:var(--serif); font-style:italic; font-size:.9rem; letter-spacing:.12em; text-transform:uppercase; transition:color var(--dur-fast), border-color var(--dur-fast) }
-.w-btn.active, .w-btn:hover { color:var(--gold-bright); border-color:var(--gold) }
-.w-data { margin-top:var(--sp-4) }
-.w-data-label { display:block; font-style:italic; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-bottom:6px }
-.w-rows { display:flex; flex-direction:column; gap:4px; font-family:var(--mono); font-size:.78rem; color:var(--muted) }
-.w-rows div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center }
-.w-rows i { display:block; height:6px; background:linear-gradient(90deg,var(--gold-bright),var(--gold)); box-shadow:var(--glow-xs) }
-.everything { text-align:center; margin-top:var(--sp-7); font-style:italic; color:var(--muted); font-size:.98rem; padding-top:var(--sp-5); border-top:1px solid var(--gold-line) }
-.everything b { color:var(--gold-bright); font-weight:500 }
-@media(max-width:960px) { .story { grid-template-columns:1fr } }
-
-/* ── CARDS ── */
-.cards { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:var(--sp-5); align-items:start }
-.cardimg { display:block; min-width:0 }
-.cardimg img { display:block; width:100%; height:auto; box-shadow:0 18px 30px rgba(0,0,0,.45), 0 50px 110px rgba(0,0,0,.6), 0 0 0 1px rgba(181,147,90,.3); transition:transform var(--dur-normal), box-shadow var(--dur-normal) }
-.cardimg:hover img { box-shadow:0 26px 40px rgba(0,0,0,.5), 0 70px 140px rgba(0,0,0,.65), 0 0 40px rgba(181,147,90,.25) }
-.cardimg:hover img { transform:translateY(-3px) }
-.cardimg span { display:block; margin-top:var(--sp-3); font-style:italic; font-size:.92rem; color:var(--muted); text-align:center }
-@media(max-width:760px) { .cards { grid-template-columns:1fr } }
-
-/* ── CASES: three cards, the /card object: one size, turn over on tap, underlined links, no glow ── */
-.cases { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-6); align-items:start }
-.case { min-width:0 }
-.kcard { position:relative; aspect-ratio:3/2; perspective:1400px; cursor:pointer; outline:none; --rx:0deg; --ry:0deg; container-type:inline-size }
-.kcard:focus-visible { outline:1px solid var(--gold-bright); outline-offset:6px }
-.kface { position:absolute; inset:0; border-radius:10px; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip,0deg))); transition:transform .7s cubic-bezier(.2,.8,.2,1); box-shadow:0 2px 3px rgba(0,0,0,.5), 0 24px 60px rgba(0,0,0,.62), 0 0 0 1px rgba(181,147,90,.2); background:#f4eedf }
-.kface.back { transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip,0deg) + 180deg)); background:rgba(5,7,14,.97); color:var(--fg); padding:6cqw 7cqw; display:flex; flex-direction:column; justify-content:center; gap:1.6cqw; border:1px solid rgba(181,147,90,.35) }
-.kcard.is-flipped { --flip:180deg }
-.kface img { display:block; width:100%; height:100%; object-fit:cover }
-.kface.back h3 { font-family:var(--serif); font-weight:500; font-style:italic; font-size:3.6cqw; letter-spacing:.04em; color:var(--gold); line-height:1.25; margin-bottom:1cqw }
-.kstory { font-style:italic; font-size:4.6cqw; line-height:1.4; color:var(--fg); margin:0 }
-.kstory .klink { font-style:italic; font-size:inherit; letter-spacing:0; text-transform:none; color:var(--gold-bright); border-bottom:1px solid var(--gold); padding-bottom:.2cqw }
-.kstory .klink:hover { color:#fff; border-bottom-color:var(--gold-bright) }
-.kface.back .case-rule { font-family:var(--mono); font-style:normal; font-size:2.6cqw; color:var(--dim); margin-top:1.5cqw }
-.ksample { position:absolute; top:2.4cqw; right:2.4cqw; z-index:2; font-style:normal; font-size:max(11px,2.2cqw); letter-spacing:.04em; line-height:1; padding:1cqw 1.6cqw; border-radius:999px; background:rgba(5,7,14,.82); color:var(--fg); border:1px solid rgba(181,147,90,.45); pointer-events:none; white-space:nowrap }
-.kface.back .ksample { position:static; align-self:flex-start; margin-bottom:.6cqw }
-.cases-note { text-align:center; max-width:62ch; margin:var(--sp-5) auto 0; color:var(--dim) }
-.ktap { text-align:center; margin-top:var(--sp-3); font-style:italic; font-size:.78rem; letter-spacing:.22em; text-transform:uppercase; color:var(--dim) }
-.everything { text-align:center; margin-top:var(--sp-7); font-style:italic; color:var(--muted); font-size:.98rem; padding-top:var(--sp-5); border-top:1px solid var(--gold-line) }
-.everything b { color:var(--gold-bright); font-weight:500 }
-@media(max-width:960px) { .cases { grid-template-columns:1fr; max-width:520px; margin:0 auto } }
-@media(prefers-reduced-motion:reduce) { .kface { transition:none } }
-
-/* ── MANAGE ── */
-.enter-row { display:flex; gap:var(--sp-4); align-items:flex-end }
-.enter-row .field { flex:1 1 auto; min-width:0; margin:0 }
-.enter-row .btn-submit { width:auto; margin:0; padding:14px 22px; flex:0 0 auto }
-.ws-head { display:flex; flex-direction:column; gap:var(--sp-3); align-items:center; text-align:center; padding-bottom:var(--sp-5); margin-bottom:var(--sp-3); border-bottom:1px solid var(--gold-line) }
-.ws-meta { font-style:italic; font-size:1rem; color:var(--muted) } .ws-meta b { color:var(--gold-bright); font-weight:500 }
-.links-list { display:flex; flex-direction:column }
-.link-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--sp-3) var(--sp-4); align-items:center; padding:var(--sp-4) 0; border-bottom:1px solid rgba(181,147,90,.1); cursor:pointer; transition:background var(--dur-fast); min-width:0 }
-.link-row > * { min-width:0 }
-.link-row:hover { background:rgba(181,147,90,.03) } .link-row.active { background:rgba(181,147,90,.05) }
-.link-title { font-size:1.05rem; color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.link-sub { font-family:var(--mono); font-size:.8rem; color:var(--muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.link-sub .st { color:var(--gold); font-family:var(--serif); font-style:italic; font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; margin-right:var(--sp-2) }
-.link-sub .st.off { color:#f28b84 }
-.link-count { font-family:var(--display); font-size:1.7rem; letter-spacing:.05em; color:var(--gold-bright); line-height:1; text-align:right; white-space:nowrap }
-.link-count small { display:block; font-family:var(--serif); font-style:italic; font-size:.76rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted) }
-.detail { margin-top:var(--sp-5); padding-top:var(--sp-5); border-top:1px solid var(--gold-line); display:grid; grid-template-columns:minmax(0,1fr) 220px; gap:var(--sp-6); min-width:0 }
-.detail > * { min-width:0 }
-.mini-list { margin-top:var(--sp-4); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-4) }
-.mini-list > * { min-width:0 }
-.mini-list h4 { font-style:italic; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-bottom:var(--sp-2); font-weight:500 }
-.mini-list ul { list-style:none }
-.mini-list li { display:flex; justify-content:space-between; gap:var(--sp-2); font-size:.98rem; color:var(--muted); padding:3px 0; border-bottom:1px solid rgba(181,147,90,.08); min-width:0 }
-.mini-list li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .mini-list li b { color:var(--fg); font-weight:500; flex:none }
-.detail-side { display:flex; flex-direction:column; gap:var(--sp-3); align-items:stretch }
-.detail-side .qr-frame { width:100% } .detail-side .field { margin-bottom:var(--sp-2) } .detail-side .btn-submit { padding:12px }
-.field-input.prefill-hl, .field-select.prefill-hl { border-bottom-color:var(--gold-bright); box-shadow:0 6px 18px rgba(181,147,90,.22); animation:prefillPulse 1.1s ease-out 3 }
-.btn-submit.prefill-hl { box-shadow:0 0 0 3px rgba(217,189,123,.45), 0 0 24px rgba(181,147,90,.45); animation:prefillPulse 1.1s ease-out 3 }
-.action-link.prefill-hl { color:var(--gold-bright); text-shadow:var(--glow-xs); animation:prefillPulse 1.1s ease-out 3 }
-@keyframes prefillPulse { 50% { box-shadow:0 0 0 3px rgba(217,189,123,.35), 0 6px 22px rgba(181,147,90,.3) } }
-.share-box { margin-top:var(--sp-3); padding:var(--sp-3) var(--sp-4); border:1px solid rgba(181,147,90,.35); background:rgba(181,147,90,.05); text-align:left }
-.share-box .short-line { justify-content:flex-start } .share-box .short-url { text-align:left }
-.lifetime-note { text-align:center; margin-top:var(--sp-5) }
-.overview { margin-top:var(--sp-4); padding-top:var(--sp-4); border-top:1px solid var(--gold-line) }
-.overview-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3); flex-wrap:wrap; margin-bottom:var(--sp-2) }
-.overview-head h4, .views-head h4 { font-style:italic; font-size:.8rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); font-weight:500 }
-.views-nav { display:flex; gap:var(--sp-4); border-bottom:1px solid var(--gold-line); margin-bottom:var(--sp-3); flex-wrap:wrap }
-.views-nav button { background:none; border:0; border-bottom:1px solid transparent; margin-bottom:-1px; padding:8px 2px; min-height:44px; cursor:pointer; font-family:var(--serif); font-style:italic; font-size:.9rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted) }
-.views-nav button[aria-pressed="true"] { color:var(--gold-bright); border-bottom-color:var(--gold) }
-.report-kind { display:inline-block; font-family:var(--serif); font-style:italic; font-size:.8rem; letter-spacing:.18em; text-transform:uppercase; color:var(--gold-bright); border:1px solid rgba(181,147,90,.35); padding:5px 10px; margin-bottom:var(--sp-2) }
-
-/* ── CAPABILITIES: six lines, no cards ── */
-.caps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; border-top:1px solid var(--gold-line); border-left:1px solid var(--gold-line) }
-.cap { padding:var(--sp-6) var(--sp-5); border-right:1px solid var(--gold-line); border-bottom:1px solid var(--gold-line); min-width:0; background:rgba(5,7,14,.4) }
-.cap h3 { font-family:var(--display); font-size:1.45rem; letter-spacing:.06em; text-transform:uppercase; line-height:1; margin-bottom:var(--sp-2); color:var(--fg) }
-.cap p { font-style:italic; font-size:.98rem; color:var(--muted) }
-.cap code { font-family:var(--mono); font-style:normal; font-size:.82rem; color:var(--gold-bright) }
-
-/* ── PRICING ── */
-.plans { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; border-top:1px solid var(--gold-line) }
-.plan { padding:var(--sp-6) var(--sp-5); border-right:1px solid rgba(181,147,90,.12); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; background:rgba(5,7,14,.4) }
-.plan:last-child { border-right:0 }
-.plan-name { font-family:var(--display); font-size:1.6rem; letter-spacing:.08em; text-transform:uppercase; line-height:1 }
-.plan-price { font-family:var(--display); font-size:2.4rem; letter-spacing:.03em; color:var(--gold-bright); line-height:1; text-shadow:var(--glow-text) }
-.plan-price small { font-family:var(--serif); font-style:italic; font-size:.9rem; letter-spacing:.08em; color:var(--muted); text-shadow:none; text-transform:lowercase }
-.plan-for { font-style:italic; font-size:.98rem; color:var(--muted); min-height:2.7em }
-.plan-list { list-style:none; display:flex; flex-direction:column; gap:7px; flex:1; margin-top:var(--sp-2) }
-.plan-list li { font-size:1.02rem; color:var(--muted); padding-left:16px; position:relative; line-height:1.45 }
-.plan-list li::before { content:''; position:absolute; left:0; top:.7em; width:6px; height:1px; background:var(--gold) }
-.plan .btn-submit, .plan .action-link { margin-top:auto; align-self:center } .plan .btn-submit { width:100% }
-.plan-foot { text-align:center; margin-top:var(--sp-5) }
-
-/* ── CONNECT ── */
-.connect { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--sp-7); align-items:start }
-.connect > * { min-width:0 }
-.connect-head { margin-bottom:var(--sp-4) }
-.connect-head h3 { font-family:var(--display); font-size:1.6rem; letter-spacing:.06em; text-transform:uppercase; line-height:1; margin-bottom:var(--sp-1) }
-.connect-head p { font-style:italic; color:var(--muted); font-size:.95rem }
-.signin-card { padding:var(--sp-6) var(--sp-5); border:1px solid rgba(181,147,90,.24); background:rgba(5,7,14,.5) }
-.signin-card p { font-style:italic; color:var(--muted); margin-bottom:var(--sp-3) }
-
-/* ── FOOTER ── */
-.foot { position:relative; z-index:1; max-width:var(--wide); margin:0 auto; padding:var(--sp-6) clamp(1rem,4vw,2.4rem) max(var(--sp-6),env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); flex-wrap:wrap; border-top:1px solid var(--gold-line) }
-.foot-brand { font-family:var(--display); font-size:1.3rem; letter-spacing:.16em; color:var(--fg) }
-.foot-brand small { display:block; font-family:var(--serif); font-style:italic; font-size:.78rem; letter-spacing:.2em; text-transform:uppercase; color:var(--gold) }
-.foot nav { display:flex; gap:var(--sp-5); flex-wrap:wrap }
-.foot a { color:var(--gold); font-style:italic; font-size:.86rem; letter-spacing:.18em; text-transform:uppercase; min-height:44px; display:inline-flex; align-items:center }
-.foot a:hover { color:var(--gold-bright) }
-.foot p { font-style:italic; font-size:.84rem; color:var(--dim); width:100% }
-
-/* ── REVEAL ── */
-.reveal { opacity:0; transform:translateY(20px); transition:opacity .7s var(--ease-out), transform .7s var(--ease-out) }
-.reveal.visible { opacity:1; transform:none }
-
-/* ── RESPONSIVE ── */
-/* The link page: one column. What it points to and Save, one sentence, then
-   three folds (scans, QR, settings), then pause and delete on their own. */
-html { scroll-padding-top:84px }
-.detail.lp { display:block; max-width:640px; margin-left:auto; margin-right:auto }
-.detail.lp > .short-line { justify-content:flex-start }
-.detail.lp .lp-state { margin:var(--sp-2) 0 var(--sp-4) }
-.detail.lp .lp-doors { margin:0 0 var(--sp-4) } .detail.lp .lp-doors:empty { display:none }
-.detail.lp .lp-doors .action-link { min-height:44px; padding:0 var(--sp-4); border:1px solid var(--gold-line) }
-.detail.lp #dt-form .btn-submit, .detail.lp .lp-fold > .btn-submit { width:100%; margin-top:var(--sp-3) }
-.detail.lp .ac-plain { margin:var(--sp-5) 0 0 }
-.detail.lp .lp-fold { margin:0; border-top:1px solid rgba(181,147,90,.14) }
-.detail.lp .ac-plain + .lp-fold, .detail.lp .answers + .lp-fold { margin-top:var(--sp-5) }
-.detail.lp .lp-fold > summary { display:flex; width:100%; min-height:52px }
-.detail.lp .lp-fold[open] { padding-bottom:var(--sp-5) }
-.detail.lp .lp-fold .qr-frame { width:min(100%,220px); margin:var(--sp-2) auto var(--sp-4) }
-.detail.lp .lp-sim { margin-top:var(--sp-5) }
-.detail.lp .lp-sim h4 { font-style:italic; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); font-weight:500; margin-bottom:var(--sp-2) }
-.detail.lp .mini-list { grid-template-columns:1fr }
-.detail.lp .lp-acts { justify-content:flex-start; margin-top:var(--sp-4) }
-.detail.lp .lp-end { justify-content:space-between; margin-top:0; padding-top:var(--sp-4); border-top:1px solid rgba(181,147,90,.14) }
-.detail.lp .lp-end .action-link { min-height:44px }
-.detail.lp .lp-danger { color:#d9897a }
-.ac-rest { margin-top:var(--sp-4) } .ac-rest > summary { cursor:pointer; min-height:44px; display:inline-flex; align-items:center; color:var(--gold); font-size:1rem }
-details.overview { margin-top:var(--sp-5); border-top:1px solid rgba(181,147,90,.14) }
-details.overview > summary { display:flex; width:100%; min-height:52px }
-@media(max-width:960px) {
-  .hero-inner { grid-template-columns:1fr; gap:var(--sp-7) }
-  .poster-wrap { order:1; margin-top:var(--sp-2) } .poster { width:min(100%,240px); transform:rotate(-1.5deg) }
-  .poster-wrap > div { display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--sp-5); align-items:center; width:100% }
-  .repoint { margin-top:0; text-align:left }
-  .tiers, .steps, .caps, .plans, .connect { grid-template-columns:1fr }
-  .cap { border-right:0 } .caps { border-left:0 } .cap { border-left:0 }
-  .plan { border-right:0; border-top:1px solid var(--gold-line) } .plans { border-top:0 }
-}
-@media(max-width:760px) {
-  .field-row { grid-template-columns:1fr }
-  .detail { grid-template-columns:1fr } .detail-side .qr-frame { width:min(100%,200px); align-self:center }
-  .mini-list { grid-template-columns:1fr }
-  .url-row, .enter-row, .inline-form { flex-direction:column; align-items:stretch }
-  .url-row .btn-submit, .enter-row .btn-submit, .inline-form .btn-submit { width:100% }
-  .k-tables, .graph-grid, .radar-wrap { grid-template-columns:1fr }
-  .panel { padding:var(--sp-5) var(--sp-4) }
-}
-@media(max-width:600px) {
-  .poster-wrap > div { grid-template-columns:1fr; justify-items:center } .repoint { text-align:center }
-}
-@media(max-width:480px) {
-  .panel, .tier, .step, .cap, .plan, .signin-card { -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(5,7,14,.88) }
-  .actions .action-dot { display:none } .actions { gap:var(--sp-2) var(--sp-5) }
-  .confirm .actions { flex-direction:column; align-items:flex-start; gap:var(--sp-2) }
-  .hero { padding:calc(var(--sp-9) + 20px) var(--sp-4) var(--sp-8) }
-  .section { padding:0 var(--sp-4) var(--sp-10) }
-  .brand-by { display:none }
-  .nav-right { gap:var(--sp-3) }
-  .seg { gap:var(--sp-4) }
-}
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after { transition-duration:.01ms!important; animation-duration:.01ms!important; animation-iteration-count:1!important }
-  .repoint b { transition:none }
-}
-  
-/* ── Legibility (16 Sep 2026): functional text is upright, larger and higher-contrast; the display face stays for headlines. ── */
-:root { --muted:rgba(237,232,223,.88); --dim:rgba(237,232,223,.78); --faint:rgba(237,232,223,.64) }
+::selection { background:rgba(205,171,107,.3) }
+a { color:inherit }
+button, input, select, textarea { font:inherit; color:inherit }
 :focus-visible { outline:2px solid var(--gold-bright); outline-offset:3px }
-.field-label { font-size:.92rem; font-style:normal; letter-spacing:.08em }
-.field-input, .field-select { font-size:1.08rem; letter-spacing:.02em }
-.field-input::placeholder { font-style:normal }
-.note, .ktap, .plan-foot, .section-lead, .link-sub, .mini-list p, .mini-list li, .ws-meta { font-size:1rem; font-style:normal; line-height:1.55 }
-.check { font-size:1rem; font-style:normal }
-.plan li { font-size:1rem; font-style:normal }
-.link-count small { font-size:.85rem }
-.action-link { font-size:.9rem }
-@media (max-width:640px) { .field-input, .field-select { font-size:1.06rem } }
+.skip { position:absolute; left:-9999px; top:8px; z-index:200; background:var(--gold); color:var(--gold-ink); padding:10px 16px }
+.skip:focus { left:16px }
+.hp, .honey { position:absolute; left:-9999px; width:1px; height:1px; opacity:0 }
 
-/* ── Room to work (16 Sep 2026): the workspace is a tool, not a column of prose. It takes the screen it is given. ── */
-.field-label { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-@media (min-width:1100px) {
-  #manage.section.narrow { max-width:min(1600px, 94vw) }
-  #manage .ws-head, #manage .panel-narrow { max-width:880px; margin-left:auto; margin-right:auto }
-  .detail { grid-template-columns:minmax(0,1fr) 400px; gap:var(--sp-8) }
-  .mini-list { grid-template-columns:repeat(3,minmax(0,1fr)) }
-}
-@media (min-width:1500px) {
-  .detail { grid-template-columns:minmax(0,1fr) 460px }
-  .mini-list { grid-template-columns:repeat(4,minmax(0,1fr)) }
-}
+/* ── the one column ── */
+.wrap { width:100%; max-width:calc(var(--w) + 2 * var(--gut)); margin:0 auto; padding:0 var(--gut) }
+.sec { padding-top:56px }
+.sec > h2 { margin-bottom:6px }
+.sec > .lead { margin-bottom:20px }
 
-/* ── kaay.link (14 Nov 2026): two doors, Link and Invitation; the rest folds away ── */
-.kind { margin-bottom:var(--sp-4) }
-.name-row { display:flex; align-items:baseline; gap:6px }
-.name-prefix { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.95rem; color:var(--muted); white-space:nowrap }
-.name-row .field-input { flex:1; min-width:0 }
-.name-status.ok { color:#9bd3a0 } .name-status.bad { color:#f0a0a0 }
-.looks { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px }
+/* ── type ── */
+h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.7rem,6.2vw,2.5rem); line-height:1.12; letter-spacing:-.005em }
+h2 { font-family:var(--display); font-weight:400; font-size:clamp(1.7rem,4.6vw,2.1rem); line-height:1.05; letter-spacing:.04em; text-transform:uppercase }
+h3 { font-family:var(--serif); font-weight:600; font-size:1.22rem; line-height:1.25 }
+p { max-width:62ch }
+.lead { color:var(--muted); font-size:1.06rem }
+.small { font-size:.94rem; color:var(--muted) }
+.hint { font-style:italic; font-size:.94rem; color:var(--dim); line-height:1.4 }
+.label { display:block; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.mono { font-family:var(--mono); font-size:.92em; letter-spacing:0 }
+strong, b { font-weight:600 }
+
+/* ── things you can press ── */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 22px; border:1px solid var(--gold); border-radius:var(--r);
+  background:var(--gold); color:var(--gold-ink); font-family:var(--display); font-size:1.06rem; letter-spacing:.07em; text-transform:uppercase; text-decoration:none; cursor:pointer; white-space:nowrap; line-height:1 }
+.btn:hover:not(:disabled) { background:var(--gold-bright); border-color:var(--gold-bright) }
+.btn:disabled { opacity:.45; cursor:default }
+.btn.second { background:transparent; color:var(--gold-bright); border-color:var(--gold-line) }
+.btn.second:hover:not(:disabled) { background:rgba(205,171,107,.12); border-color:var(--gold) }
+.btn.small { min-height:44px; padding:8px 16px; font-size:.94rem }
+.btn.wide { width:100% }
+.btn.danger { background:transparent; color:var(--danger); border-color:var(--danger-line) }
+.btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
+.link, .plain a, .note a, .hint a, .alert a, .status a { color:var(--gold-bright); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; cursor:pointer }
+button.link { background:none; border:0; min-height:44px; padding:0 2px; font-weight:600 }
+.link:hover { color:#fff }
+.btn-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+
+/* ── the top bar: where you are, and the three other places ── */
+.top { position:sticky; top:0; z-index:100; height:var(--top); background:#070b18; border-bottom:1px solid var(--line-soft) }
+.top-in { height:100%; display:flex; align-items:center; justify-content:space-between; gap:12px }
+.top-brand { font-family:var(--display); font-size:1.4rem; letter-spacing:.12em; text-decoration:none; color:var(--fg); line-height:1; min-height:44px; display:inline-flex; align-items:center }
+.top-nav { display:flex; gap:clamp(4px,2.2vw,18px); align-items:center }
+.top-nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 6px; color:var(--muted); text-decoration:none; font-weight:600; font-size:1rem; border-bottom:2px solid transparent; white-space:nowrap }
+.top-nav a:hover { color:#fff }
+.top-nav a[aria-current="page"] { color:#fff; border-bottom-color:var(--gold) }
+
+/* ── a plate: opaque, so nothing shows through what you read ── */
+.plate { background:var(--plate); border:1px solid var(--line); border-radius:10px; padding:20px }
+
+/* ── forms ── */
+.field { margin:0 0 16px; min-width:0 }
+.field > .label, .field-label { display:block; margin-bottom:6px; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.field-input, .field-select { display:block; width:100%; min-height:48px; padding:10px 12px; background:var(--field); border:1px solid var(--line); border-radius:var(--r); color:var(--fg); font-family:var(--serif); font-size:1.06rem; line-height:1.3 }
+.field-input::placeholder { color:var(--dim); opacity:1 }
+.field-input:focus, .field-select:focus { border-color:var(--gold); outline:none; box-shadow:0 0 0 3px rgba(205,171,107,.22) }
+.field-input.mono { font-family:var(--mono); font-size:.94rem; text-transform:uppercase }
+.field-input.mono::placeholder { font-family:var(--mono) }
+.field-select { appearance:none; -webkit-appearance:none; padding-right:36px; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cdab6b' stroke-width='2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center }
+.field-select option { background:#0c1226; color:var(--fg) }
+input[type="time"], input[type="date"], input[type="datetime-local"] { color-scheme:dark }
+input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
+.field-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.field-help { margin-top:6px; font-style:italic; font-size:.94rem; color:var(--dim); line-height:1.4 }
+.check { display:flex; gap:12px; align-items:center; min-height:48px; cursor:pointer; color:var(--fg) }
+.check input { width:24px; height:24px; accent-color:var(--gold); flex:none }
+.go-row { display:flex; gap:10px; align-items:flex-end }
+.go-row .field { flex:1 1 auto; margin:0 }
+.go-row .btn { flex:0 0 auto }
+.alert { display:none; margin:12px 0 0; padding:10px 12px; border-left:3px solid transparent; background:rgba(255,255,255,.04); border-radius:0 var(--r) var(--r) 0; overflow-wrap:anywhere }
+.alert.show { display:block } .alert.error { border-left-color:var(--err); color:var(--err) } .alert.success { border-left-color:var(--ok); color:var(--ok) }
+.status { margin-top:10px; color:var(--muted); overflow-wrap:anywhere }
+.status.ok { color:var(--ok) } .status.err { color:var(--err) }
+.note { color:var(--muted); font-size:.94rem }
+.note strong { color:var(--fg) }
+.form-success { display:none; margin-top:12px; padding:10px 12px; border-left:3px solid var(--ok); color:var(--ok) }
+.form-success.show { display:block }
+.prefill-hl { box-shadow:0 0 0 3px rgba(230,205,146,.55) !important }
+
+/* ── a choice of one from a few: looks like a switch, not like links ── */
+.seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--field) }
+.seg-btn { min-height:48px; padding:6px 8px; background:none; border:0; border-left:1px solid var(--line); cursor:pointer; color:var(--muted); font-family:var(--display); font-size:.94rem; letter-spacing:.06em; text-transform:uppercase; line-height:1.1 }
+.seg-btn:first-child { border-left:0 }
+.seg-btn:hover { color:#fff }
+.seg-btn.active, .seg-btn[aria-pressed="true"] { background:var(--plate-2); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
+
+/* ── the front page ── */
+.hero { padding-top:28px; display:grid; gap:20px; align-items:start }
+.hero-say .lead { margin-top:10px }
+.maker { padding:16px }
+.maker .seg { margin-bottom:10px }
+.kind-note { min-height:2.8em; margin-bottom:12px; color:var(--muted); font-size:.94rem; line-height:1.4 }
+.maker-foot { margin-top:12px }
+
+/* options you may add at creation: named, quiet, each opens only its own few fields */
+.opts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); display:flex; flex-wrap:wrap; align-items:center; gap:0 14px }
+.opts > .label { margin:0; white-space:nowrap }
+.chips { display:flex; flex-wrap:wrap; gap:0 14px }
+.chip { min-height:44px; padding:0 2px; border:0; background:none; color:var(--gold-bright); cursor:pointer; font-family:var(--serif); font-weight:600; font-size:.94rem; line-height:1.15; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
+.chip::before { content:'+ '; font-family:var(--mono); font-weight:400; text-decoration:none; display:inline-block; margin-right:3px }
+.chip:hover { color:#fff }
+.chip[aria-expanded="true"] { color:#fff; text-decoration:none }
+.chip[aria-expanded="true"]::before { content:'✓ '; color:var(--ok) }
+.opts .opt { flex:1 1 100% }
+.opt { margin-top:12px; padding:14px 14px 2px; border:1px solid var(--line); border-radius:var(--r); background:var(--field) }
+.opt > .label { margin-bottom:10px; color:var(--fg) }
+.opt .field-input, .opt .field-select { background:#04060f }
+
+/* what a link can do: the names of the rows on a link's own page; each opens a real link at that row */
+.can { list-style:none; display:grid; gap:0; border-top:1px solid var(--line-soft) }
+.can li { border-bottom:1px solid var(--line-soft) }
+.can-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:52px; padding:8px 4px; background:none; border:0; text-align:left; cursor:pointer }
+.can-row:hover { background:rgba(255,255,255,.04) }
+.can-name { font-weight:600; line-height:1.3 }
+.can-name span { font-weight:500; color:var(--muted) }
+.can-go { color:var(--gold-bright); font-weight:600; font-size:.94rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
+#feature-slot:not(:empty) { margin-top:24px }
+
+/* three real examples: on a phone the picture sits beside the words, so three fit in a screen */
+.cases { display:grid; gap:14px }
+.case { min-width:0; display:grid; grid-template-columns:42% minmax(0,1fr); gap:14px; align-items:center }
+.case-pic { display:block; aspect-ratio:1500/925; overflow:hidden; border-radius:8px; background:#e4dece; border:1px solid var(--line) }
+.case-pic img { display:block; width:100%; height:auto }
+.case-say { display:grid; gap:6px; justify-items:start }
+.case p { color:var(--muted); font-size:.94rem; line-height:1.35 }
+#example-slot:not(:empty) { margin-top:24px }
+.example-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:12px; padding:10px 14px; border:1px solid var(--line); border-radius:var(--r); background:var(--plate-2) }
+.example-bar p { font-size:.94rem; color:var(--fg) }
+
+/* pricing */
+.plans { display:grid; gap:16px; align-items:stretch }
+.plan { display:flex; flex-direction:column; gap:8px }
+.plan-name { font-family:var(--display); font-size:1.4rem; letter-spacing:.06em; text-transform:uppercase; line-height:1 }
+.plan-price { font-family:var(--display); font-size:2.3rem; letter-spacing:.03em; line-height:1 }
+.plan-price small { font-family:var(--serif); font-size:.94rem; font-weight:500; letter-spacing:0; color:var(--muted) }
+.plan-for { color:var(--muted); font-size:.94rem }
+.plan-list { list-style:none; margin:4px 0 12px; display:grid; gap:6px; font-size:.94rem }
+.plan-list li { padding-left:20px; position:relative; color:var(--fg) }
+.plan-list li::before { content:''; position:absolute; left:2px; top:.62em; width:8px; height:2px; background:var(--gold) }
+.plan .btn { margin-top:auto }
+
+/* teams */
+.teams { display:grid; gap:16px }
+details.fold { border:1px solid var(--line); border-radius:var(--r); background:var(--plate) }
+details.fold > summary { list-style:none; cursor:pointer; min-height:52px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--gold-bright); font-weight:600 }
+details.fold > summary > span { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px }
+details.fold > summary::-webkit-details-marker { display:none }
+details.fold > summary::after { content:'+'; font-family:var(--mono); color:var(--gold) }
+details.fold[open] > summary::after { content:'−' }
+details.fold > .fold-in { padding:4px 14px 16px }
+
+/* footer */
+.foot { margin-top:72px; border-top:1px solid var(--line-soft); padding:24px 0 40px; color:var(--dim); font-size:.94rem }
+.foot nav { display:flex; flex-wrap:wrap; gap:4px 18px; margin-bottom:10px }
+.foot nav a { color:var(--muted); min-height:44px; display:inline-flex; align-items:center; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px }
+.foot nav a:hover { color:#fff }
+
+/* ── after making: the result ── */
+.result { display:none }
+.result.show { display:grid; gap:16px }
+.result-top { display:grid; gap:14px; justify-items:center; text-align:center }
+.qr-frame { width:min(100%,220px); aspect-ratio:1; background:#fff; padding:12px; border-radius:var(--r) }
+.result .qr-frame { width:min(100%,176px); padding:10px }
+.qr-frame img, .qr-frame canvas { width:100%; height:100%; display:block; image-rendering:pixelated }
+.short-line { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; max-width:100% }
+.short-url { font-family:var(--mono); font-size:.94rem; color:#fff; overflow-wrap:anywhere }
+.code-card { border:1px solid var(--gold-line); border-radius:var(--r); background:var(--plate-2); padding:16px; text-align:left }
+.code-label { font-family:var(--display); font-size:1.06rem; letter-spacing:.07em; text-transform:uppercase; color:#fff; line-height:1.1 }
+.code-value { font-family:var(--mono); font-size:clamp(.84rem,3.5vw,1rem); color:#fff; margin:8px 0 12px; padding:10px 12px; background:var(--field); border:1px dashed var(--gold-line); border-radius:var(--r); overflow-wrap:anywhere; user-select:all; -webkit-user-select:all }
+.code-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px }
+.code-card .note { font-size:.94rem }
+.rs-title { font-size:1.4rem; margin:0 }
+.rs-set { list-style:none; display:grid; gap:4px; color:var(--fg) }
+.rs-set li { padding-left:20px; position:relative }
+.rs-set li::before { content:''; position:absolute; left:2px; top:.66em; width:10px; height:2px; background:var(--ok) }
+.rs-next { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; max-width:none }
+.rs-next .label { margin-right:2px; white-space:nowrap }
+.next-steps { margin:0; padding-left:1.3em; color:var(--muted); font-size:.94rem; display:grid; gap:4px }
+.next-steps b { color:var(--fg) }
+.confirm { border-left:3px solid var(--gold); padding:10px 14px; background:var(--plate-2); border-radius:0 var(--r) var(--r) 0 }
+.confirm .btn-row { margin-top:8px }
+.inline-form { display:flex; gap:10px; align-items:flex-end }
+.inline-form .field { flex:1 1 auto; margin:0 }
+
+/* ── My links ── */
+.key-plate { max-width:640px }
+.key-plate h2 { margin-bottom:6px }
+.key-plate form { margin-top:14px }
+.ws-top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px }
+.ws-meta { color:var(--muted); font-size:.94rem; margin-bottom:16px }
+.ws-meta b { color:var(--fg) }
+.links-list { display:grid; gap:10px }
+.link-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; align-items:center; width:100%; text-align:left; padding:14px 16px; background:var(--plate); border:1px solid var(--line); border-radius:10px; cursor:pointer; min-height:72px }
+.link-row:hover { border-color:var(--gold-line); background:var(--plate-2) }
+.link-row > * { min-width:0 }
+.link-title { font-weight:600; font-size:1.06rem; line-height:1.3; overflow-wrap:anywhere }
+.link-sub { font-family:var(--mono); font-size:.86rem; color:var(--dim); overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-top:2px; line-height:1.35 }
+.link-count { text-align:right; font-family:var(--display); font-size:1.4rem; line-height:1; letter-spacing:.03em; white-space:nowrap }
+.link-count small { display:block; font-family:var(--serif); font-size:.94rem; letter-spacing:0; color:var(--dim); font-weight:500; margin-top:2px }
+.link-row::after { content:'›'; grid-column:3; grid-row:1 / span 2; color:var(--gold); font-size:1.6rem; line-height:1 }
+.link-row { grid-template-columns:minmax(0,1fr) auto auto }
+.st { display:inline-block; font-family:var(--display); font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; padding:2px 8px 1px; border-radius:999px; border:1px solid rgba(147,214,164,.5); color:var(--ok); line-height:1.3; vertical-align:middle; margin-left:8px }
+.st.off { border-color:var(--danger-line); color:var(--danger) }
+.st.wait { border-color:var(--gold-line); color:var(--gold-bright) }
+.ws-block { margin-top:28px; padding-top:20px; border-top:1px solid var(--line-soft) }
+.ws-block h3 { margin-bottom:4px }
+.ws-block .btn-row { margin-top:12px }
+.ws-block.danger-zone h3 { color:var(--danger) }
+.ws-lifetime { margin-top:20px }
+
+/* ── one link's page: every feature is a row that says what it is set to ── */
+.lp-back { margin-bottom:10px }
+.lp-head { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; margin-bottom:16px }
+.lp-id { min-width:0 }
+.lp-name { font-family:var(--serif); font-weight:600; font-size:1.4rem; line-height:1.2; overflow-wrap:anywhere }
+.lp-addr { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:4px }
+.lp-addr .short-url { font-size:.94rem }
+.lp-state { margin-top:6px; color:var(--muted); font-size:.94rem }
+.lp-state .st { margin-left:0; margin-right:8px }
+.lp-qr { display:flex; gap:14px; align-items:center }
+.lp-qr .qr-frame { width:112px; padding:6px; flex:none }
+.lp-qr-acts { display:grid; gap:2px; justify-items:start }
+.lp-doors { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:12px 0 0 }
+.lp-tally { color:var(--fg); font-size:.94rem }
+.lp-sum { margin:0 0 16px; color:var(--fg); max-width:70ch }
+.rows { border:1px solid var(--line); border-radius:10px; background:var(--plate); overflow:hidden }
+.row + .row { border-top:1px solid var(--line-soft) }
+.row-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; align-items:center; width:100%; min-height:64px; padding:10px 16px; background:none; border:0; text-align:left; cursor:pointer }
+.row-head:hover { background:var(--plate-2) }
+.row-name { font-weight:600; font-size:1.06rem; line-height:1.25; color:#fff }
+.row-val { grid-column:1; color:var(--muted); font-size:.94rem; line-height:1.35; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
+.row-val.on { color:var(--fg) }
+.row-go { grid-column:2; grid-row:1 / span 2; color:var(--gold-bright); font-weight:600; font-size:.94rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
+.row[data-open="true"] > .row-head { background:var(--plate-2) }
+.row[data-open="true"] .row-val { display:none }
+.row-body { padding:6px 16px 18px; background:var(--plate-2); border-top:1px solid var(--line-soft) }
+.row-body > .hint:first-child { margin:8px 0 12px }
+.row-body .btn-row { margin-top:4px }
+.row-body .status { min-height:0 }
+.row-body .qr-frame { margin:10px 0 14px }
+.lp-end { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-top:18px }
+.mini-list ul { list-style:none; margin-top:6px }
+.mini-list li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line-soft); color:var(--muted); font-size:.94rem }
+.mini-list li b { color:var(--fg) }
+.mini-list h4 { font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); font-weight:400; margin-top:18px }
+.answers { margin:0 0 16px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--plate) }
+.answers h4 { font-family:var(--serif); font-size:1.06rem; font-weight:600; letter-spacing:0; text-transform:none; color:#fff; margin:0 }
+.ans { width:100%; border-collapse:collapse; margin-top:8px; font-size:.94rem }
+.ans th { text-align:left; font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:4px 0; border-bottom:1px solid var(--line) }
+.ans td { padding:8px 0; border-bottom:1px solid var(--line-soft) }
+.ans .n { text-align:right; width:5.5em; font-variant-numeric:tabular-nums }
+.share-box { margin-top:12px; padding:12px; border:1px dashed var(--gold-line); border-radius:var(--r); background:var(--field) }
+.share-box .short-line { justify-content:flex-start }
+.sim-out { margin-top:10px; padding:10px 12px; border-left:3px solid var(--gold); background:var(--field); border-radius:0 var(--r) var(--r) 0 }
+.sim-out:empty { display:none }
+.looks { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
 .look { position:relative; display:block }
 .look input { position:absolute; inset:0; opacity:0; cursor:pointer }
-.look span { display:flex; align-items:flex-end; height:56px; padding:6px 8px; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; border:1px solid rgba(181,147,90,.3) }
-.look input:checked + span { outline:2px solid var(--gold-bright); outline-offset:2px }
-.look input:focus-visible + span { outline:2px solid #fff; outline-offset:2px }
+.look span { display:flex; align-items:flex-end; height:56px; padding:6px 8px; font-family:var(--display); font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line); border-radius:var(--r) }
+.look input:checked + span { outline:3px solid var(--gold-bright); outline-offset:2px }
+.look input:focus-visible + span { outline:3px solid #fff; outline-offset:2px }
 .look-night span { background:radial-gradient(120% 90% at 80% 0%, #25306b, #0a0d1c); color:#f3f1ea }
 .look-vice span { background:radial-gradient(120% 90% at 70% 0%, #ff7a3d, #c2185b 40%, #07060f); color:#fff }
 .look-sun span { background:radial-gradient(110% 80% at 85% 0%, #ffd27a, #fff8ef); color:#1d1a14 }
 .look-paper span { background:#f4f1ea; color:#141414 }
-.btn-submit.wide { width:100%; margin-top:var(--sp-3) }
-.hp { position:absolute; left:-9999px; width:1px; height:1px; opacity:0 }
-.host-url { font-size:1rem; overflow-wrap:anywhere }
-.more { max-width:1200px; margin:var(--sp-8) auto 0; padding:0 var(--sp-5) }
-.more > summary { cursor:pointer; list-style:none; text-align:center; padding:var(--sp-4); font-style:italic; color:var(--muted); border-top:1px solid rgba(181,147,90,.22); border-bottom:1px solid rgba(181,147,90,.22) }
-.more > summary::-webkit-details-marker { display:none }
-.more > summary:hover { color:var(--gold-bright) }
-.more[open] > summary { border-bottom-color:transparent }
-</style>
+.name-row { display:flex; align-items:center; gap:8px }
+.name-prefix { font-family:var(--mono); font-size:.94rem; color:var(--muted); white-space:nowrap }
+.name-row .field-input { flex:1; min-width:0 }
+.name-status.ok { color:var(--ok) } .name-status.bad { color:var(--err) }
+
+/* ── the shared findings, graphs and tables, set upright and readable here ── */
+.kl .views { margin-top:14px }
+.kl .views-nav { display:inline-grid; grid-auto-flow:column; grid-auto-columns:minmax(96px,1fr); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--field); margin-bottom:12px; gap:0 }
+.kl .views-nav button { min-height:44px; padding:4px 14px; background:none; border:0; border-left:1px solid var(--line); border-radius:0; color:var(--muted); font-family:var(--display); font-style:normal; font-size:.94rem; letter-spacing:.06em; text-transform:uppercase; cursor:pointer }
+.kl .views-nav button:first-child { border-left:0 }
+.kl .views-nav button[aria-pressed="true"] { background:var(--plate); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
+.kl .k-tables h5, .kl .graph-grid h5, .kl .ki h5, .kl .ac-section > h5, .kl .k-table th, .kl .ac-metric span { font-family:var(--display); font-style:normal; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim) }
+.kl .ki h5 { color:#fff; font-family:var(--serif); font-weight:600; font-size:1.06rem; letter-spacing:0; text-transform:none }
+.kl .ki p, .kl .ac-plain, .kl .ac-support, .kl .ac-low, .kl .ac-none, .kl .ac-empty p, .kl .ac-since p, .kl .kq-issue, .kl .kq-empty, .kl .kq-note, .kl .ki-empty { font-style:normal; font-size:.94rem }
+.kl .ac-plain { font-size:1rem; color:var(--fg) }
+.kl .ki-cta { font-style:normal; font-weight:600; font-size:.94rem; letter-spacing:0; text-transform:none; text-decoration:underline; text-underline-offset:3px; min-height:44px }
+.kl .ki-menu summary { font-style:normal; font-size:.94rem; min-height:44px; display:inline-flex; align-items:center }
+.kl .ki-meta { font-size:.94rem }
+/* a table's first column already carries its title */
+.kl .k-tables h5 { display:none }
+.kl .ac-rest { margin-top:14px }
+.kl .ac-rest > summary { cursor:pointer; min-height:44px; display:inline-flex; align-items:center; color:var(--gold-bright); font-weight:600; text-decoration:underline; text-underline-offset:3px }
+.kl .bars .bar span { font-size:.8rem }
+
+/* ── wider screens: the same column, used sideways ── */
+@media (min-width:720px) {
+  :root { --gut:24px; --top:64px }
+  .plate { padding:28px }
+  .maker { padding:24px }
+  .sec { padding-top:72px }
+  .can { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:40px }
+  .cases { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px } .case { grid-template-columns:1fr; align-items:start; gap:12px }
+  .plans { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .teams { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }
+  .lp-head { grid-template-columns:minmax(0,1fr) auto }
+  .row-head { padding:12px 20px } .row-body { padding:8px 20px 20px }
+  .result.show { grid-template-columns:240px minmax(0,1fr); align-items:start }
+  .result .qr-frame { width:220px; padding:12px }
+  .result-top { justify-items:start; text-align:left } .result-top .short-line { justify-content:flex-start }
+  .result-rest { grid-column:2; grid-row:1 / span 2; display:grid; gap:16px }
+}
+@media (min-width:980px) {
+  .hero { grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:40px; padding-top:48px }
+  .hero-say { padding-top:10px }
+}
+@media (max-width:719px) {
+  .result-rest { display:grid; gap:16px }
+  .go-row { flex-direction:column; align-items:stretch } .go-row .btn { width:100% }
+  .field-row.stack { grid-template-columns:1fr }
+}
+@media (max-width:380px) {
+  .top-brand { font-size:1.2rem; letter-spacing:.08em }
+  .top-nav a { font-size:.94rem; padding:0 3px }
+  .seg-btn { font-size:.86rem; letter-spacing:.03em; padding:6px 4px }
+}
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }
+  </style>
 </head>
 
-<body>
-<a class="skip-link" href="#mk-url">Skip to the maker</a>
+<body class="kl">
+<a class="skip" href="#mk-url">Skip to the maker</a>
 
-<!-- ═══ NAV ═══ -->
-<nav class="nav" role="navigation" aria-label="Main navigation">
-  <a class="brand" href="/" aria-label="kaay.link, home">
-    <span class="brand-word">KAAY.LINK</span>
-    <span class="brand-by">by KAAYKO</span>
-  </a>
-  <div class="nav-right">
-    <a href="#pricing" class="nav-link">Pricing</a>
-    <a href="https://kaayko.com/kortex/signin" class="nav-link">Sign in</a>
-  </div>
-</nav>
-
-<!-- ═══ HERO: the instrument ═══ -->
-<header class="hero" id="make" aria-label="Make a QR code">
-  <div class="hero-inner">
-    <div class="hero-side hero-fade">
-      <h1 class="hero-mark-big">KAAY.LINK</h1>
-      <div class="hero-seam"><span class="hero-mark">by kaayko</span></div>
-      <p class="hero-what">Links, QR codes and invitations you can <em>change</em> after you share them.</p>
-    </div>
-    <div>
-      <div class="panel maker hero-fade">
-        <div class="seg kind" role="group" aria-label="What to make">
-          <button type="button" class="seg-btn active" id="kind-link" aria-pressed="true">Link or QR</button>
-          <button type="button" class="seg-btn" id="kind-invite" aria-pressed="false">Invitation</button>
-        </div>
-        <form id="make-form" autocomplete="off" novalidate>
-          <div class="seg" role="group" aria-label="QR type">
-            <button type="button" class="seg-btn active" id="mode-dynamic" aria-pressed="true">Dynamic</button>
-            <button type="button" class="seg-btn" id="mode-static" aria-pressed="false">Static</button>
-          </div>
-          <p class="note seg-note" id="mode-note">Re-point it after printing. See every scan.</p>
-
-          <div class="url-row">
-            <div class="field">
-              <label class="field-label" for="mk-url">Where should it go?</label>
-              <input class="field-input big" type="url" id="mk-url" inputmode="url" placeholder="https://your-site.com/tickets" required>
-            </div>
-            <button type="submit" class="btn-submit" id="mk-submit">Create</button>
-          </div>
-          <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
-
-          <div id="mk-alert" class="alert" role="alert"></div>
-          <p class="form-note" id="mk-foot">Every destination is safety-checked before it goes live. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
-        </form>
-
-        <form id="invite-form" autocomplete="off" novalidate hidden>
-          <div class="field">
-            <label class="field-label" for="iv-title">What is it?</label>
-            <input class="field-input big" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
-          </div>
-          <div class="field-row">
-            <div class="field"><label class="field-label" for="iv-start">Starts</label><input class="field-input" type="datetime-local" id="iv-start"></div>
-            <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="iv-area">Where, for everyone</label>
-            <input class="field-input" type="text" id="iv-area" maxlength="80" placeholder="Austin, Texas">
-          </div>
-          <div class="field">
-            <label class="field-label" for="iv-reveal">Only for people who say yes</label>
-            <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The address, a door code, a link">
-          </div>
-          <div class="field">
-            <label class="field-label" for="iv-name">Its address</label>
-            <div class="name-row"><span class="name-prefix">kaay.link/</span><input class="field-input" type="text" id="iv-name" maxlength="32" autocapitalize="off" spellcheck="false" placeholder="game-night"></div>
-            <p class="field-help name-status" id="iv-name-status">Leave empty for a random one.</p>
-          </div>
-          <div class="field">
-            <span class="field-label" id="iv-look-label">Look</span>
-            <div class="looks" role="radiogroup" aria-labelledby="iv-look-label">
-              <label class="look look-night"><input type="radio" name="iv-theme" value="night" checked><span>Night</span></label>
-              <label class="look look-vice"><input type="radio" name="iv-theme" value="vice"><span>Neon</span></label>
-              <label class="look look-sun"><input type="radio" name="iv-theme" value="sun"><span>Sun</span></label>
-              <label class="look look-paper"><input type="radio" name="iv-theme" value="paper"><span>Paper</span></label>
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label class="field-label" for="iv-access">Who can say yes</label>
-              <select class="field-select field-input" id="iv-access">
-                <option value="open">Anyone with the link</option>
-                <option value="approve">I let each one in</option>
-                <option value="code">Needs a passcode</option>
-              </select>
-            </div>
-            <div class="field" id="iv-pass-field" hidden><label class="field-label" for="iv-pass">Passcode</label><input class="field-input" type="text" id="iv-pass" maxlength="32" autocomplete="off" placeholder="6 or more characters"></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label class="field-label" for="iv-capacity">Room for (optional)</label><input class="field-input" type="number" id="iv-capacity" min="1" max="5000" step="1" inputmode="numeric" placeholder="250"></div>
-            <div class="field"><label class="check"><input type="checkbox" id="iv-plus"> Guests may bring others</label></div>
-          </div>
-          <input type="text" id="iv-website" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
-          <div class="alert" id="iv-alert" role="alert"></div>
-          <button type="submit" class="btn-submit wide" id="iv-submit">Create invitation</button>
-        </form>
-
-        <div class="result" id="result">
-          <div class="qr-frame" id="qr-frame"></div>
-          <div class="short-line">
-            <span class="short-url" id="rs-url"></span>
-            <button type="button" class="action-link quiet" id="rs-copy-url">Copy</button>
-          </div>
-          <p class="note" id="rs-night-note" hidden></p>
-          <p class="note" id="rs-limit-note" hidden></p>
-          <div class="code-card" id="rs-host" hidden>
-            <div class="code-label">Your host link</div>
-            <div class="code-value host-url" id="rs-host-url"></div>
-            <div class="code-actions">
-              <button type="button" class="action-link" id="rs-host-copy">Copy host link</button>
-              <span class="action-dot" aria-hidden="true">&middot;</span>
-              <a class="action-link quiet" id="rs-host-open" target="_blank" rel="noopener">Open the guest list</a>
-            </div>
-            <p class="note">Shown once. It opens the list of who is coming. Keep it to yourself.</p>
-          </div>
-          <div class="code-card" id="rs-code-card">
-            <div class="code-label" id="rs-code-label">Your key</div>
-            <div class="code-value" id="rs-code"></div>
-            <div class="code-actions">
-              <button type="button" class="action-link" id="rs-copy-code">Copy key</button>
-              <span class="action-dot" aria-hidden="true">&middot;</span>
-              <button type="button" class="action-link quiet" id="rs-keycard">Save key card</button>
-            </div>
-            <p class="note" id="rs-code-note"></p>
-            <p class="status" id="rs-status"></p>
-          </div>
-          <p class="note" id="rs-expiry" hidden></p>
-          <ol class="next-steps" id="rs-next" hidden>
-            <li><b>Download the QR</b> and put it on the poster, menu, sign or slide.</li>
-            <li><b>Keep the key.</b> Copy it or save the key card now; it will not be shown again.</li>
-            <li><b>Come back any time.</b> kaay.link, then your key: change where it points, see its scans, and set a night address, a limit or a question.</li>
-          </ol>
-          <form class="inline-form" id="rs-email-form" hidden>
-            <div class="field"><label class="field-label" for="rs-email">Email me this key</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@organisation.com"></div>
-            <button type="submit" class="btn-submit" id="rs-email-btn">Send</button>
-          </form>
-          <p class="note" id="rs-static-note" hidden>This QR <strong>is</strong> the address, drawn as a code. Nothing was stored, so there is no key, no dashboard and no scan count. It works forever and cannot be changed after printing. Want to change it later, or count the scans? Make it dynamic instead.</p>
-          <p class="note" id="rs-ws-note" hidden></p>
-          <div class="confirm" id="rs-confirm" hidden>
-            <p class="note">Your key has not been copied or saved. Once this is gone it cannot be shown again.</p>
-            <div class="actions">
-              <button type="button" class="action-link" id="rs-confirm-copy">Copy it now</button>
-              <span class="action-dot" aria-hidden="true">&middot;</span>
-              <button type="button" class="action-link quiet" id="rs-confirm-go">I have it, continue</button>
-            </div>
-          </div>
-          <div class="actions">
-            <button type="button" class="action-link quiet" id="rs-dl-png">Download PNG</button>
-            <span class="action-dot" aria-hidden="true">&middot;</span>
-            <button type="button" class="action-link quiet" id="rs-dl-svg">SVG</button>
-            <span class="action-dot" aria-hidden="true" id="rs-email-dot">&middot;</span>
-            <button type="button" class="action-link quiet" id="rs-email-toggle">Email me the key</button>
-            <span class="action-dot" aria-hidden="true">&middot;</span>
-            <button type="button" class="action-link quiet" id="rs-another">Make another</button>
-            <span class="action-dot" aria-hidden="true" id="rs-dyn-dot">&middot;</span>
-            <button type="button" class="action-link" id="rs-make-dynamic">Make it dynamic</button>
-            <span class="action-dot" aria-hidden="true" id="rs-open-dot">&middot;</span>
-            <button type="button" class="action-link" id="rs-open">Settings and scans</button>
-          </div>
-        </div>
-      </div>
-    </div>
+<!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
+<header class="top">
+  <div class="wrap top-in">
+    <a class="top-brand" href="/" data-home aria-label="kaay.link, home">KAAY.LINK</a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="#examples" data-nav="examples">Examples</a>
+      <a href="#pricing" data-nav="pricing">Pricing</a>
+      <a href="#manage" data-nav="manage">My links</a>
+    </nav>
   </div>
 </header>
 
+<!-- ═══ THE FRONT PAGE: make something; see what it can do ═══ -->
+<main id="visitor">
+  <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
+    <div class="hero-say">
+      <h1>Links, QR codes and invitations you can change after you share them.</h1>
+      <p class="lead">Free, with no account. Your first one comes with a key to come back with.</p>
+    </div>
 
-<!-- ═══ THREE USES ═══ -->
+    <div class="plate maker" id="maker">
+      <div class="seg" role="group" aria-label="What to make" id="kind-seg">
+        <button type="button" class="seg-btn active" id="kind-link" aria-pressed="true">QR or link</button>
+        <button type="button" class="seg-btn" id="kind-invite" aria-pressed="false">Invitation</button>
+        <button type="button" class="seg-btn" id="kind-plain" aria-pressed="false">Plain QR</button>
+      </div>
+      <p class="kind-note" id="mode-note">Change where it goes at any time, even after it is printed, and see every scan.</p>
 
-<!-- ═══ MANAGE ═══ -->
+      <form id="make-form" autocomplete="off" novalidate>
+        <div class="go-row">
+          <div class="field">
+            <label class="field-label" for="mk-url">Where should it go?</label>
+            <input class="field-input" type="url" id="mk-url" inputmode="url" placeholder="https://your-site.com/menu" required>
+          </div>
+          <button type="submit" class="btn" id="mk-submit">Make my QR</button>
+        </div>
+        <p class="field-help">Any web address: your site, a menu that is online, a social page.</p>
 
-<!-- ═══ PRICING ═══ -->
+        <div class="opts" id="mk-opts">
+          <span class="label" id="mk-opts-label">Add now, or later</span>
+          <div class="chips" role="group" aria-labelledby="mk-opts-label">
+            <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night">Night address</button>
+            <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit">Scan limit</button>
+            <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask">A question</button>
+            <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones">iPhone / Android</button>
+          </div>
 
-<!-- ═══ CONNECT ═══ -->
+          <div class="opt" id="mk-opt-night" role="group" aria-label="At night, go somewhere else" hidden>
+            <span class="label">At night, go somewhere else</span>
+            <div class="field"><label class="field-label" for="mk-night-url">Night address</label><input class="field-input" type="url" id="mk-night-url" inputmode="url" placeholder="https://your-site.com/closed"></div>
+            <div class="field-row">
+              <div class="field"><label class="field-label" for="mk-night-start">Night starts</label><input class="field-input" type="time" id="mk-night-start" value="18:00"></div>
+              <div class="field"><label class="field-label" for="mk-night-end">Night ends</label><input class="field-input" type="time" id="mk-night-end" value="06:00"></div>
+            </div>
+            <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>.</p>
+          </div>
 
-<!-- ═══ FOOTER ═══ -->
-<section class="section narrow" id="manage" aria-label="Open your workspace">
-  <h2 class="section-label reveal">already have a key?</h2>
-  <p class="section-title reveal">Your links, your scans</p>
-  <div class="panel reveal">
-    <div class="panel-narrow" id="manage-enter">
+          <div class="opt" id="mk-opt-limit" role="group" aria-label="Stop after some scans, or on a day" hidden>
+            <span class="label">Stop after some scans, or on a day</span>
+            <div class="field-row">
+              <div class="field"><label class="field-label" for="mk-max">Stop after</label><input class="field-input" type="number" id="mk-max" min="1" step="1" inputmode="numeric" placeholder="100 scans"></div>
+              <div class="field"><label class="field-label" for="mk-expires">Or end on</label><input class="field-input" type="date" id="mk-expires"></div>
+            </div>
+            <div class="field"><label class="field-label" for="mk-fallback">After that, send people to</label><input class="field-input" type="url" id="mk-fallback" inputmode="url" placeholder="Leave empty for a plain &ldquo;this has ended&rdquo; page"></div>
+          </div>
+
+          <div class="opt" id="mk-opt-ask" role="group" aria-label="Ask one question first" hidden>
+            <span class="label">Ask one question first</span>
+            <div class="field"><label class="field-label" for="mk-ask-q">The question</label><input class="field-input" type="text" id="mk-ask-q" maxlength="120" value="Are you coming?"></div>
+            <div class="field-row">
+              <div class="field"><label class="field-label" for="mk-ask-o1">Answer one</label><input class="field-input" type="text" id="mk-ask-o1" maxlength="24" value="Yes"></div>
+              <div class="field"><label class="field-label" for="mk-ask-o2">Answer two</label><input class="field-input" type="text" id="mk-ask-o2" maxlength="24" value="Maybe"></div>
+            </div>
+            <div class="field"><label class="field-label" for="mk-ask-o3">Answer three, if you want one</label><input class="field-input" type="text" id="mk-ask-o3" maxlength="24" value="No"></div>
+            <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="mk-ask-guests" checked> Also ask how many are coming</label>
+          </div>
+
+          <div class="opt" id="mk-opt-phones" role="group" aria-label="iPhone and Android apart" hidden>
+            <span class="label">iPhone and Android apart</span>
+            <div class="field"><label class="field-label" for="mk-ios">iPhones go to</label><input class="field-input" type="url" id="mk-ios" inputmode="url" placeholder="Leave empty to use the address above"></div>
+            <div class="field"><label class="field-label" for="mk-android">Android phones go to</label><input class="field-input" type="url" id="mk-android" inputmode="url" placeholder="Leave empty to use the address above"></div>
+          </div>
+        </div>
+
+        <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div id="mk-alert" class="alert" role="alert"></div>
+        <p class="hint maker-foot" id="mk-foot">Checked for safety as you make it, and it works at once. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
+      </form>
+
+      <form id="invite-form" autocomplete="off" novalidate hidden>
+        <div class="field">
+          <label class="field-label" for="iv-title">What is it?</label>
+          <input class="field-input" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
+        </div>
+        <div class="field-row stack">
+          <div class="field"><label class="field-label" for="iv-start">Starts</label><input class="field-input" type="datetime-local" id="iv-start"></div>
+          <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="iv-area">Where (everyone sees this)</label>
+          <input class="field-input" type="text" id="iv-area" maxlength="80" placeholder="Austin, Texas">
+        </div>
+        <div class="field">
+          <label class="field-label" for="iv-reveal">Shown only to people who say yes</label>
+          <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The street address, a door code, a link">
+        </div>
+        <details class="fold" id="iv-more" style="margin-bottom:16px">
+          <summary><span>Its own address, its look, and who may answer</span></summary>
+          <div class="fold-in">
+            <div class="field">
+              <label class="field-label" for="iv-name">Its address</label>
+              <div class="name-row"><span class="name-prefix">kaay.link/</span><input class="field-input" type="text" id="iv-name" maxlength="32" autocapitalize="off" spellcheck="false" placeholder="game-night"></div>
+              <p class="field-help name-status" id="iv-name-status">Leave empty for a random one.</p>
+            </div>
+            <div class="field">
+              <span class="field-label" id="iv-look-label">Look</span>
+              <div class="looks" role="radiogroup" aria-labelledby="iv-look-label">
+                <label class="look look-night"><input type="radio" name="iv-theme" value="night" checked><span>Night</span></label>
+                <label class="look look-vice"><input type="radio" name="iv-theme" value="vice"><span>Neon</span></label>
+                <label class="look look-sun"><input type="radio" name="iv-theme" value="sun"><span>Sun</span></label>
+                <label class="look look-paper"><input type="radio" name="iv-theme" value="paper"><span>Paper</span></label>
+              </div>
+            </div>
+            <div class="field-row stack">
+              <div class="field">
+                <label class="field-label" for="iv-access">Who can say yes</label>
+                <select class="field-select" id="iv-access">
+                  <option value="open">Anyone with the link</option>
+                  <option value="approve">I let each one in</option>
+                  <option value="code">Needs a passcode</option>
+                </select>
+              </div>
+              <div class="field" id="iv-pass-field" hidden><label class="field-label" for="iv-pass">Passcode</label><input class="field-input" type="text" id="iv-pass" maxlength="32" autocomplete="off" placeholder="6 or more characters"></div>
+            </div>
+            <div class="field-row stack">
+              <div class="field"><label class="field-label" for="iv-capacity">Room for (optional)</label><input class="field-input" type="number" id="iv-capacity" min="1" max="5000" step="1" inputmode="numeric" placeholder="No limit"></div>
+              <div class="field" style="align-self:end"><label class="check"><input type="checkbox" id="iv-plus"> Guests may bring others</label></div>
+            </div>
+          </div>
+        </details>
+        <input type="text" id="iv-website" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+        <div class="alert" id="iv-alert" role="alert"></div>
+        <button type="submit" class="btn wide" id="iv-submit">Make my invitation</button>
+        <p class="hint maker-foot">You get a page with In and Out, and a guest list only you can open.</p>
+      </form>
+
+      <!-- what you made -->
+      <div class="result" id="result" aria-live="polite">
+        <div class="result-top">
+          <h2 class="rs-title" id="rs-title">Your QR is live</h2>
+          <div class="qr-frame" id="qr-frame"></div>
+          <div class="short-line">
+            <span class="short-url" id="rs-url"></span>
+            <button type="button" class="link" id="rs-copy-url">Copy</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn second small" id="rs-dl-png">Download PNG</button>
+            <button type="button" class="btn second small" id="rs-dl-svg">SVG</button>
+          </div>
+        </div>
+        <div class="result-rest">
+          <div class="code-card" id="rs-code-card">
+            <div class="code-label" id="rs-code-label">Your key</div>
+            <p class="note" id="rs-code-note"></p>
+            <div class="code-value" id="rs-code"></div>
+            <div class="code-actions">
+              <button type="button" class="btn small" id="rs-copy-code">Copy key</button>
+              <button type="button" class="btn second small" id="rs-keycard">Save as a picture</button>
+              <button type="button" class="btn second small" id="rs-email-toggle">Email it to me</button>
+            </div>
+            <form class="inline-form" id="rs-email-form" hidden>
+              <div class="field"><label class="field-label" for="rs-email">Your email</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@example.com"></div>
+              <button type="submit" class="btn small" id="rs-email-btn">Send</button>
+            </form>
+            <p class="status" id="rs-status"></p>
+          </div>
+          <div class="code-card" id="rs-host" hidden>
+            <div class="code-label">Your host link</div>
+            <p class="note">It opens the list of who is coming. Shown once: keep it to yourself.</p>
+            <div class="code-value host-url" id="rs-host-url"></div>
+            <div class="code-actions">
+              <button type="button" class="btn small" id="rs-host-copy">Copy host link</button>
+              <a class="btn second small" id="rs-host-open" target="_blank" rel="noopener">Open the guest list</a>
+            </div>
+          </div>
+          <ul class="rs-set" id="rs-set" hidden></ul>
+          <p class="note" id="rs-expiry" hidden></p>
+          <p class="note" id="rs-static-note" hidden>This QR <strong>is</strong> the address, drawn as a picture. Nothing was stored: there is no key, no scan count, and it can never be changed. It works for good.</p>
+          <p class="note" id="rs-ws-note" hidden></p>
+          <div class="confirm" id="rs-confirm" hidden>
+            <p>Your key has not been copied or saved. Once this is gone it cannot be shown again.</p>
+            <div class="btn-row">
+              <button type="button" class="btn small" id="rs-confirm-copy">Copy it now</button>
+              <button type="button" class="btn second small" id="rs-confirm-go">I have it, continue</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="rs-open">Open its page</button>
+            <button type="button" class="btn second" id="rs-make-dynamic">Make one I can change</button>
+            <button type="button" class="btn second" id="rs-another">Make another</button>
+          </div>
+          <p class="rs-next" id="rs-next" hidden><span class="label">On its page</span>
+            <button type="button" class="link" data-open-row="goes">Change where it goes</button>
+            <button type="button" class="link" data-open-row="scans">Scans</button>
+            <button type="button" class="link" data-open-row="night">Night address</button>
+            <button type="button" class="link" data-open-row="limit">Scan limit</button>
+            <button type="button" class="link" data-open-row="ask">A question</button>
+            <button type="button" class="link" data-open-row="phones">iPhone / Android</button>
+            <button type="button" class="link" data-open-row="qr">QR colours</button>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="features" aria-labelledby="features-h">
+    <h2 id="features-h">What every link can do</h2>
+    <p class="lead">Press one to see it on a real link.</p>
+    <ul class="can">
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><span class="can-name">Go somewhere new, any time</span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Count every scan <span>by day, hour, phone and country</span></span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><span class="can-name">Go somewhere else at night</span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><span class="can-name">Stop after some scans, or on a date</span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><span class="can-name">Ask one question first <span>and list the answers</span></span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><span class="can-name">Send iPhones and Android phones apart</span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><span class="can-name">Give you its QR in your colours <span>as PNG or SVG</span></span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><span class="can-name">Show where a scan will land <span>before you print</span></span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><span class="can-name">Share its numbers <span>on a read-only page</span></span><span class="can-go">See one</span></button></li>
+    </ul>
+    <div id="feature-slot" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap sec" id="examples" aria-labelledby="examples-h">
+    <span id="cases"></span>
+    <h2 id="examples-h">Three real ones</h2>
+    <p class="lead">Real links. Their scans are simulated.</p>
+    <div class="cases">
+      <article class="case">
+        <span class="case-pic"><img src="/assets/cards/lake-mcdonald-postcard.jpg?v=25" alt="A postcard of Lake McDonald with a QR code" width="1200" height="800" loading="lazy"></span>
+        <div class="case-say">
+          <h3>A postcard for one lake</h3>
+          <p>A scan opens that lake&rsquo;s paddle score for today.</p>
+          <button type="button" class="btn second small" data-example="KX-DEMO-LAKE">Open its page</button>
+        </div>
+      </article>
+      <article class="case">
+        <span class="case-pic"><img src="/assets/cards/moms-shop-card.jpg?v=25" alt="A market-stall card with a QR code for 20% off" width="1200" height="800" loading="lazy"></span>
+        <div class="case-say">
+          <h3>A card for a market stall</h3>
+          <p>20% off for friends, and a count of every scan.</p>
+          <button type="button" class="btn second small" data-example="KX-DEMO-SHELF">Open its page</button>
+        </div>
+      </article>
+      <article class="case">
+        <span class="case-pic"><img src="/assets/cards/music-gathering-card.jpg?v=25" alt="A poster for an evening of music with a QR code" width="1200" height="800" loading="lazy"></span>
+        <div class="case-say">
+          <h3>A poster that asks a question</h3>
+          <p>&ldquo;Are you coming?&rdquo;, before the page opens.</p>
+          <button type="button" class="btn second small" data-example="KX-DEMO-BAITHAK">Open its page</button>
+        </div>
+      </article>
+    </div>
+    <div id="example-slot" aria-live="polite"></div>
+  </section>
+
+  <section class="wrap sec" id="pricing" aria-labelledby="pricing-h">
+    <h2 id="pricing-h">Pricing</h2>
+    <div class="plans">
+      <div class="plate plan">
+        <div class="plan-name">Free</div>
+        <div class="plan-price">$0 <small>no account</small></div>
+        <ul class="plan-list">
+          <li>25 links you can change</li>
+          <li>7 days of scan detail, totals for good</li>
+          <li>Live for a year from each time you open it</li>
+          <li>A short &ldquo;Made with kaay.link&rdquo; page before the redirect</li>
+        </ul>
+        <a href="#make" class="btn second">Make a QR</a>
+      </div>
+      <div class="plate plan">
+        <div class="plan-name">Pro</div>
+        <div class="plan-price">$29 <small>a month</small></div>
+        <ul class="plan-list">
+          <li>500 links</li>
+          <li>30 days of scan detail</li>
+          <li>No kaay.link page before the redirect</li>
+          <li>Team sign-in and the API</li>
+        </ul>
+        <a class="btn second" href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1">Start Pro</a>
+      </div>
+      <div class="plate plan">
+        <div class="plan-name">Business</div>
+        <div class="plan-price">$99 <small>a month</small></div>
+        <ul class="plan-list">
+          <li>2,500 links</li>
+          <li>Everything in Pro</li>
+          <li>Five times the API quota</li>
+          <li>Help within 4 hours</li>
+        </ul>
+        <a class="btn second" href="https://kaayko.com/kortex/signin?plan=business&amp;claim=1">Start Business</a>
+      </div>
+    </div>
+    <p class="small plain" style="margin-top:14px">US dollars, by card, cancel any time. A security review first? <a href="mailto:kortex@kaayko.com?subject=kaay.link%20for%20our%20organisation">Write to us</a>.</p>
+  </section>
+
+  <section class="wrap sec" id="connect" aria-labelledby="teams-h">
+    <h2 id="teams-h">Teams</h2>
+    <div class="teams">
+      <div>
+        <p class="lead" style="margin-bottom:14px">A team has its own sign-in. Free links open under <a class="link" href="#manage">My links</a>, with their key.</p>
+        <a class="btn second" id="team-signin" href="https://kaayko.com/kortex/signin">Team sign-in</a>
+      </div>
+      <details class="fold" id="team-ask">
+        <summary><span>Ask us to set a team up</span></summary>
+        <div class="fold-in">
+          <form id="request-form">
+            <div class="field-row stack">
+              <div class="field"><label class="field-label" for="rq-name">Name</label><input class="field-input" type="text" id="rq-name" required autocomplete="name"></div>
+              <div class="field"><label class="field-label" for="rq-email">Email</label><input class="field-input" type="email" id="rq-email" required autocomplete="email"></div>
+            </div>
+            <div class="field-row stack">
+              <div class="field"><label class="field-label" for="rq-org">Organisation</label><input class="field-input" type="text" id="rq-org" required autocomplete="organization"></div>
+              <div class="field"><label class="field-label" for="rq-plan">Plan</label>
+                <select class="field-select" id="rq-plan"><option value="Pro">Pro</option><option value="Business">Business</option><option value="Not sure yet">Not sure yet</option></select></div>
+            </div>
+            <div class="field"><label class="field-label" for="rq-use-case">What are the links for?</label>
+              <select class="field-select" id="rq-use-case">
+                <option value="Events & Ticketing">Events and ticketing</option>
+                <option value="Marketing Campaigns">Marketing campaigns</option>
+                <option value="Alumni & Fundraising">Alumni and fundraising</option>
+                <option value="Sports & Entertainment">Sports and entertainment</option>
+                <option value="Conferences & Expos">Conferences and expos</option>
+                <option value="Education & Libraries">Education and libraries</option>
+                <option value="Retail & Packaging">Retail and packaging</option>
+                <option value="Mobile App Deep Links">Links into a phone app</option>
+                <option value="API / Developer Integration">The API</option>
+                <option value="Other">Something else</option>
+              </select></div>
+            <div id="rq-alert" class="alert" role="alert"></div>
+            <button type="submit" class="btn">Send the request</button>
+            <p class="hint" style="margin-top:10px">We reply within two working days. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
+            <div id="rq-ok" class="form-success" role="status">Request received. We&rsquo;ll email <strong id="rq-ok-email"></strong> to set things up.</div>
+          </form>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ MY LINKS: the key, then your links, then one link's page ═══ -->
+<main id="owner" hidden>
+  <section class="wrap sec" id="manage" aria-label="My links" style="padding-top:28px">
+    <div class="plate key-plate" id="manage-enter">
+      <h2>My links</h2>
+      <p>Enter the key you were given when you made your first link.</p>
       <form id="code-form" autocomplete="off">
-        <div class="enter-row">
+        <div class="go-row">
           <div class="field">
             <label class="field-label" for="mg-code">Your key</label>
             <input class="field-input mono" type="text" id="mg-code" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" maxlength="40">
           </div>
-          <button type="submit" class="btn-submit" id="mg-submit">Open</button>
+          <button type="submit" class="btn" id="mg-submit">Open</button>
         </div>
-        <div id="mg-alert" class="alert" role="alert" style="margin-top:12px"></div>
-        <p class="form-note">Type or paste it; case and dashes don&rsquo;t matter.</p>
-        <p class="form-note"><a href="#" id="mg-lost" hidden>Lost your key?</a><span id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. The QR itself keeps working.</span></p>
+        <p class="field-help">Capitals and dashes do not matter.</p>
+        <div id="mg-alert" class="alert" role="alert"></div>
       </form>
+      <p style="margin-top:14px"><button type="button" class="link" id="mg-lost" hidden>Lost your key?</button><span class="hint" id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. Your QR keeps working.</span></p>
       <form id="recover-form" hidden>
-        <div class="enter-row">
-          <div class="field"><label class="field-label" for="rc-email">Email you added to the workspace</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@organisation.com"></div>
-          <button type="submit" class="btn-submit">Send a new key</button>
+        <div class="go-row">
+          <div class="field"><label class="field-label" for="rc-email">The email you attached to your key</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
+          <button type="submit" class="btn second">Send a new key</button>
         </div>
-        <div id="rc-alert" class="alert" role="alert" style="margin-top:12px"></div>
-        <p class="form-note">We email a fresh key and retire the old one. No email on file means the key can&rsquo;t be recovered; that is what keeps your links yours.</p>
+        <p class="field-help">We email a new key and retire the old one. If you never attached an email, the key cannot be recovered; that is what keeps your links yours.</p>
+        <div id="rc-alert" class="alert" role="alert"></div>
       </form>
+      <p class="small plain" style="margin-top:16px">No key yet? <a href="#make">Make your first link</a>; the key comes with it. On a team? <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a>.</p>
     </div>
 
     <div id="workspace" hidden>
-      <div class="ws-head">
-        <div class="ws-meta" id="ws-meta"></div>
-        <p class="note ws-upgrade">Need more than 25 codes, a year of daily totals, or a team? <a href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1" style="color:var(--gold)">Upgrade to Pro</a>, $29 a month. Your links and your key come with you.</p>
-        <div class="actions">
-          <button type="button" class="action-link quiet" id="ws-add">Add a link</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-email" hidden>Email me my key</button>
-          <span class="action-dot" aria-hidden="true" id="ws-email-dot" hidden>&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-rotate">New key</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-export">Export CSV</button>
-          <span class="action-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="action-link quiet" id="ws-forget">Sign out on this device</button>
-          <button type="button" class="action-link quiet" id="ws-delete">Delete this workspace</button>
+      <div id="ws-chrome">
+        <div class="ws-top">
+          <h2>My links</h2>
+          <button type="button" class="btn" id="ws-add">New link</button>
         </div>
-        <div class="code-card compact" id="ws-code-card" hidden>
+        <p class="ws-meta" id="ws-meta"></p>
+        <div class="code-card" id="ws-code-card" hidden style="margin-bottom:16px">
           <div class="code-label" id="ws-code-label">Your key</div>
+          <p class="note" id="ws-code-note"></p>
           <div class="code-value" id="ws-code"></div>
           <div class="code-actions">
-            <button type="button" class="action-link" id="ws-copy-code">Copy key</button>
-            <span class="action-dot" aria-hidden="true">&middot;</span>
-            <button type="button" class="action-link quiet" id="ws-keycard">Save key card</button>
+            <button type="button" class="btn small" id="ws-copy-code">Copy key</button>
+            <button type="button" class="btn second small" id="ws-keycard">Save as a picture</button>
           </div>
-          <p class="note" id="ws-code-note"></p>
         </div>
-        <form class="inline-form" id="ws-email-form" hidden>
-          <div class="field"><label class="field-label" for="ws-email-input">Email for a fresh key</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@organisation.com"></div>
-          <button type="submit" class="btn-submit">Send</button>
-        </form>
-        <p class="status" id="ws-email-status" hidden></p>
-      </div>
-      <div class="links-list" id="links-list"></div>
-      <div id="detail" class="detail lp" hidden></div>
-      <details class="options overview" id="ws-overview" hidden>
-        <summary>All your links together</summary>
-        <p class="note" id="ov-note"></p>
-        <div id="ov-queue"></div>
-        <div id="ov-views-host"></div>
-      </details>
-      <p class="note lifetime-note" id="ws-lifetime"></p>
-    </div>
-  </div>
-</section>
+        <div class="links-list" id="links-list"></div>
+        <details class="fold" id="ws-overview" hidden style="margin-top:14px">
+          <summary><span>All my links together</span></summary>
+          <div class="fold-in">
+            <p class="note" id="ov-note"></p>
+            <div id="ov-queue"></div>
+            <div id="ov-views-host"></div>
+          </div>
+        </details>
 
-<details class="more" id="more">
-<summary>Plans, samples and team sign-in</summary>
-<section class="section" id="cases" aria-label="Three uses, three sample codes">
-  <h2 class="section-label reveal">three sample cards</h2>
-  <p class="section-title reveal">Create. Share. Track.</p>
-  <div class="cases">
-    <article class="case">
-      <div class="kcard" role="button" tabindex="0" aria-label="Lake McDonald postcard. Activate to turn it over." data-flip>
-        <div class="kface front"><img src="/assets/cards/lake-mcdonald-postcard.jpg?v=25" alt="Lake McDonald postcard" width="1200" height="800" loading="lazy"><span class="ksample">Simulated scans</span></div>
-        <div class="kface back">
-          <span class="ksample">Sample code &middot; simulated scans</span>
-          <h3>A postcard for one lake</h3>
-          <p class="kstory"><a class="klink" href="#make" data-stop>Create</a> one code per lake and put it where the boats go in. A scan opens that lake&rsquo;s paddle score for today.</p>
-          <p class="case-rule">kaay.link/kx-lakecard</p>
+        <div class="ws-block" id="ws-key-block">
+          <h3>Your key</h3>
+          <p class="note" id="ws-lifetime"></p>
+          <div class="btn-row">
+            <button type="button" class="btn second small" id="ws-email" hidden>Email me a new key</button>
+            <button type="button" class="btn second small" id="ws-rotate">Get a new key</button>
+            <button type="button" class="btn second small" id="ws-export">Download all links (CSV)</button>
+            <button type="button" class="btn second small" id="ws-forget">Sign out on this device</button>
+          </div>
+          <form class="inline-form" id="ws-email-form" hidden style="margin-top:12px; max-width:520px">
+            <div class="field"><label class="field-label" for="ws-email-input">Email for the new key</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@example.com"></div>
+            <button type="submit" class="btn small">Send</button>
+          </form>
+          <p class="status" id="ws-email-status" hidden></p>
+          <p class="small plain" style="margin-top:14px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#pricing">See Pro</a>. Your links and your key come with you.</p>
+        </div>
+        <div class="ws-block danger-zone" id="ws-danger">
+          <h3>Delete everything</h3>
+          <p class="note">Every link, scan and answer goes, and anything printed with these QRs stops working.</p>
+          <div class="btn-row"><button type="button" class="btn danger small" id="ws-delete">Delete my links and my key</button></div>
         </div>
       </div>
-      <p class="ktap">Tap the card</p>
-    </article>
-    <article class="case">
-      <div class="kcard" role="button" tabindex="0" aria-label="Mom's Shop card. Activate to turn it over." data-flip>
-        <div class="kface front"><img src="/assets/cards/moms-shop-card.jpg?v=25" alt="Mom's Shop card" width="1200" height="800" loading="lazy"><span class="ksample">Simulated scans</span></div>
-        <div class="kface back">
-          <span class="ksample">Sample code &middot; simulated scans</span>
-          <h3>A card for a market stall</h3>
-          <p class="kstory">Four totes on kaay.store, and a card that gives friends 20% off at the till. <a class="klink" href="#manage" data-demo-code="KX-DEMO-SHELF" data-stop>See</a> when it is scanned, on which phones, from which countries.</p>
-          <p class="case-rule">kaay.link/mum-shop-20</p>
-        </div>
-      </div>
-      <p class="ktap">Tap the card</p>
-    </article>
-    <article class="case">
-      <div class="kcard" role="button" tabindex="0" aria-label="An evening of music card. Activate to turn it over." data-flip>
-        <div class="kface front"><img src="/assets/cards/music-gathering-card.jpg?v=25" alt="An evening of music card" width="1200" height="800" loading="lazy"><span class="ksample">Simulated scans</span></div>
-        <div class="kface back">
-          <span class="ksample">Sample code &middot; simulated scans</span>
-          <h3>A poster that asks one question</h3>
-          <p class="kstory">One poster on a notice board, the same code <a class="klink" href="#manage" data-demo-code="KX-DEMO-BAITHAK" data-stop>shared</a> in a group chat. It asks <i>are you coming?</i> before the page opens, so the host can count heads.</p>
-          <p class="case-rule">kaay.link/kx-baithak</p>
-        </div>
-      </div>
-      <p class="ktap">Tap the card</p>
-    </article>
-  </div>
-  <p class="note cases-note reveal">The three codes are live and lead to real pages. Their dashboards run on simulated scans, refreshed weekly; real scans of a printed card are kept and counted with them.</p>
-  <p class="everything reveal"><b>Every code, free:</b> device routing &middot; night and day destinations &middot; caps, end dates, fallback &middot; one question at the scan &middot; a preview of what the code will do &middot; safety checks &middot; scans by day, hour, device, country &middot; findings &middot; CSV &middot; read-only reports</p>
-</section>
-
-<section class="section" id="pricing" aria-label="Pricing">
-  <h2 class="section-label reveal">pricing</h2>
-  <p class="section-title reveal">Free needs nothing from you</p>
-  <p class="section-lead reveal">Teams pay for volume, history and the API. Pay by card and the plan is on at once. Cancel from the console and the workspace drops back to Free at the end of the month.</p>
-  <div class="plans reveal">
-    <div class="plan">
-      <div class="plan-name">Free</div>
-      <div class="plan-price">$0 <small>no account</small></div>
-      <p class="plan-for">Posters, menus, stickers, walls.</p>
-      <ul class="plan-list">
-        <li>Unlimited static QR codes</li>
-        <li>25 dynamic kaay.link codes, re-point any time</li>
-        <li>Scans for the last 7 days, lifetime totals</li>
-        <li>Live for a year, renewed each time you open it with your key</li>
-        <li>iPhone and Android routing, night and day, caps</li>
-        <li>A brief &ldquo;Made with kaay.link&rdquo; page before the redirect</li>
-        <li>Help within 3 business days</li>
-      </ul>
-      <a href="#mk-url" class="btn-submit">Make a QR</a>
+      <div id="detail-home"><div id="detail" class="detail" hidden></div></div>
     </div>
-    <div class="plan">
-      <div class="plan-name">Pro</div>
-      <div class="plan-price">$29 <small>/ month</small></div>
-      <p class="plan-for">Teams running campaigns every month.</p>
-      <ul class="plan-list">
-        <li>500 dynamic links, 25 campaigns</li>
-        <li>30 days of scan detail per link, a year of daily totals</li>
-        <li>No kaay.link page before the redirect</li>
-        <li>API keys and signed webhooks</li>
-        <li>Sign-in for your team</li>
-        <li>Help within 1 business day</li>
-      </ul>
-      <a class="action-link" href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1">Upgrade to Pro</a>
-    </div>
-    <div class="plan">
-      <div class="plan-name">Business</div>
-      <div class="plan-price">$99 <small>/ month</small></div>
-      <p class="plan-for">Institutions and venues with many codes live.</p>
-      <ul class="plan-list">
-        <li>2,500 dynamic links, unlimited campaigns</li>
-        <li>Everything in Pro</li>
-        <li>Five times the API quota</li>
-        <li>Onboarding with a person</li>
-        <li>Help within 4 hours</li>
-      </ul>
-      <a class="action-link" href="https://kaayko.com/kortex/signin?plan=business&amp;claim=1">Upgrade to Business</a>
-    </div>
-  </div>
-  <p class="note plan-foot reveal">Prices in USD. Universities and event companies with a security review: <a href="mailto:kortex@kaayko.com?subject=kaay.link%20Enterprise" style="color:var(--gold)">talk to us</a>.</p>
-</section>
-
-<section class="section" id="connect" aria-label="Request a team workspace or sign in">
-  <div class="connect">
-    <div class="panel">
-      <div class="connect-head"><h3>Team workspace</h3><p>Pro and Business, set up with you. Reply within two days.</p></div>
-      <form id="request-form">
-        <div class="field-row">
-          <div class="field"><label class="field-label" for="rq-name">Name</label><input class="field-input" type="text" id="rq-name" required placeholder="Jane Smith" autocomplete="name"></div>
-          <div class="field"><label class="field-label" for="rq-email">Email</label><input class="field-input" type="email" id="rq-email" required placeholder="jane@company.com" autocomplete="email"></div>
-        </div>
-        <div class="field-row">
-          <div class="field"><label class="field-label" for="rq-org">Organisation</label><input class="field-input" type="text" id="rq-org" required placeholder="Acme Events" autocomplete="organization"></div>
-          <div class="field"><label class="field-label" for="rq-plan">Plan</label>
-            <select class="field-select" id="rq-plan"><option value="Pro">Pro</option><option value="Business">Business</option><option value="Not sure yet">Not sure yet</option></select></div>
-        </div>
-        <div class="field"><label class="field-label" for="rq-use-case">What are the links for?</label>
-          <select class="field-select" id="rq-use-case">
-            <option value="Events & Ticketing">Events &amp; Ticketing</option>
-            <option value="Marketing Campaigns">Marketing Campaigns</option>
-            <option value="Alumni & Fundraising">Alumni &amp; Fundraising</option>
-            <option value="Sports & Entertainment">Sports &amp; Entertainment</option>
-            <option value="Conferences & Expos">Conferences &amp; Expos</option>
-            <option value="Education & Libraries">Education &amp; Libraries</option>
-            <option value="Retail & Packaging">Retail &amp; Packaging</option>
-            <option value="Mobile App Deep Links">Mobile App Deep Links</option>
-            <option value="API / Developer Integration">API / Developer</option>
-            <option value="Other">Other</option>
-          </select></div>
-        <div id="rq-alert" class="alert" role="alert"></div>
-        <button type="submit" class="btn-submit">Request access</button>
-        <p class="form-note"><a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
-        <div id="rq-ok" class="form-success" role="status">Request received. We&rsquo;ll email <strong id="rq-ok-email"></strong> to set things up.</div>
-      </form>
-    </div>
-    <div class="signin-card">
-      <div class="connect-head"><h3>Already on a team?</h3><p>Team and admin accounts sign in on kaayko.com.</p></div>
-      <p>Free links never sign in: <a href="#manage" style="color:var(--gold)">enter your key</a>.</p>
-      <a class="btn-submit" href="https://kaayko.com/kortex/signin">Sign in on kaayko.com</a>
-    </div>
-  </div>
-</section>
-</details>
+  </section>
+</main>
 
 <footer class="foot">
-  <div class="foot-brand">KAAYKO <small>kaay.link</small></div>
-  <nav aria-label="Footer">
-    <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
-    <a href="https://kaayko.com/privacy">Privacy</a>
-    <a href="https://kaayko.com/kortex/support">Support</a>
-    <a href="https://kaayko.com/kortex/report">Report a link</a>
-    <a href="https://kaayko.com/kortex/security">Security &amp; status</a>
-    <a href="https://kaayko.com">kaayko.com</a>
-  </nav>
-  <p>&copy; <span id="year">2026</span> KAAYKO. kaay.link is a KAAYKO product.</p>
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="https://kaayko.com/kortex/support">Get help</a>
+      <a href="https://kaayko.com/kortex/report">Report a link</a>
+      <a href="https://kaayko.com/kortex/security">Security and status</a>
+      <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
+      <a href="https://kaayko.com/privacy">Privacy</a>
+      <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
+    </nav>
+    <p>&copy; <span id="year">2026</span> Kaayko. kaay.link is made by <a class="link" href="https://kaayko.com">Kaayko</a>.</p>
+  </div>
 </footer>
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-utm.js"></script>
-<script src="/js/kortex-views.js?v=20261126b"></script>
-<script src="/js/kortex-app.js?v=20261126d"></script>
-<script src="/js/kaaylink-invite.js?v=20261126c"></script>
-<script>
-/* Page-only: the poster's changing destination, this week's sample numbers, the bar, reveals. */
-(function () {
-  const $ = id => document.getElementById(id);
-  $('year').textContent = new Date().getFullYear();
-
-  /* The bar takes an opaque ground past the hero. */
-  const navEl = document.querySelector('.nav'); let navScrolled = false;
-  function syncNav() { const s = window.scrollY > 40; if (s === navScrolled) return; navScrolled = s; navEl.classList.toggle('is-scrolled', s); }
-  addEventListener('scroll', syncNav, { passive: true }); syncNav();
-
-  const io = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } }), { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-})();
-/* ── the three cards: the /card object. Tap turns it over. Held in a hand, it never sits quite still; the pointer leans it. No sheen. ── */
-(function () {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
-  document.querySelectorAll('[data-flip]').forEach((card, i) => {
-    const flip = () => card.classList.toggle('is-flipped');
-    card.addEventListener('click', e => { if (e.target.closest('[data-stop]')) return; flip(); });
-    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-    if (still) return;
-    const TILT = 7, ph = i * 1.7; let held = false, t = { x: .5, y: .5 }, c = { x: .5, y: .5 };
-    const set = () => { card.style.setProperty('--rx', ((0.5 - c.y) * 2 * TILT).toFixed(2) + 'deg'); card.style.setProperty('--ry', ((c.x - 0.5) * 2 * TILT).toFixed(2) + 'deg'); };
-    let visible = true;
-    const loop = now => {
-      if (!held) { const s = now / 1000; t.x = .5 + .16 * Math.sin(s * .37 + ph) + .05 * Math.sin(s * 1.1 + ph * 2); t.y = .5 + .12 * Math.sin(s * .29 + ph * 1.3) + .04 * Math.sin(s * .9 + ph); }
-      c.x += (t.x - c.x) * (held ? .14 : .04); c.y += (t.y - c.y) * (held ? .14 : .04); set();
-      if (visible) requestAnimationFrame(loop);
-    };
-    if (fine) {
-      card.addEventListener('pointerenter', () => { held = true; });
-      card.addEventListener('pointermove', e => { const r = card.getBoundingClientRect(); t.x = (e.clientX - r.left) / r.width; t.y = (e.clientY - r.top) / r.height; });
-      card.addEventListener('pointerleave', () => { held = false; });
-    }
-    new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !visible) { visible = true; requestAnimationFrame(loop); } else if (!v) visible = false; else if (v && visible && !card.dataset.started) { card.dataset.started = '1'; requestAnimationFrame(loop); } }).observe(card);
-  });
-})();
-</script>
-<script src="/js/kortex-meteors.js"></script>
+<script src="/js/kortex-views.js?v=20261127a"></script>
+<script src="/js/kortex-app.js?v=20261127a"></script>
+<script src="/js/kaaylink-invite.js?v=20261127a"></script>
 </body>
 </html>
