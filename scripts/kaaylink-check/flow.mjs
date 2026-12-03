@@ -5,8 +5,8 @@
  *
  *   node scripts/kaaylink-check/flow.mjs <out-dir> <stage> [base-url]
  *
- * Stages, in order: create, rows, scans, after-scans, invite, workspace, cleanup
- * (tidy is a one-off). `create` makes ONE real free workspace on production
+ * Stages, in order: create, rows, scans, after-scans, invite, workspace, cleanup.
+ * `create` makes ONE real free workspace on production
  * with a test link pointing at example.com; `invite` adds a test invitation;
  * `cleanup` deletes the workspace again. Never leave a run without `cleanup`.
  * <out-dir> must be OUTSIDE the repo: it holds screenshots, downloads and the
@@ -180,30 +180,26 @@ const openLink2 = (code) => `
     await h.until(() => document.querySelector('#detail .rows, #detail .alert'), 15000); await h.wait(500); }
 `;
 try {
-  /* ───────── tidy: delete yesterday's test link and invitation through the new page ───────── */
-  if (STAGE === 'tidy') {
-    const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
-    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, heading: h.text('#workspace h2'), line: h.text('#ws-meta'), links: h.visTexts('#links-list .link-row'), detailOpen: !document.querySelector('#detail').hidden, buttons: h.visTexts('#ws-chrome button') };`, { shot: true });
-    if (S.codeA) await step(t, 'open the test link: its rows', openLink2(S.codeA) + `return { name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), rows: h.rows(), listHidden: document.querySelector('#ws-chrome').hidden, qr: await h.imgOk('#detail .lp-qr img') };`, { shot: true });
-    if (S.codeA) await step(t, 'delete the test link', `const msg = await h.press('#dt-delete', 'dt-status-end', 6000); await h.wait(2500); return { said: msg, listBack: !document.querySelector('#ws-chrome').hidden || !document.querySelector('#detail').hidden, links: h.visTexts('#links-list .link-row'), nowOpen: document.querySelector('#detail').hidden ? null : h.text('#detail .lp-name') };`);
-    await step(t, 'back to the list', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(400); } return { listShown: !document.querySelector('#ws-chrome').hidden, links: h.visTexts('#links-list .link-row'), keyBlock: h.text('#ws-key-block h3'), danger: h.text('#ws-danger') };`, { shot: true });
-    t.dialog.promptText = S.key || '';
-    await step(t, 'delete everything (key typed to confirm)', `h.click('#ws-delete'); await h.until(() => document.querySelector('#workspace').hidden, 20000); await h.wait(600); return { gone: document.querySelector('#workspace').hidden, keyFieldBack: h.vis('#mg-code') };`);
-    await step(t, 'the old key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`);
-    for (const k of ['key', 'oldKey', 'codeA', 'shortA', 'hostUrl', 'hostA', 'shareUrl', 'codeI', 'shortI']) delete S[k]; saveSecrets();
-    t.close();
-  }
-
   /* ───────── create: a first-time visitor, with all four add-ons ───────── */
   if (STAGE === 'create') {
     const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
     await step(t, 'first screen', `return { title: document.title, h1: h.text('h1'), nav: h.visTexts('.top-nav a'), kinds: h.visTexts('#kind-seg button'), addOns: h.visTexts('#mk-opts .chip'), button: h.text('#mk-submit'), ownerHidden: document.querySelector('#owner').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
     const ns = hh(new Date(NOW.getTime() - 60 * 60000)), ne = hh(new Date(NOW.getTime() + 3 * 3600000));
+    await step(t, 'an add-on opened only to look is not sent by accident', `
+      h.set('#mk-url', 'https://example.com/?kltest=b');
+      document.querySelector('#mk-opts .chip[data-opt="ask"]').click(); await h.wait(200);
+      const secondButton = h.vis('#mk-submit-2'), questionEmpty = document.querySelector('#mk-ask-q').value === '', guestsTicked = document.querySelector('#mk-ask-guests').checked;
+      document.querySelector('#make-form').requestSubmit(); await h.wait(700);
+      const refused = !document.querySelector('#result').classList.contains('show'), says = h.text('#mk-alert');
+      document.querySelector('#mk-opts [data-opt-off="ask"]').click(); await h.wait(200);
+      return { secondButton, questionEmpty, guestsTicked, refused, says, removed: document.getElementById('mk-opt-ask').hidden, secondButtonGone: !h.vis('#mk-submit-2'), chips: h.visTexts('#mk-opts .chip') };`);
     await step(t, 'make a link with all four add-ons', `
       h.set('#mk-url', 'https://example.com/?kltest=b');
       for (const k of ['night', 'limit', 'ask', 'phones']) { document.querySelector('#mk-opts .chip[data-opt="' + k + '"]').click(); await h.wait(150); }
       const shown = ['night', 'limit', 'ask', 'phones'].filter(k => !document.getElementById('mk-opt-' + k).hidden);
-      h.set('#mk-night-url', 'https://example.com/?kltest=night'); h.set('#mk-night-start', ${J(ns)}); h.set('#mk-night-end', ${J(ne)});
+      h.set('#mk-ask-q', 'Are you coming?'); h.set('#mk-ask-o1', 'Yes'); h.set('#mk-ask-o2', 'Maybe'); h.set('#mk-ask-o3', 'No'); h.check('#mk-ask-guests', true);
+      // a long address with no place to break: the result must wrap it, not grow wider than the phone
+      h.set('#mk-night-url', 'https://example.com/closed?kltest=night&utm_source=qr&utm_medium=window&utm_campaign=after_hours_front_door_poster'); h.set('#mk-night-start', ${J(ns)}); h.set('#mk-night-end', ${J(ne)});
       h.set('#mk-max', '6'); h.set('#mk-fallback', 'https://example.com/?kltest=after-limit');
       h.set('#mk-ios', 'https://example.com/?kltest=iphone'); h.set('#mk-android', 'https://example.com/?kltest=android');
       document.querySelector('#make-form').requestSubmit();
@@ -211,15 +207,18 @@ try {
       if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#mk-alert'), shown };
       const key = (document.querySelector('#rs-code') || {}).textContent || '';
       return { created: true, addOnFieldsShown: shown, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), whatWasSet: [...document.querySelectorAll('#rs-set li')].map(l => l.textContent), keyShown: /^KX-[0-9A-Z]{6}-[0-9A-Z-]{10,}$/.test(key.trim()), keyLabel: h.text('#rs-code-label'), keyNote: h.text('#rs-code-note'), liveUntil: h.text('#rs-expiry'), buttons: h.visTexts('#result button, #result a'), makerHidden: document.querySelector('#kind-seg').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1,
+        fitsThePhone: Math.round(Math.max(...[...document.querySelectorAll('#maker, #maker *')].filter(h.vis).map(e => e.getBoundingClientRect().right))) <= innerWidth, keyLines: Math.round(document.querySelector('#rs-code').getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector('#rs-code')).lineHeight || 24)),
+        keyKeptYet: codeSaved, rememberedAsUnkept: (JSON.parse(sessionStorage.getItem('kortex_guest_code') || '{}')).saved === false, openItsPageIsQuiet: document.querySelector('#rs-open').classList.contains('second'), focusOn: (document.activeElement || {}).id,
         __secret: { key: key.trim(), codeA: lastResult.link.code, shortA: lastResult.link.shortUrl } };`, { shot: true });
     await step(t, 'try to leave before keeping the key', `h.click('#rs-open'); await h.wait(500); return { warned: h.vis('#rs-confirm'), warning: h.text('#rs-confirm p'), stillOnResult: document.querySelector('#result').classList.contains('show') && !document.querySelector('#visitor').hidden };`);
-    await step(t, 'save the key as a picture, download the QR', `h.click('#rs-keycard'); await h.wait(1500); h.click('#rs-dl-png'); await h.wait(600); h.click('#rs-dl-svg'); await h.wait(600); return { warningGone: !h.vis('#rs-confirm') };`);
-    await step(t, 'a feature door on the result: Night address', `document.querySelector('#rs-next [data-open-row="night"]').click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(900);
+    await step(t, 'save the key as a picture, download the QR', `h.click('#rs-keycard'); await h.wait(1500); h.click('#rs-dl-png'); await h.wait(600); h.click('#rs-dl-svg'); await h.wait(600); return { warningGone: !h.vis('#rs-confirm'), keyKept: codeSaved, rememberedAsKept: (JSON.parse(sessionStorage.getItem('kortex_guest_code') || '{}')).saved === true, openItsPageIsMain: !document.querySelector('#rs-open').classList.contains('second') };`);
+    await step(t, 'a feature door on the result: At night', `document.querySelector('#rs-next [data-open-row="night"]').click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(900);
       const open = document.querySelector('#detail .row[data-open="true"]');
-      return { place: location.hash, linkPageShown: !document.querySelector('#detail').hidden, rowOpened: open ? open.dataset.row : null, nightField: (document.querySelector('#dt-night-url') || {}).value, name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), rows: h.rows(), qr: await h.imgOk('#detail .lp-qr img'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+      return { place: location.hash, linkPageShown: !document.querySelector('#detail').hidden, rowOpened: open ? open.dataset.row : null, nightField: (document.querySelector('#dt-night-url') || {}).value, zoneField: (document.querySelector('#dt-tz') || {}).value, groups: h.visTexts('#detail .rows-name'), historyStep: !!(history.state && history.state.link), name: h.text('#detail .lp-name'), state: h.text('#detail .lp-state'), door: h.text('#detail .lp-doors'), rows: h.rows(), qr: await h.imgOk('#detail .lp-qr img'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
     await step(t, 'reload: a returning owner lands on My links', `location.href = ${J(BASE)}; return null;`);
     await sleep(5000);
-    await step(t, 'after the reload', `return { hash: location.hash, ownerShown: !document.querySelector('#owner').hidden, visitorHidden: document.querySelector('#visitor').hidden, linkPageOpen: !document.querySelector('#detail').hidden, name: h.text('#detail .lp-name'), keyCardStillInTab: h.vis('#ws-code-card') };`);
+    await step(t, 'after the reload', `return { hash: location.hash, ownerShown: !document.querySelector('#owner').hidden, visitorHidden: document.querySelector('#visitor').hidden, linkPageOpen: !document.querySelector('#detail').hidden, name: h.text('#detail .lp-name') };`);
+    await step(t, 'the phone Back button: from the link to the list, not out of the site', `history.back(); await h.wait(1200); return { stillOnKaayLink: /#manage$/.test(location.href), listShown: h.vis('#ws-chrome'), linkPageHidden: document.querySelector('#detail').hidden, keyCard: h.vis('#ws-code-card'), keyNote: h.text('#ws-code-note') };`);
     t.close();
   }
 
@@ -228,16 +227,39 @@ try {
     const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
     await step(t, 'My links: open with the key', openKey2() + `return { opened: true, linkPageOpenedDirectly: !document.querySelector('#detail').hidden, rows: h.rows() };`, { shot: true });
     await step(t, 'Goes to: change and save', openLink2(S.codeA) + `await h.row('goes'); h.set('#dt-url', 'https://example.com/?kltest=b2'); const said = await h.press('#detail [data-save="goes"]', 'dt-status-goes'); return { said, rowStillOpen: document.querySelector('#detail .row[data-row="goes"]').dataset.open, field: document.querySelector('#dt-url').value, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations };`);
-    await step(t, 'Its name', `await h.row('name'); h.set('#dt-title', 'kaay.link test B'); const said = await h.press('#detail [data-save="name"]', 'dt-status-name'); return { said, heading: h.text('#detail .lp-name') };`);
+    await step(t, 'Its name', `await h.row('name'); h.set('#dt-title', 'kaay.link test B'); const said = await h.press('#detail [data-save="name"]', 'dt-status-name'); return { said, heading: h.text('#detail .lp-name'), focusBackOnTheRow: (document.activeElement || {}).className === 'row-head', saidAloud: h.text('#sr-say') };`);
+    await step(t, 'the list behind the page says the same after a save', `document.querySelector('#detail [data-back]').click(); await h.wait(900); const row = document.querySelector('#links-list .link-row[data-code=${J(S.codeA)}]');
+      const out = { listShown: h.vis('#ws-chrome'), row: row ? row.innerText.replace(/\\s+/g, ' ').trim() : null, hasNewName: !!row && /kaay\\.link test B/.test(row.innerText), hasNewAddress: !!row && /kltest=b2/.test(row.innerText) };
+      row.click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(500); return out;`);
     await step(t, 'At night: off, then on again', `await h.row('night'); const before = document.querySelector('#dt-night-url').value; const off = await h.press('#detail [data-clear="night"]', 'dt-status-night'); const offVal = document.querySelector('#dt-night-url').value; const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).schedule;
-      await h.row('night'); h.set('#dt-night-url', 'https://example.com/?kltest=night2'); h.set('#dt-night-start', ${J(hh(new Date(NOW.getTime() - 60 * 60000)))}); h.set('#dt-night-end', ${J(hh(new Date(NOW.getTime() + 3 * 3600000)))}); const on = await h.press('#detail [data-save="night"]', 'dt-status-night');
-      return { before, off, offVal, offKept, on, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).schedule };`);
+      await h.row('night'); h.set('#dt-night-url', 'https://example.com/?kltest=night2'); h.set('#dt-night-start', ${J(hh(new Date(NOW.getTime() - 60 * 60000)))}); h.set('#dt-night-end', ${J(hh(new Date(NOW.getTime() + 3 * 3600000)))});
+      const zoneWas = document.querySelector('#dt-tz').value; h.set('#dt-tz', 'Mars/Phobos'); const badZone = await h.press('#detail [data-save="night"]', 'dt-status-night', 4000);
+      h.set('#dt-tz', zoneWas); const on = await h.press('#detail [data-save="night"]', 'dt-status-night');
+      return { before, off, offVal, offKept, zoneField: zoneWas, zonesOffered: (document.querySelectorAll('#tz-list option') || []).length, badZone, on, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).schedule };`);
     await step(t, 'Stops on its own: off, then a number and a day', `await h.row('limit'); const off = await h.press('#detail [data-clear="limit"]', 'dt-status-limit'); const offKept = { limits: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).limits, expiresAt: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).expiresAt };
       await h.row('limit'); h.set('#dt-max', '40'); h.set('#dt-expires', ${J(ymd(new Date(NOW.getTime() + 20 * 86400000)))}); h.set('#dt-fallback', 'https://example.com/?kltest=after-limit'); const on = await h.press('#detail [data-save="limit"]', 'dt-status-limit');
       const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {}; return { off, offKept, on, kept: { limits: l.limits, expiresAt: l.expiresAt }, dayField: document.querySelector('#dt-expires').value };`);
+    // A link that has already ended (its day is set in the past straight through the API, which allows it): its owner
+    // must be able to give it somewhere to send people without the stored day being refused as "already passed".
+    await step(t, 'a link that has ended can still be given a fallback', `const s = guestSession(); const past = new Date(Date.now() - 2 * 86400000).toISOString();
+      const set = await fetch(CONFIG.API_BASE + '/kortex/guest/links/' + ${J(S.codeA)}, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Kortex-Guest-Session': s.token }, body: JSON.stringify({ expiresAt: past }) });
+      await openDetail(${J(S.codeA)}); await h.wait(400); await h.row('limit'); const dayShown = document.querySelector('#dt-expires').value;
+      h.set('#dt-fallback', 'https://example.com/?kltest=ended'); const said = await h.press('#detail [data-save="limit"]', 'dt-status-limit'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      const out = { setInThePast: set.status, dayShown, said, fallbackKept: l.limits && l.limits.fallbackUrl, dayStillPast: !!l.expiresAt && new Date(l.expiresAt) < new Date() };
+      await h.row('limit'); h.set('#dt-expires', ${J(ymd(new Date(NOW.getTime() - 86400000)))}); out.aNewPastDayIsRefused = await h.press('#detail [data-save="limit"]', 'dt-status-limit', 4000);
+      h.set('#dt-expires', ${J(ymd(new Date(NOW.getTime() + 20 * 86400000)))}); h.set('#dt-fallback', 'https://example.com/?kltest=after-limit'); out.restored = await h.press('#detail [data-save="limit"]', 'dt-status-limit'); return out;`);
     await step(t, 'A question first: stop, then start', `await h.row('ask'); const hadAnswersTable = !!document.querySelector('#dt-row-ask .ans'); const off = await h.press('#detail [data-clear="ask"]', 'dt-status-ask'); const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).ask; const doorGone = !document.querySelector('#detail .lp-doors');
-      await h.row('ask'); const startLabel = h.text('#detail [data-save="ask"]'); const on = await h.press('#detail [data-save="ask"]', 'dt-status-ask'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
-      return { hadAnswersTable, off, offKept, doorGone, startLabel, on, kept: l.ask && { q: l.ask.question, options: l.ask.options.map(o => o.label), guests: l.ask.guests }, doorBack: h.text('#detail .lp-doors') };`);
+      await h.row('ask'); const startLabel = h.text('#detail [data-save="ask"]'); const blank = { q: document.querySelector('#dt-ask-q').value, guests: document.querySelector('#dt-ask-guests').checked };
+      h.set('#dt-ask-q', 'Are you coming?'); h.set('#dt-ask-o1', 'Yes'); h.set('#dt-ask-o2', 'Maybe'); h.set('#dt-ask-o3', 'No'); h.check('#dt-ask-guests', true);
+      const on = await h.press('#detail [data-save="ask"]', 'dt-status-ask'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      return { hadAnswersTable, off, offKept, doorGone, startLabel, blank, on, kept: l.ask && { q: l.ask.question, options: l.ask.options.map(o => o.label), guests: l.ask.guests }, doorBack: h.text('#detail .lp-doors'), stopIsRed: document.querySelector('#detail [data-clear="ask"]').classList.contains('danger') };`);
+    // What the answers page sets (who is let in, room for N) must survive a Save of the question's wording here.
+    await step(t, 'A question first: saving the wording keeps what the answers page set', `const s = guestSession(); const cur = (wsLinks.find(x => x.code === ${J(S.codeA)}) || {}).ask;
+      const set = await fetch(CONFIG.API_BASE + '/kortex/guest/links/' + ${J(S.codeA)}, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Kortex-Guest-Session': s.token }, body: JSON.stringify({ ask: { question: cur.question, options: cur.options.map(o => o.label), guests: cur.guests, access: 'approve', capacity: 7 } }) });
+      await openDetail(${J(S.codeA)}); await h.wait(400); await h.row('ask'); h.set('#dt-ask-q', 'Are you coming along?'); const said = await h.press('#detail [data-save="ask"]', 'dt-status-ask'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
+      const out = { setOnTheServer: set.status, said, question: l.ask.question, accessKept: l.ask.access, roomKept: l.ask.capacity };
+      const back = await fetch(CONFIG.API_BASE + '/kortex/guest/links/' + ${J(S.codeA)}, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Kortex-Guest-Session': s.token }, body: JSON.stringify({ ask: { question: 'Are you coming?', options: ['Yes', 'Maybe', 'No'], guests: true } }) });
+      await openDetail(${J(S.codeA)}); await h.wait(400); out.putBack = back.status; return out;`);
     await step(t, 'iPhone and Android: clear, then set', `await h.row('phones'); h.set('#dt-ios', ''); h.set('#dt-android', ''); const off = await h.press('#detail [data-save="phones"]', 'dt-status-phones'); const offKept = (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations;
       await h.row('phones'); h.set('#dt-ios', 'https://example.com/?kltest=iphone'); h.set('#dt-android', 'https://example.com/?kltest=android'); const on = await h.press('#detail [data-save="phones"]', 'dt-status-phones');
       return { off, offKept, on, kept: (wsLinks.find(l => l.code === ${J(S.codeA)}) || {}).destinations };`);
@@ -245,7 +267,8 @@ try {
       h.set('#dt-utm-source', 'menu'); h.set('#dt-utm-medium', 'qr'); h.set('#dt-utm-campaign', 'kltest'); h.set('#dt-print-cost', '12'); h.set('#dt-value', '3'); h.set('#dt-currency', 'USD'); h.set('#dt-camp-start', ${J(ymd(NOW))}); h.set('#dt-camp-end', ${J(ymd(new Date(NOW.getTime() + 7 * 86400000)))});
       const said = await h.press('#detail [data-save="campaign"]', 'dt-status-campaign'); const l = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
       await h.row('campaign'); const again = await h.press('#detail [data-save="campaign"]', 'dt-status-campaign'); const l2 = wsLinks.find(x => x.code === ${J(S.codeA)}) || {};
-      return { labelShown, said, kept: { placement: l.placement, label: l.placementLabel, utm: l.utm, economics: l.economics, window: l.campaignWindow }, startFieldAfterSave: document.querySelector('#dt-camp-start').value, savedTwiceStartStill: l2.campaignWindow && l2.campaignWindow.startAt, typed: ${J(ymd(NOW))} };`);
+      await h.row('campaign'); const endWas = document.querySelector('#dt-camp-end').value; h.set('#dt-camp-end', ${J(ymd(NOW))}); const oneDay = await h.press('#detail [data-save="campaign"]', 'dt-status-campaign', 4000); h.set('#dt-camp-end', endWas);
+      return { labelShown, said, oneDayCampaign: oneDay, kept: { placement: l.placement, label: l.placementLabel, utm: l.utm, economics: l.economics, window: l.campaignWindow }, startFieldAfterSave: document.querySelector('#dt-camp-start').value, savedTwiceStartStill: l2.campaignWindow && l2.campaignWindow.startAt, typed: ${J(ymd(NOW))} };`);
     await step(t, 'QR code: colours, PNG and SVG', `await h.row('qr'); const plain = await h.imgOk('#dt-qr-img'); h.set('#dt-ink', '#1a2a6c'); h.set('#dt-paper', '#fff7e6'); await h.wait(900); const coloured = await h.imgOk('#dt-qr-img');
       h.set('#dt-ink', '#dddddd'); await h.wait(400); const warn = h.text('#dt-colour-note'); h.set('#dt-ink', '#000000'); h.set('#dt-paper', '#ffffff');
       return { plain, coloured, labels: h.visTexts('#dt-row-qr .field-label'), warningForPaleQr: warn, png: document.querySelector('#dt-png').getAttribute('href').replace(/^https:\\/\\/[^/]+/, ''), svg: document.querySelector('#dt-svg').getAttribute('href').replace(/^https:\\/\\/[^/]+/, ''), headerQr: await h.imgOk('#detail .lp-qr img') };`);
@@ -256,11 +279,11 @@ try {
     await step(t, 'stop sharing', `await h.row('share'); const said = await h.press('#dt-share', 'dt-status-share'); return { said, value: h.rowVal('share') };`);
     if (S.shareUrl) await visit(b.port, 'iphone', 'the public page after sharing stopped', /^https?:/.test(S.shareUrl) ? S.shareUrl : 'https://' + S.shareUrl, `await h.wait(2000); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 5000 });
     await step(t, 'Scans row, before any scan', `await h.row('scans'); return { value: h.rowVal('scans'), body: h.text('#dt-row-scans').slice(0, 300) };`);
-    await step(t, 'pause', `const said = await h.press('#dt-toggle', 'dt-status-end'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle') };`);
+    await step(t, 'pause', `const said = await h.press('#dt-toggle', 'dt-status-end'); const row = document.querySelector('#links-list .link-row[data-code=${J(S.codeA)}]'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle'), theListBehindSaysPaused: !!row && /paused/i.test(row.textContent) };`);
     await visit(b.port, 'iphone', 'a scan while paused', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
-    await step(t, 'make it live again', `const said = await h.press('#dt-toggle', 'dt-status-end'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle') };`);
+    await step(t, 'make it live again', `const said = await h.press('#dt-toggle', 'dt-status-end'); const row = document.querySelector('#links-list .link-row[data-code=${J(S.codeA)}]'); return { said, state: h.text('#detail .lp-state'), button: h.text('#dt-toggle'), theListBehindSaysLive: !!row && /live/i.test(row.textContent) && !/paused/i.test(row.textContent) };`);
     await visit(b.port, 'iphone', 'a scan the second it is live again', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
-    await step(t, 'every row, closed: what it says', `document.querySelectorAll('#detail .row[data-open="true"] .row-head').forEach(x => x.click()); await h.wait(300); return { rows: h.rows(), bottom: h.visTexts('#detail .lp-end button') };`, { shot: true });
+    await step(t, 'every row, closed: what it says', `document.querySelectorAll('#detail .row[data-open="true"] .row-head').forEach(x => x.click()); await h.wait(300); return { rows: h.rows(), groups: h.visTexts('#detail .rows-name'), headerQr: h.visTexts('#detail .lp-qr-acts .link'), bottom: h.visTexts('#detail .lp-end button') };`, { shot: true });
     t.close();
   }
 
@@ -301,7 +324,7 @@ try {
       await h.until(() => document.querySelector('#result').classList.contains('show') || document.querySelector('#iv-alert').textContent.trim(), 25000); await h.wait(600);
       if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#iv-alert'), note, visibleFields };
       const hostUrl = (document.querySelector('#rs-host-open') || {}).href || '';
-      return { created: true, note, visibleFields, suggested, nameSays, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), hostCardShown: h.vis('#rs-host'), hostLooksLike: h.text('#rs-host-url'), keyCardShown: h.vis('#rs-code-card'), keyLabel: h.text('#rs-code-label'), joined: h.text('#rs-ws-note'), nextDoorsHidden: !h.vis('#rs-next'), buttons: h.visTexts('#result button, #result a'),
+      return { created: true, note, visibleFields, suggested, nameSays, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), hostCardShown: h.vis('#rs-host'), hostLooksLike: h.text('#rs-host-url'), keyCardShown: h.vis('#rs-code-card'), keyLabel: h.text('#rs-code-label'), housekeeping: h.text('#rs-expiry'), copyButton: h.text('#rs-copy-url'), filledButtons: [...document.querySelectorAll('#result .btn')].filter(h.vis).filter(x => !x.classList.contains('second') && !x.classList.contains('danger')).map(x => x.textContent.trim()), nextDoorsHidden: !h.vis('#rs-next'), buttons: h.visTexts('#result button, #result a'),
         __secret: { hostUrl, codeI: lastResult.link.code, shortI: lastResult.link.shortUrl } };`, { shot: true });
     const guest = await visit(b.port, 'iphone', 'a guest opens the invitation', S.shortI, `await h.wait(1200); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 260) };`, { wait: 6000, keep: true });
     await step(guest.tab, 'the guest says In, as two people', `const name = document.querySelector('input[name=name], #rsvp-name'); if (name) { name.value = 'Test Guest'; name.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -316,9 +339,11 @@ try {
       h.set('#ie-title', 'kaay.link test party (moved)'); h.set('#ie-area', 'Other City');
       const said = await h.press('#detail [data-save="invite"]', 'dt-status-invite'); const l = wsLinks.find(x => x.code === ${J(S.codeI || '')}) || {};
       return { fields, was, said, kept: l.invite && { title: l.invite.title, area: l.invite.area, theme: l.invite.theme, startsAt: l.invite.startsAt }, revealKept: l.ask && l.ask.reveal, capacityKept: l.ask && l.ask.capacity, heading: h.text('#detail .lp-name'), value: h.rowVal('invite') };`);
+    await step(t, 'The invitation: the place and the room can be taken away', `await h.row('invite'); h.set('#ie-area', ''); h.set('#ie-capacity', ''); const said = await h.press('#detail [data-save="invite"]', 'dt-status-invite'); const l = wsLinks.find(x => x.code === ${J(S.codeI || '')}) || {};
+      await h.row('invite'); return { said, placeNow: l.invite && l.invite.area, roomNow: l.ask && l.ask.capacity, fieldsAfter: { area: document.querySelector('#ie-area').value, capacity: document.querySelector('#ie-capacity').value }, zoneKept: l.invite && l.invite.tz, linkTitleFollows: l.title };`);
     await visit(b.port, 'iphone', 'the guest page after the change', S.shortI, `await h.wait(1200); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 6000 });
     if (S.hostUrl) await visit(b.port, 'desktop', 'the host opens the guest list', S.hostUrl, `await h.wait(1500); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 320) };`, { wait: 6000 });
-    await step(t, 'back to all my links', `document.querySelector('#detail [data-back]').click(); await h.wait(2500); const f = document.querySelector('#ws-overview'); return { links: h.visTexts('#links-list .link-row'), allTogetherOffered: f && !f.hidden, line: h.text('#ws-meta') };`, { shot: true });
+    await step(t, 'back to all my links', `document.querySelector('#detail [data-back]').click(); await h.wait(2500); const f = document.querySelector('#ws-overview'); return { listShown: h.vis('#ws-chrome'), links: h.visTexts('#links-list .link-row'), newTitleInTheList: /\\(moved\\)/.test(document.querySelector('#links-list').innerText), allTogetherOffered: f && !f.hidden, line: h.text('#ws-meta') };`, { shot: true });
     await step(t, 'All my links together', `const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.wait(3000); return { note: h.text('#ov-note'), queue: h.text('#ov-queue').slice(0, 260), switch: h.visTexts('#ws-overview .views-nav button') };`);
     t.close();
   }
@@ -326,18 +351,29 @@ try {
   /* ───────── workspace: the owner's own controls, on a phone ───────── */
   if (STAGE === 'workspace') {
     const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
-    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row'), keyBlockButtons: h.visTexts('#ws-key-block button'), danger: h.visTexts('#ws-danger button'), lifetime: h.text('#ws-lifetime'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row'), everyday: h.visTexts('.ws-tools button, #ws-key-block button'), aNewKey: h.visTexts('#ws-newkey button'), danger: h.visTexts('#ws-danger button'), lifetime: h.text('#ws-lifetime'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
     await step(t, 'download all links', `const s = guestSession(); const r = await fetch(CONFIG.API_BASE + '/kortex/guest/workspace/export.csv', { headers: { 'X-Kortex-Guest-Session': s.token } }); const text = await r.text(); h.click('#ws-export'); await h.wait(1200); return { status: r.status, lines: text.trim().split('\\n').length, buttonSays: h.text('#ws-export') };`);
-    await step(t, 'open an example while signed in, then come back', `location.hash = '#examples'; await h.wait(500); document.querySelector('[data-example="KX-DEMO-SHELF"]').click(); await h.until(() => !document.querySelector('#detail').hidden && document.querySelector('#detail .rows'), 15000); await h.wait(500);
-      const example = h.text('#detail .lp-name'); const stillSignedIn = !!guestSession();
-      location.hash = '#manage'; await h.until(() => !document.querySelector('#workspace').hidden && document.querySelectorAll('#links-list .link-row').length > 0, 15000); await h.wait(800);
-      return { example, stillSignedIn, backOnMyLinks: !document.querySelector('#owner').hidden, myLinks: h.visTexts('#links-list .link-row'), exampleClosed: document.querySelector('#example-slot').innerHTML === '' };`);
-    await step(t, 'sign out on this device', `h.click('#ws-forget'); await h.wait(500); return { keyFieldBack: h.vis('#mg-code'), text: h.text('#manage-enter').slice(0, 260) };`, { shot: true });
+    // With a link's page open (the list hidden behind it), look at an example, press a second example before the
+    // first has opened, then come back: My links must not be blank, #detail must still exist, and nobody is signed out.
+    await step(t, 'open an example while a link is open, press twice, then come back', openLink2(S.codeA) + `
+      location.hash = '#examples'; await h.wait(500);
+      document.querySelector('[data-example="KX-DEMO-SHELF"]').click(); document.querySelector('[data-example="KX-DEMO-LAKE"]').click();
+      await h.until(() => document.querySelector('#example-slot #detail .rows') && document.querySelector('#example-slot .example-bar'), 25000); await h.wait(800);
+      const example = h.text('#detail .lp-name'), detailAlive = !!document.getElementById('detail'), stillSignedIn = !!guestSession(), changers = [...document.querySelectorAll('#detail [data-save], #dt-toggle, #dt-delete')], switchedOff = changers.length > 5 && changers.every(x => x.disabled), barInView = h.vis('.example-bar'), looking = !document.querySelector('#dt-sim-go').disabled;
+      location.hash = '#manage'; await h.until(() => !document.querySelector('#workspace').hidden && (h.vis('#ws-chrome') || h.vis('#detail .rows')), 15000); await h.wait(1200);
+      return { example, secondPressWon: /McDonald/.test(example || ''), detailAlive, stillSignedIn, switchedOff, lookingStillWorks: looking, barInView, backOnMyLinks: !document.querySelector('#owner').hidden, somethingToSee: h.vis('#ws-chrome') || h.vis('#detail .rows'), myOwnLinkIsBack: document.querySelector('#detail').dataset.code === ${J(S.codeA)} && h.vis('#detail .rows'), exampleClosed: document.querySelector('#example-slot').innerHTML === '' };`);
+    await step(t, 'sign out', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(600); } const label = h.text('#ws-forget'); setTimeout(() => h.click('#ws-forget'), 60); return { label };`);
+    await sleep(5000);
+    await step(t, 'after signing out: nothing of the visit is left in the tab', `return { keyFieldBack: h.vis('#mg-code'), keyAnywhereInThePage: document.documentElement.innerHTML.includes(${J(S.key || 'no-key')}), listEmpty: document.querySelector('#links-list').children.length === 0, detailEmpty: document.querySelector('#detail').innerHTML === '', storedSession: localStorage.getItem('kortex_guest_session'), storedKey: sessionStorage.getItem('kortex_guest_code'), text: h.text('#manage-enter').slice(0, 200) };`, { shot: true });
     await step(t, 'a wrong key', `h.set('#mg-code', 'KX-AAAAAA-AAAA-AAAA-AAAA-AAAA'); document.querySelector('#code-form').requestSubmit(); await h.until(() => document.querySelector('#mg-alert').textContent.trim(), 12000); return { says: h.text('#mg-alert') };`);
     await step(t, 'open again, then get a new key', openKey2() + `
       h.click('#ws-rotate'); await h.until(() => h.vis('#ws-code-card') && /new/i.test(h.text('#ws-code-label') || ''), 15000); await h.wait(500);
       const key = (document.querySelector('#ws-code') || {}).textContent || '';
-      return { newKeyShown: /^KX-/.test(key.trim()), label: h.text('#ws-code-label'), note: h.text('#ws-code-note'), __secret: { oldKey: ${J(S.key || '')}, key: key.trim() } };`);
+      return { newKeyShown: /^KX-/.test(key.trim()), label: h.text('#ws-code-label'), note: h.text('#ws-code-note'), guarded: codeSaved === false, __secret: { oldKey: ${J(S.key || '')}, key: key.trim() } };`);
+    // The new key has not been kept: a reload must neither lose the card nor stop the tab asking before it closes.
+    await step(t, 'reload with the new key not yet kept', `setTimeout(() => location.reload(), 60); return null;`);
+    await sleep(6000);
+    await step(t, 'after that reload', `const out = { keyCardInView: h.vis('#ws-code-card'), note: h.text('#ws-code-note'), stillGuarded: codeSaved === false, listShown: h.vis('#ws-chrome') }; h.click('#ws-keycard'); await h.wait(1500); out.keptAfterSavingThePicture = codeSaved === true; return out;`);
     await step(t, 'the old key no longer opens it', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.oldKey || 'x')} }) }); return { status: s.status };`);
     t.close();
   }
@@ -347,7 +383,9 @@ try {
     const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
     await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row') };`);
     t.dialog.promptText = S.key || '';
-    await step(t, 'delete everything (key typed to confirm)', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#ws-delete'); await h.until(() => document.querySelector('#workspace').hidden, 20000); await h.wait(600); return { gone: document.querySelector('#workspace').hidden, keyFieldBack: h.vis('#mg-code') };`);
+    await step(t, 'delete everything (key typed to confirm)', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(600); } const label = h.text('#ws-delete'); setTimeout(() => h.click('#ws-delete'), 60); return { label };`);
+    await sleep(12000);
+    await step(t, 'after deleting: a fresh page', `return { keyFieldBack: h.vis('#mg-code'), workspaceHidden: document.querySelector('#workspace').hidden, storedSession: localStorage.getItem('kortex_guest_session'), storedKey: sessionStorage.getItem('kortex_guest_code') };`);
     await step(t, 'the key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`);
     if (S.shortA) await visit(b.port, 'iphone', 'the deleted link, scanned', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
     if (S.shortI) await visit(b.port, 'iphone', 'the deleted invitation, opened', S.shortI, `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);

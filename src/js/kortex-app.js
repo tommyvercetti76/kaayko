@@ -21,20 +21,31 @@
      sign an owner out. */
 
 /* ── CONFIG ── */
+/* A browser set to block site data throws on the first touch of localStorage. Nothing here may die of that. */
+function stored(read, otherwise = null) { try { return read(); } catch { return otherwise; } }
 const CONFIG = {
-  ENVIRONMENT: localStorage.getItem('kaayko_environment') || 'production',
+  ENVIRONMENT: stored(() => localStorage.getItem('kaayko_environment')) || 'production',
   LOCAL_API: 'http://127.0.0.1:5001/kaaykostore/us-central1/api',
   PROD_API: 'https://api-vwcc5j4qda-uc.a.run.app',
   get API_BASE() { return this.ENVIRONMENT === 'production' ? this.PROD_API : this.LOCAL_API; }
 };
 
-/* Where the key card tells people to come back to. */
-const HOME = /(^|\.)kaay\.link$/.test(location.hostname) ? 'kaay.link' : 'kaayko.com/kortex';
+/* Where the key card tells people to come back to: the product's own address, whichever host served this page. */
+const HOME = 'kaay.link';
 
 /* ── SMALL HELPERS ── */
 const $ = (id) => document.getElementById(id);
 function setAlert(id, type, msg) { const el = $(id); if (!el) return; el.className = msg ? `alert ${type} show` : 'alert'; el.textContent = msg || ''; }
-function setStatus(id, msg, tone) { const el = $(id); if (!el) return; el.hidden = !msg; el.textContent = msg || ''; el.className = 'status' + (tone ? ' ' + tone : ''); }
+/* A short message beside the thing it is about. It is also said aloud: the page redraws a link's page after every
+   save, and a screen reader does not announce text in a region that has only just been added, so the words are
+   repeated in one region that is always there. */
+function setStatus(id, msg, tone) {
+  const el = $(id); if (!el) return;
+  el.hidden = !msg; el.textContent = msg || ''; el.className = 'status' + (tone ? ' ' + tone : '');
+  const say = $('sr-say'); if (say && msg) { say.textContent = ''; setTimeout(() => { say.textContent = msg; }, 60); }
+}
+/* Scripted scrolls glide unless the person has asked their device for less motion. */
+const glide = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function normaliseUrl(v) {
   let s = String(v || '').trim();
@@ -93,26 +104,51 @@ function qrSvg(qr) { return qr.createSvgTag({ cellSize: 8, margin: 16, scalable:
    `sample`, in memory only: until 26 Nov 2026 opening a sample overwrote the
    stored session, so an owner who looked at one had to type their key again. */
 const GUEST_KEY = 'kortex_guest_session';
-function guestSession() { try { const s = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); if (s && s.token && s.exp > Date.now() && !s.demoFocus && s.workspaceId !== SAMPLE_WORKSPACE_ID) return s; } catch {} return null; }
-function saveGuestSession(token, workspace) { localStorage.setItem(GUEST_KEY, JSON.stringify({ token, exp: Date.now() + ((CAPS.sessionHours || 12) - 0.5) * 3600e3, workspaceId: workspace && workspace.id })); }
-function clearGuestSession() { localStorage.removeItem(GUEST_KEY); }
+let memSession = null;    // the session, kept here only when the browser refuses to store it (blocked site data)
+let storageDead = false;
+function guestSession() {
+  if (storageDead) return memSession && memSession.exp > Date.now() ? memSession : null;
+  try { const s = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); if (s && s.token && s.exp > Date.now() && !s.demoFocus && s.workspaceId !== SAMPLE_WORKSPACE_ID) return s; } catch {}
+  return null;
+}
+function saveGuestSession(token, workspace) {
+  const s = { token, exp: Date.now() + ((CAPS.sessionHours || 12) - 0.5) * 3600e3, workspaceId: workspace && workspace.id };
+  try { localStorage.setItem(GUEST_KEY, JSON.stringify(s)); storageDead = false; memSession = null; } catch { storageDead = true; memSession = s; }
+}
+function clearGuestSession() { memSession = null; try { localStorage.removeItem(GUEST_KEY); } catch {} }
 const SAMPLE_WORKSPACE_ID = 'g_demo00';
 /* A sample session an earlier version of this page stored is dropped before anything reads it. */
-function forgetSampleSession() { try { const s = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); if (s && (s.demoFocus || s.workspaceId === SAMPLE_WORKSPACE_ID)) clearGuestSession(); } catch {} }
+function forgetSampleSession() {
+  let raw; try { raw = localStorage.getItem(GUEST_KEY); } catch { storageDead = true; return; }
+  try { const s = JSON.parse(raw || 'null'); if (s && (s.demoFocus || s.workspaceId === SAMPLE_WORKSPACE_ID)) clearGuestSession(); } catch {}
+}
 /* The three examples on the page. The same words typed as a key open them too. */
 const DEMO_CODES = { 'KX-DEMO-LAKE': 'kx-lakecard', 'KX-DEMO-SHELF': 'mum-shop-20', 'KX-DEMO-BAITHAK': 'kx-baithak' };
 function demoCodeOf(raw) { const k = String(raw || '').trim().toUpperCase().replace(/\s+/g, ''); return DEMO_CODES[k] ? k : null; }
 let sample = null;   // { token, code, slotId } while an example is open
 let demoToken = null; // the read-only session for the sample links, kept for the visit and never stored
 
-/* The session is gone (expired, or the workspace was switched off): show the key field again, say so, and focus it. */
+/* The session is gone (expired, or the workspace was switched off): show the key field again, say so, and focus it.
+   A key this tab still remembers (made here, perhaps never copied) is put back in the field, not thrown away. */
 function sessionEnded() {
+  const remembered = rawCode();
   clearGuestSession(); showList();
   renderWorkspace(null);
   setAlert('mg-alert', 'error', 'You were signed out. Enter your key again.');
+  if (remembered && remembered.code && !$('mg-code').value) $('mg-code').value = remembered.code;
   if (location.hash !== '#manage') location.hash = '#manage';
   setTimeout(() => $('mg-code').focus(), 300);
 }
+/* A session that has ended is blamed on the session that was sent, not on whichever is current when the answer
+   arrives: an example's 401 must never sign an owner out, nor the reverse. */
+function sessionRefused(token) {
+  if (sample && token === sample.token) { demoToken = null; closeExample('That timed out. Open it again.'); return; }
+  if (demoToken && token === demoToken.token) { demoToken = null; return; }
+  const s = guestSession();
+  if (!s || s.token === token) sessionEnded();
+}
+/* `opts.session`: undefined = whoever the page is showing (an open example, else the owner); '' = nobody (a public
+   call); a token = exactly that session. */
 async function guestApi(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json' };
   const token = opts.session !== undefined ? opts.session : (sample ? sample.token : (guestSession() || {}).token);
@@ -122,9 +158,11 @@ async function guestApi(path, opts = {}) {
     res = await fetch(`${CONFIG.API_BASE}/kortex/guest${path}`, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
   } catch { return { ok: false, status: 0, data: { error: 'Network problem. Check your connection and try again.' } }; }
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && data.code === 'GUEST_SESSION_REQUIRED') { if (sample) { demoToken = null; closeExample('That timed out. Open it again.'); } else sessionEnded(); }
+  if (res.status === 401 && data.code === 'GUEST_SESSION_REQUIRED' && opts.session !== '') sessionRefused(token);
   return { ok: res.ok, status: res.status, data };
 }
+/* The owner's own session, whatever example may be open on the page: the key, its email, a new link. */
+const ownerApi = (path, opts = {}) => guestApi(path, { ...opts, session: (guestSession() || {}).token || '' });
 /* Fetch a file (CSV) with the session in use and hand it to the browser. */
 async function guestDownload(path, filename, btn) {
   const token = sample ? sample.token : (guestSession() || {}).token;
@@ -133,6 +171,7 @@ async function guestDownload(path, filename, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
   try {
     const res = await fetch(`${CONFIG.API_BASE}/kortex/guest${path}`, { headers: { 'X-Kortex-Guest-Session': token } });
+    if (res.status === 401) { sessionRefused(token); throw new Error('Signed out. Enter your key again.'); }
     if (!res.ok) throw new Error(res.status === 429 ? 'Too many downloads for now. Try again in a while.' : 'Could not prepare the file.');
     download(filename, await res.blob());
     if (btn) btn.textContent = 'Downloaded';
@@ -161,7 +200,7 @@ function friendly(data, fallback) { return (data && (FRIENDLY[data.code] || data
 const CAPS = { email: false, lifetimeDays: 365, linkLimit: 25, analyticsDays: 7, sessionHours: 12 };
 function applyCaps() {
   const on = !!CAPS.email;
-  ['ws-email', 'mg-lost'].forEach(id => { $(id).hidden = !on; });
+  ['ws-email', 'ws-email-help', 'mg-lost'].forEach(id => { $(id).hidden = !on; });
   $('mg-lost-off').hidden = on;
   if (!on) { $('recover-form').hidden = true; $('ws-email-form').hidden = true; }
 }
@@ -177,11 +216,21 @@ async function loadCaps() {
    closes, never shared with other tabs or sites) so a reload or a trip to
    My links does not lose it before it has been saved. */
 const CODE_KEY = 'kortex_guest_code';
-let codeSaved = true;
-function rememberCode(code, workspaceId) { try { sessionStorage.setItem(CODE_KEY, JSON.stringify({ code, workspaceId })); } catch {} }
-function knownCode() { try { const c = JSON.parse(sessionStorage.getItem(CODE_KEY) || 'null'); const s = guestSession(); return c && c.code && s && c.workspaceId === s.workspaceId ? c.code : null; } catch { return null; } }
+let codeSaved = true;     // false from the moment a key is shown until the person copies it, saves it or says they have it
+function rawCode() { try { return JSON.parse(sessionStorage.getItem(CODE_KEY) || 'null'); } catch { return null; } }
+function rememberCode(code, workspaceId, saved = false) { try { sessionStorage.setItem(CODE_KEY, JSON.stringify({ code, workspaceId, saved })); } catch {} }
+function knownCode() { const c = rawCode(), s = guestSession(); return c && c.code && s && c.workspaceId === s.workspaceId ? c.code : null; }
 function forgetCode() { try { sessionStorage.removeItem(CODE_KEY); } catch {} }
-function markCodeSaved() { codeSaved = true; $('rs-confirm').hidden = true; }
+/* A key has just been shown (the first link, a new key, a key by email). Whether it has been kept is remembered with
+   it, so a reload neither hides the card nor stops the tab from asking before it closes. */
+function keyShown(code, workspaceId) { rememberCode(code, workspaceId, false); codeSaved = false; resultButtons(); }
+function markCodeSaved() {
+  codeSaved = true; $('rs-confirm').hidden = true;
+  const c = rawCode(); if (c && c.code && c.saved === false) rememberCode(c.code, c.workspaceId, true);
+  resultButtons();
+}
+/* One filled button at a time on the result: keeping the key while it is unkept, then the way on. */
+function resultButtons() { const b = $('rs-open'); if (b) b.classList.toggle('second', !codeSaved); }
 window.addEventListener('beforeunload', (e) => { if (!codeSaved) { e.preventDefault(); e.returnValue = ''; } });
 
 /* The key as a picture to keep: the key, what it opens, until when, and
@@ -224,8 +273,10 @@ function route() {
     const here = owner ? n === 'manage' : (n === h || (n === 'examples' && h === 'cases') || (n === 'pricing' && h === 'connect'));
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  // The skip link goes to the main thing of the place you are in.
+  const skip = $('skip'); if (skip) { skip.setAttribute('href', owner ? '#manage' : '#mk-url'); skip.textContent = owner ? 'Skip to my links' : 'Skip to the maker'; }
   if (owner) {
-    if (sample) closeExample();
+    closeExample();   // an open example, or one still on its way (it stops at its next step)
     if (guestSession()) { if (wsStale || $('workspace').hidden) openWorkspaceFromSession(); else if (pendingOpen) { const c = pendingOpen, r = pendingRow; pendingOpen = null; pendingRow = null; openDetail(c).then(() => { if (r && $('detail').querySelector(`.row[data-row="${r}"]`)) openRow(r); }); } }
     else { renderWorkspace(null); }
     window.scrollTo(0, 0);
@@ -248,7 +299,7 @@ let lastResult = null;
 const KIND_NOTES = {
   link: 'Change where it goes at any time, even after it is printed, and see every scan.',
   invite: 'A page of its own with In and Out, and a guest list only you can open.',
-  plain: 'The address itself as a QR. Nothing is stored, so it can never be changed and its scans are not counted.'
+  plain: 'The address itself as a QR. Nothing is stored, so it can never be changed and its scans are not counted. For anything you print, use QR or link.'
 };
 function setKind(next) {
   kind = next; mode = next === 'plain' ? 'static' : 'dynamic';
@@ -256,13 +307,14 @@ function setKind(next) {
   $('mode-note').textContent = KIND_NOTES[next];
   $('make-form').hidden = next === 'invite'; $('invite-form').hidden = next !== 'invite';
   $('mk-opts').hidden = next !== 'link';
+  $('mk-submit-2').hidden = next !== 'link' || !['night', 'limit', 'ask', 'phones'].some(k => !$(`mk-opt-${k}`).hidden);
   $('mk-foot').hidden = next === 'plain';
   setAlert('mk-alert');
 }
 /* Leaving the result for the maker again. False if the key has not been kept yet: the page says so instead. */
 function leaveResult() {
   if (!$('result').classList.contains('show')) return true;
-  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return false; }
+  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return false; }
   closeResult(); return true;
 }
 function closeResult() { $('result').classList.remove('show'); $('kind-seg').hidden = false; $('mode-note').hidden = false; setKind(kind); }
@@ -273,13 +325,20 @@ const optOn = (k) => !$(`mk-opt-${k}`).hidden;
 function setOpt(k, on) {
   const box = $(`mk-opt-${k}`), chip = document.querySelector(`#mk-opts .chip[data-opt="${k}"]`);
   box.hidden = !on; chip.setAttribute('aria-expanded', String(on));
+  // With an add-on open the fields run below the button beside the address, so the same button is given again under them.
+  $('mk-submit-2').hidden = !['night', 'limit', 'ask', 'phones'].some(optOn);
 }
 document.querySelectorAll('#mk-opts .chip').forEach(chip => chip.addEventListener('click', () => {
   const k = chip.dataset.opt, on = !optOn(k); setOpt(k, on);
-  if (on) { const f = $(`mk-opt-${k}`).querySelector('input'); if (f) f.focus({ preventScroll: true }); $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (on) { const f = $(`mk-opt-${k}`).querySelector('input'); if (f) f.focus({ preventScroll: true }); $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() }); }
 }));
+/* Each open add-on says how to take it off again. */
+document.querySelectorAll('#mk-opts [data-opt-off]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optOff; setOpt(k, false); document.querySelector(`#mk-opts .chip[data-opt="${k}"]`).focus({ preventScroll: true }); }));
 $('mk-tz-say').textContent = browserTz();
 
+/* A field whose browser could not read what was typed as a number reports '' as its value: "1,000" in a number
+   field would be saved as "no limit". Ask the field itself. */
+const badNumber = (id) => { const el = $(id); return !!(el && el.validity && el.validity.badInput); };
 /* One question at the scan, read from the maker (mk) or a link's row (dt). { value } or { error }. */
 function askFromFields(prefix) {
   const question = $(`${prefix}-ask-q`).value.trim();
@@ -289,6 +348,8 @@ function askFromFields(prefix) {
   if (new Set(options.map(o => o.toLowerCase())).size !== options.length) return { error: 'The answers must be different from each other.' };
   return { value: { question, options, guests: $(`${prefix}-ask-guests`).checked } };
 }
+/* A time zone the browser knows (Asia/Kolkata), or nothing. */
+function knownZone(name) { try { new Intl.DateTimeFormat('en', { timeZone: name }); return true; } catch { return false; } }
 /* A night address, read the same way. { value } (a schedule, or null for none) or { error }. */
 function nightFromFields(prefix) {
   const raw = $(`${prefix}-night-url`).value.trim();
@@ -296,19 +357,26 @@ function nightFromFields(prefix) {
   const url = normaliseUrl(raw);
   if (!url) return { error: 'Enter a full web address for the night.' };
   const tzField = $(`${prefix}-tz`);
-  return { value: { timezone: (tzField && tzField.value.trim()) || browserTz(), windows: [{ label: 'night', start: $(`${prefix}-night-start`).value || '18:00', end: $(`${prefix}-night-end`).value || '06:00', url }] } };
+  const timezone = (tzField && tzField.value.trim()) || browserTz();
+  if (!knownZone(timezone)) return { error: 'That time zone is not one we know. Pick one from the list, like Asia/Kolkata or America/Chicago.', focus: `${prefix}-tz` };
+  return { value: { timezone, windows: [{ label: 'night', start: $(`${prefix}-night-start`).value || '18:00', end: $(`${prefix}-night-end`).value || '06:00', url }] } };
 }
-/* A limit. { limits, expiresAt } (each null for none) or { error }. */
+/* A limit. { limits, expiresAt } (each null for none) or { error }. `sameDay`: the end day is the one already stored. */
 function limitFromFields(prefix) {
-  const max = $(`${prefix}-max`).value.trim(), fallbackRaw = $(`${prefix}-fallback`).value.trim(), day = $(`${prefix}-expires`).value;
+  if (badNumber(`${prefix}-max`)) return { error: 'The number of scans must be a whole number, with no commas or spaces.' };
+  const dayEl = $(`${prefix}-expires`);
+  const max = $(`${prefix}-max`).value.trim(), fallbackRaw = $(`${prefix}-fallback`).value.trim(), day = dayEl.value;
   const fallbackUrl = fallbackRaw ? normaliseUrl(fallbackRaw) : null;
   if (fallbackRaw && !fallbackUrl) return { error: 'Enter a full web address to send people to afterwards, or leave it empty.' };
   if (max && !/^\d+$/.test(max)) return { error: 'The number of scans must be a whole number.' };
   if (max && Number(max) < 1) return { error: 'The number of scans must be 1 or more.' };
   const expiresAt = day ? expiryFromDateInput(day) : null;
   if (day && !expiresAt) return { error: 'That day is not a valid date.' };
-  if (expiresAt && new Date(expiresAt) < new Date()) return { error: 'That day has already passed.' };
-  return { limits: (max || fallbackUrl) ? { maxClicks: max ? Number(max) : undefined, fallbackUrl: fallbackUrl || undefined } : null, expiresAt, any: !!(max || expiresAt) };
+  // A day that has passed is refused only when it was typed now. A link that has already ended keeps its day while
+  // its owner gives it somewhere to send people, or changes its limit.
+  const sameDay = !!day && day === dayEl.defaultValue;
+  if (expiresAt && !sameDay && new Date(expiresAt) < new Date()) return { error: 'That day has already passed.' };
+  return { limits: (max || fallbackUrl) ? { maxClicks: max ? Number(max) : undefined, fallbackUrl: fallbackUrl || undefined } : null, expiresAt, sameDay, any: !!(max || expiresAt) };
 }
 
 /* What people answered: one row per answer, with headed columns so "7" and "19" each say what they count. */
@@ -320,10 +388,11 @@ function answersHtml(t) {
     : 'Nobody has answered yet.';
   return `<div class="answers"><h4>${escapeHtml(t.question)}</h4><table class="ans"><thead><tr><th>Answer</th><th class="n">Replies</th>${t.guestsAsked ? '<th class="n">People</th>' : ''}</tr></thead><tbody>${rows}</tbody></table><p class="note" style="margin-top:8px">${escapeHtml(line)}</p></div>`;
 }
-/* The same, as one line. */
+/* The same, as one line. Where the question also asks how many are coming it counts people, as the list the host
+   opens does ("2 in"), and says how many replies that was. */
 function answersLine(t) {
   if (!t || !t.answered) return 'Nobody has answered yet';
-  return t.options.map(o => `${o.count} ${o.label.toLowerCase()}`).join(', ') + (t.guestsAsked ? ` · ${plural(t.guests, 'person', 'people')} in all` : '');
+  return t.options.map(o => `${t.guestsAsked ? o.guests : o.count} ${o.label.toLowerCase()}`).join(', ') + (t.guestsAsked ? ` · ${plural(t.answered, 'reply', 'replies')}` : '');
 }
 /* A calendar day that was saved as a day (campaign start and end): the API keeps it as midnight UTC. Read through the
    viewer's clock it became the day before anywhere west of Greenwich, and every Save moved it back another day. */
@@ -373,47 +442,53 @@ function showResult(r) {
   $('rs-static-note').hidden = !isStatic;
   $('rs-make-dynamic').hidden = !isStatic;
   $('rs-open').hidden = isStatic; $('rs-next').hidden = isStatic || !!(r.link && r.link.invite);
+  $('rs-copy-url').textContent = !isStatic && r.link.invite ? 'Copy link for guests' : 'Copy link'; delete $('rs-copy-url').dataset.label;
   if (isStatic) {
     frame.appendChild(qrCanvas(r.qr, 480, 2));
     $('rs-url').textContent = r.text;
-    ['rs-set', 'rs-code-card', 'rs-expiry', 'rs-ws-note'].forEach(id => { $(id).hidden = true; });
-    codeSaved = true;
+    ['rs-set', 'rs-code-card', 'rs-expiry'].forEach(id => { $(id).hidden = true; });
   } else {
     const img = document.createElement('img'); img.alt = 'QR code for ' + stripScheme(r.link.shortUrl); img.src = r.qrPng; frame.appendChild(img);
     $('rs-url').textContent = stripScheme(r.link.shortUrl);
+    // What was added, under the names those rows carry on the link's own page.
     const set = [];
     const night = nightValue(r.link); if (night.on) set.push(`At night: ${night.text}`);
-    const lim = limitValue(r.link); if (lim.on) set.push(lim.text);
-    if (r.link.ask && !r.link.invite) set.push(`Asks first: “${r.link.ask.question}”`);
+    const lim = limitValue(r.link); if (lim.on) set.push(`Stops on its own: ${lim.text.replace(/^Stops /, '')}`);
+    if (r.link.ask && !r.link.invite) set.push(`A question first: “${r.link.ask.question}”`);
     const ph = phonesValue(r.link); if (ph.on) set.push(ph.text);
     $('rs-set').hidden = !set.length; $('rs-set').innerHTML = set.map(t => `<li>${escapeHtml(t)}</li>`).join('');
     const newWorkspace = !!r.accessCode;
-    if (newWorkspace) rememberCode(r.accessCode, r.workspace && r.workspace.id);
+    if (newWorkspace) keyShown(r.accessCode, r.workspace && r.workspace.id);
     const code = r.accessCode || knownCode();
     $('rs-code-card').hidden = !code;
     if (code) {
       $('rs-code').textContent = code;
-      $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key, the same as before';
+      $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key';
       $('rs-code-note').innerHTML = newWorkspace
         ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it or save it now, and keep it away from the printed QR.'
-        : 'This link was added to the ones your key already opens. Nothing new to keep.';
+        : 'The same key as before: this link was added to the ones it already opens. Nothing new to keep.';
     }
     $('rs-email-toggle').hidden = !CAPS.email || !newWorkspace;
+    // One line of housekeeping, not two paragraphs at the moment of success.
     const exp = r.workspace && r.workspace.expiresAt;
-    $('rs-expiry').hidden = !exp;
-    if (exp) $('rs-expiry').textContent = `Live until ${fmtDate(exp)}. Each time you open it with your key, that becomes ${CAPS.lifetimeDays >= 365 ? 'a year' : CAPS.lifetimeDays + ' days'} from then.`;
-    $('rs-ws-note').hidden = newWorkspace;
-    if (!newWorkspace) $('rs-ws-note').textContent = `That makes ${r.workspace.links} of the ${r.workspace.linkLimit} links a free key can hold.`;
-    codeSaved = !newWorkspace;
+    const span = CAPS.lifetimeDays >= 365 ? 'a year' : CAPS.lifetimeDays + ' days';
+    const bits = [];
+    if (!newWorkspace && r.workspace) bits.push(`${r.workspace.links} of the ${r.workspace.linkLimit} links your key can hold`);
+    if (exp) bits.push(newWorkspace ? `Live until ${fmtDate(exp)}; each time you open it with your key, that becomes ${span} from then` : `live until ${fmtDate(exp)}`);
+    $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
   }
-  $('maker').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  resultButtons();
+  $('maker').scrollIntoView({ behavior: glide(), block: 'start' });
+  // The form that had the focus is gone: the result takes it, so a keyboard or a screen reader is not left on nothing.
+  $('rs-title').focus({ preventScroll: true });
 }
 function resetMaker() {
   closeResult();
   $('mk-url').value = '';
   ['night', 'limit', 'ask', 'phones'].forEach(k => setOpt(k, false));
-  ['mk-night-url', 'mk-max', 'mk-expires', 'mk-fallback', 'mk-ios', 'mk-android'].forEach(id => { $(id).value = ''; });
+  ['mk-night-url', 'mk-max', 'mk-expires', 'mk-fallback', 'mk-ios', 'mk-android', 'mk-ask-q', 'mk-ask-o3'].forEach(id => { $(id).value = ''; });
+  $('mk-ask-o1').value = 'Yes'; $('mk-ask-o2').value = 'No'; $('mk-ask-guests').checked = false;
   if (kind !== 'invite') $('mk-url').focus({ preventScroll: true });
 }
 
@@ -429,39 +504,42 @@ $('make-form').addEventListener('submit', async (e) => {
     showResult({ kind: 'static', text: url, qr });
     return;
   }
+  // An add-on that is open is sent; one opened only to look must be filled in or taken off, never sent by accident.
   const body = { destination: url, website: $('mk-website').value || undefined };
   if (optOn('night')) {
     const n = nightFromFields('mk');
-    if (n.error || !n.value) return fail(n.error || 'Enter the night address, or take that option off.', 'mk-night-url');
+    if (n.error || !n.value) return fail(n.error || 'Enter the night address, or remove “At night”.', 'mk-night-url');
     body.schedule = n.value;
   }
   if (optOn('limit')) {
     const l = limitFromFields('mk');
     if (l.error) return fail(l.error, 'mk-max');
-    if (!l.any) return fail('Give a number of scans or a day, or take that option off.', 'mk-max');
+    if (!l.any) return fail('Give a number of scans or a day, or remove “Stops on its own”.', 'mk-max');
     if (l.limits) body.limits = l.limits;
     if (l.expiresAt) body.expiresAt = l.expiresAt;
   }
   if (optOn('ask')) {
     const a = askFromFields('mk');
-    if (a.error) return fail(a.error, 'mk-ask-q');
+    if (a.error) return fail(`${a.error.replace(/\.$/, '')}, or remove “A question first”.`, 'mk-ask-q');
     body.ask = a.value;
   }
   if (optOn('phones')) {
     const iRaw = $('mk-ios').value.trim(), aRaw = $('mk-android').value.trim();
     const i = iRaw ? normaliseUrl(iRaw) : '', a = aRaw ? normaliseUrl(aRaw) : '';
     if ((iRaw && !i) || (aRaw && !a)) return fail('Enter full web addresses for the phones, or leave one empty.', iRaw && !i ? 'mk-ios' : 'mk-android');
-    if (!i && !a) return fail('Enter an address for iPhones or for Android phones, or take that option off.', 'mk-ios');
+    if (!i && !a) return fail('Enter an address for iPhones or for Android phones, or remove “iPhone and Android”.', 'mk-ios');
     if (i) body.iosDestination = i;
     if (a) body.androidDestination = a;
   }
-  const btn = $('mk-submit'); btn.disabled = true; btn.textContent = 'Making…';
-  const { ok, data } = await guestApi('/links', { method: 'POST', body, session: (guestSession() || {}).token || '' });
-  btn.disabled = false; btn.textContent = 'Make my QR';
+  const btns = [$('mk-submit'), $('mk-submit-2')];
+  btns.forEach(b => { b.disabled = true; b.textContent = 'Making…'; });
+  const { ok, data } = await ownerApi('/links', { method: 'POST', body });
+  btns.forEach(b => { b.disabled = false; b.textContent = 'Make my QR'; });
   if (!ok) {
     const why = data.reasons && data.reasons.length ? ' ' + data.reasons.map(r => r.detail).join(' ') : '';
     return fail(friendly(data, 'Could not make the link. Please try again.') + why);
   }
+  // The key is put on screen whatever the browser does with storage: the link already exists on the server.
   saveGuestSession(data.session, data.workspace);
   showResult({ kind: 'dynamic', link: data.link, qrPng: data.qr.png, accessCode: data.accessCode, emailDelivery: data.emailDelivery, workspace: data.workspace });
 });
@@ -485,8 +563,8 @@ $('rs-confirm-copy').addEventListener('click', async () => { if (await copyText(
 $('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); });
 $('rs-another').addEventListener('click', () => {
   // Not letting anyone walk away from a key they have not kept.
-  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
-  resetMaker(); $('make').scrollIntoView({ behavior: 'smooth' });
+  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return; }
+  resetMaker(); $('make').scrollIntoView({ behavior: glide() });
 });
 $('rs-make-dynamic').addEventListener('click', () => {
   const url = lastResult && lastResult.kind === 'static' ? lastResult.text : '';
@@ -494,24 +572,36 @@ $('rs-make-dynamic').addEventListener('click', () => {
 });
 /* From the result to the new link's own page, at a named row if one was asked for. */
 function openMadeLink(row) {
-  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return; }
   pendingOpen = lastResult && lastResult.link ? lastResult.link.code : null; pendingRow = row || null; wsStale = true;
   if (location.hash === '#manage') route(); else location.hash = '#manage';
 }
 $('rs-open').addEventListener('click', () => openMadeLink(null));
 document.querySelectorAll('#rs-next [data-open-row]').forEach(b => b.addEventListener('click', () => openMadeLink(b.dataset.openRow)));
-$('rs-email-toggle').addEventListener('click', () => { $('rs-email-form').hidden = !$('rs-email-form').hidden; if (!$('rs-email-form').hidden) $('rs-email').focus(); });
+/* A button that shows and hides a small form says which, for a screen reader. */
+function toggleForm(btnId, formId, focusId) {
+  const form = $(formId); form.hidden = !form.hidden;
+  $(btnId).setAttribute('aria-expanded', String(!form.hidden));
+  if (!form.hidden) $(focusId).focus();
+}
+$('rs-email-toggle').addEventListener('click', () => toggleForm('rs-email-toggle', 'rs-email-form', 'rs-email'));
 $('rs-email-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const address = $('rs-email').value.trim(); if (!address) return;
   const btn = $('rs-email-btn'); btn.disabled = true;
-  const { ok, data } = await guestApi('/email', { method: 'POST', body: { email: address } });
+  const { ok, data } = await ownerApi('/email', { method: 'POST', body: { email: address } });   // the owner's session, even with an example open below
   btn.disabled = false;
   if (!ok) { setStatus('rs-status', friendly(data, 'Could not send the email.'), 'err'); return; }
-  // Attaching an email issues a fresh key (the old one is never stored).
-  $('rs-code').textContent = data.accessCode; saveGuestSession(data.session, data.workspace); rememberCode(data.accessCode, data.workspace && data.workspace.id); markCodeSaved();
+  // Attaching an email issues a fresh key (the old one is never stored). It counts as kept only once the email has
+  // really gone: until then the key on screen is the only copy of the new one.
+  $('rs-code').textContent = data.accessCode; if (lastResult) lastResult.accessCode = data.accessCode;
+  saveGuestSession(data.session, data.workspace);
+  const sent = data.emailDelivery === 'sent';
+  if (sent) { rememberCode(data.accessCode, data.workspace && data.workspace.id, true); markCodeSaved(); } else keyShown(data.accessCode, data.workspace && data.workspace.id);
   $('rs-email-form').hidden = true; $('rs-email-toggle').hidden = true;
-  setStatus('rs-status', data.emailDelivery === 'sent' ? `Sent to ${address}. The key shown here is new and replaces the earlier one.` : `We'll email it to ${address} shortly. The key shown here is the new one.`, 'ok');
+  setStatus('rs-status', sent ? `Sent to ${address}. The key shown here is new and replaces the earlier one.`
+    : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. The key shown here is new: keep it until the email arrives.`
+    : `The email to ${address} could not be sent. The key shown here is new and replaces the earlier one: copy it or save it now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
 });
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -522,7 +612,8 @@ let wsMeta = null;
 let openCode = null;
 let arriving = true;      // true until My links has been shown once in this visit (and again after signing out)
 
-$('mg-lost').addEventListener('click', () => { $('recover-form').hidden = !$('recover-form').hidden; if (!$('recover-form').hidden) $('rc-email').focus(); });
+$('mg-lost').addEventListener('click', () => toggleForm('mg-lost', 'recover-form', 'rc-email'));
+const keyShape = (k) => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 $('code-form').addEventListener('submit', async (e) => {
   e.preventDefault(); setAlert('mg-alert');
   const code = $('mg-code').value.trim(); if (!code) return;
@@ -533,6 +624,9 @@ $('code-form').addEventListener('submit', async (e) => {
   btn.disabled = false; btn.textContent = 'Open';
   if (!ok) { setAlert('mg-alert', 'error', friendly(data, 'Could not open your links.')); return; }
   saveGuestSession(data.session, data.workspace);
+  // A key this tab remembered from earlier is shown as "Your key" only if it is the one that just worked: a key
+  // replaced by email or on another device must not be offered as if it were still good.
+  const kept = rawCode(); if (kept && keyShape(kept.code) !== keyShape(code)) { forgetCode(); codeSaved = true; }
   $('mg-code').value = '';
   await openWorkspaceFromSession(data.revivedLinks);
 });
@@ -563,11 +657,15 @@ async function openWorkspaceFromSession(revived) {
   }
   if (r.data.readOnly) { clearGuestSession(); renderWorkspace(null); return false; }
   renderWorkspace(wsMeta, revived);
-  // A link asked for by name (from the result panel) opens. So does the only link there is, once, on arriving:
-  // someone with one QR came for that QR. After that the list is the list (deleting a link must not open another).
-  const want = pendingOpen || (arriving && !openCode && wsLinks.length === 1 ? wsLinks[0].code : null); pendingOpen = null; arriving = false;
+  // A link asked for by name (from the result panel, or the one this tab had open before a reload) opens. So does
+  // the only link there is, once, on arriving: someone with one QR came for that QR. After that the list is the
+  // list (deleting a link must not open another). While a key is on screen that has not been kept, nothing opens
+  // by itself: a link's page would cover the only copy of it.
+  const fromHistory = arriving && codeSaved && history.state && history.state.link ? history.state.link : null;
+  const want = pendingOpen || fromHistory || (arriving && codeSaved && !openCode && wsLinks.length === 1 ? wsLinks[0].code : null); pendingOpen = null; arriving = false;
   if (want && wsLinks.some(l => l.code === want)) await openDetail(want);
   else if (openCode && wsLinks.some(l => l.code === openCode)) await openDetail(openCode);
+  else if (history.state && history.state.link) { try { history.replaceState(null, '', '#manage'); } catch {} }   // a link that is gone
   if (pendingRow) { const r = pendingRow; pendingRow = null; if ($('detail').querySelector(`.row[data-row="${r}"]`)) openRow(r); }
   return true;
 }
@@ -578,6 +676,15 @@ function stateChip(l) {
   return '<span class="st">Live</span>';
 }
 function showList() { openCode = null; const d = $('detail'); if (d) { d.hidden = true; delete d.dataset.code; } const c = $('ws-chrome'); if (c) c.hidden = false; }
+/* "All my links", pressed on a link's page. Opening that page added a step to the browser's history, so going back
+   to the list is the browser's Back; the phone's own Back button does the same and no longer leaves the site. */
+function backToList() { if (history.state && history.state.link) history.back(); else showList(); }
+window.addEventListener('popstate', (e) => {
+  if (location.hash !== '#manage' || sample || $('workspace').hidden) return;
+  const code = e.state && e.state.link;
+  if (code) { if (openCode !== code && wsLinks.some(l => l.code === code)) openDetail(code); }
+  else if (openCode) { showList(); window.scrollTo(0, 0); }
+});
 function renderWorkspace(ws, revived) {
   $('manage-enter').hidden = !!ws; $('workspace').hidden = !ws;
   if (!ws) { showList(); arriving = true; return; }
@@ -585,8 +692,9 @@ function renderWorkspace(ws, revived) {
   const span = ws.lifetimeDays >= 360 ? 'a year' : `${Math.round(ws.lifetimeDays / 30)} months`;
   $('ws-lifetime').textContent = `Your links are live until ${fmtDate(ws.expiresAt)}; each time you open them with your key, that becomes ${span} from then. `
     + (ws.hasEmail ? `A new key can be emailed to ${ws.email}.` : 'No email is attached, so a lost key cannot be replaced.');
+  $('ws-email').textContent = ws.hasEmail ? 'Email me a new key' : 'Attach my email';
   const kc = knownCode();
-  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', 'Still in this tab only. Copy it or save it as a picture if you have not already.', false);
+  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', codeSaved ? 'Still in this tab until you close it.' : 'Not kept yet, and it is in this tab only. Copy it or save it as a picture: it cannot be shown again.', false);
   if (!kc) $('ws-code-card').hidden = true;
   const list = $('links-list'); list.innerHTML = '';
   if (!wsLinks.length) list.innerHTML = '<p class="note">No links yet. Press New link to make the first.</p>';
@@ -647,9 +755,21 @@ function campaignValue(link) {
 
 const field = (id, label, attrs, value) => `<div class="field"><label class="field-label" for="${id}">${label}</label><input class="field-input" id="${id}" ${attrs} value="${escapeHtml(value == null ? '' : value)}"></div>`;
 const rowStatus = (id) => `<p class="status" id="dt-status-${id}" hidden></p>`;
+const helpUnder = (text) => `<p class="field-help" style="margin:-10px 0 14px">${text}</p>`;
+/* Every time zone the browser knows, offered as you type (made once, for whichever row asks first). */
+function zoneList() {
+  if ($('tz-list')) return;
+  let zones = []; try { zones = Intl.supportedValuesOf('timeZone'); } catch {}
+  const dl = document.createElement('datalist'); dl.id = 'tz-list';
+  dl.innerHTML = zones.map(z => `<option value="${escapeHtml(z)}"></option>`).join('');
+  document.body.appendChild(dl);
+}
 
-/* The rows. `for`: 'link' (not on an invitation), 'invite' (only on one), or both when absent.
-   value(c) → { on, text }; body(c) → the row's fields; bind(c) wires them after the page is drawn. */
+/* The rows. `for`: 'link' (not on an invitation), 'invite' (only on one), or both when absent. `group` gathers a
+   link's rows under two small headings, so the three used every week come first.
+   value(c) → { on, text }; body(c) → the row's fields; bindDetail wires them after the page is drawn.
+   A row's name is that feature's one name everywhere: on the maker's add-ons, in the front page's list, here. */
+const GROUPS = { rules: 'Rules for a scan', records: 'Sharing and records' };
 const ROWS = [
   { id: 'guests', for: 'invite', name: 'Guests', go: 'See',
     value: (c) => ({ on: !!(c.data.answers && c.data.answers.answered), text: answersLine(c.data.answers) }),
@@ -661,7 +781,7 @@ const ROWS = [
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
     body: (c) => `<p class="hint">Every scan goes here from the moment you save. The QR itself does not change.</p>${field('dt-url', 'Address', 'type="url" inputmode="url"', destOf(c.link))}<div class="btn-row"><button type="button" class="btn small" data-save="goes">Save</button></div>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
-    value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days · ${life} in all · last ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
+    value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days · ${life} in all · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
     body: (c) => `<div id="dt-sentence"></div><div id="dt-views-host">${viewsHtml('dt', ['graphs', 'table'])}</div><div id="dt-actions"></div>
       <div class="mini-list"><h4>The last few</h4><ul>${(c.a.recentScans || []).slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(s.deviceType || 'unknown device')}</span><b>${escapeHtml(s.country || '')}</b></li>`).join('') || '<li><span>No scans yet</span></li>'}</ul></div>
       <p class="hint" style="margin:12px 0">Each scan is listed for ${c.days} days; the total is kept for good.</p>
@@ -671,54 +791,55 @@ const ROWS = [
     body: (c) => c.live ? `<div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(c.link.shortUrl))}" id="dt-qr-img" src="${escapeHtml(qrSrc(c.link.qrUrl))}"></div>
       <div class="field-row"><div class="field"><label class="field-label" for="dt-ink">QR colour</label><input class="field-input" id="dt-ink" type="color" value="#000000"></div><div class="field"><label class="field-label" for="dt-paper">Background</label><input class="field-input" id="dt-paper" type="color" value="#ffffff"></div></div>
       <p class="hint" id="dt-colour-note" style="margin:-6px 0 14px">Keep the QR dark and the background light, or phones struggle.</p>
-      <div class="btn-row"><a class="btn small" id="dt-png" href="${escapeHtml(qrSrc(c.link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG, print size</a><a class="btn second small" id="dt-svg" href="${escapeHtml(qrSrc(c.link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">Open the SVG</a></div>`
+      <div class="btn-row"><a class="btn small" id="dt-png" href="${escapeHtml(qrSrc(c.link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG</a><a class="btn second small" id="dt-svg" href="${escapeHtml(qrSrc(c.link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">Open the SVG</a></div>
+      <p class="hint" style="margin-top:10px">Both open at print size, in the colours chosen here. An SVG stays sharp at any size, for a printer or a sign maker.</p>`
       : '<p class="note">The QR picture is here once the link is live.</p>' },
-  { id: 'test', for: 'link', name: 'Test a scan', go: 'Try',
-    value: () => ({ on: false, text: 'See where a phone would land at any hour, before you print' }),
-    body: () => `<div class="field-row"><div class="field"><label class="field-label" for="dt-sim-platform">Phone</label><select class="field-select" id="dt-sim-platform"><option value="ios">iPhone</option><option value="android">Android</option><option value="web">Computer</option></select></div>
-      <div class="field"><label class="field-label" for="dt-sim-at">Day and time</label><input class="field-input" id="dt-sim-at" type="datetime-local" value="${escapeHtml(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16))}"></div></div>
-      <div class="btn-row"><button type="button" class="btn small" id="dt-sim-go">Show where it goes</button></div><div id="dt-sim-out" class="sim-out" aria-live="polite"></div>` },
-  { id: 'night', for: 'link', name: 'At night', go: 'Change',
+  { id: 'night', for: 'link', group: 'rules', name: 'At night', go: 'Change',
     value: (c) => nightValue(c.link),
-    body: (c) => { const w = nightWindowOf(c.link.schedule); return `<p class="hint">Between these hours a scan goes to the night address instead.</p>${field('dt-night-url', 'Night address', 'type="url" inputmode="url" placeholder="https://your-site.com/closed"', w ? w.url : '')}
+    body: (c) => { const w = nightWindowOf(c.link.schedule), tz = (c.link.schedule && c.link.schedule.timezone) || browserTz(); return `<p class="hint">Between these hours a scan goes to the night address instead.</p>${field('dt-night-url', 'Night address', 'type="url" inputmode="url" placeholder="https://your-site.com/closed"', w ? w.url : '')}
       <div class="field-row">${field('dt-night-start', 'Night starts', 'type="time"', w ? w.start : '18:00')}${field('dt-night-end', 'Night ends', 'type="time"', w ? w.end : '06:00')}</div>
-      <input type="hidden" id="dt-tz" value="${escapeHtml((c.link.schedule && c.link.schedule.timezone) || browserTz())}">
-      <p class="hint" style="margin:-6px 0 14px">On this clock: ${escapeHtml((c.link.schedule && c.link.schedule.timezone) || browserTz())}.</p>
+      ${field('dt-tz', 'Time zone', 'list="tz-list" spellcheck="false" autocapitalize="off" autocomplete="off"', tz)}${helpUnder('The hours follow this clock. Type a city to change it.')}
       <div class="btn-row"><button type="button" class="btn small" data-save="night">Save</button>${w ? '<button type="button" class="btn second small" data-clear="night">Turn it off</button>' : ''}</div>${rowStatus('night')}`; } },
-  { id: 'limit', for: 'link', name: 'Stops on its own', go: 'Change',
+  { id: 'phones', for: 'link', group: 'rules', name: 'iPhone and Android', go: 'Change',
+    value: (c) => phonesValue(c.link),
+    body: (c) => `<p class="hint">For an app: send each phone to its own store. Leave one empty and that phone goes to the main address.</p>${field('dt-ios', 'iPhones go to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.ios) || '')}${field('dt-android', 'Android goes to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.android) || '')}
+      <div class="btn-row"><button type="button" class="btn small" data-save="phones">Save</button></div>${rowStatus('phones')}` },
+  { id: 'limit', for: 'link', group: 'rules', name: 'Stops on its own', go: 'Change',
     value: (c) => limitValue(c.link),
-    body: (c) => `<p class="hint">After a number of scans, or at the end of a day. Either, both or neither.</p><div class="field-row">${field('dt-max', 'Stop after', 'type="number" min="1" step="1" inputmode="numeric" placeholder="No limit"', c.link.limits && c.link.limits.maxClicks ? c.link.limits.maxClicks : '')}${field('dt-expires', 'Or end on', 'type="date"', dateInputValue(c.link.expiresAt))}</div>
-      ${field('dt-fallback', 'After that, send people to', 'type="url" inputmode="url" placeholder="Leave empty for a plain page saying it has ended"', (c.link.limits && c.link.limits.fallbackUrl) || '')}
-      <div class="btn-row"><button type="button" class="btn small" data-save="limit">Save</button>${limitValue(c.link).on ? '<button type="button" class="btn second small" data-clear="limit">Take the limit off</button>' : ''}</div>${rowStatus('limit')}` },
-  { id: 'ask', for: 'link', name: 'A question first', go: 'Change',
+    body: (c) => `<p class="hint">After a number of scans, or at the end of a day. Either, both or neither.</p><div class="field-row stack">${field('dt-max', 'Stop after', 'type="number" min="1" step="1" inputmode="numeric" placeholder="No limit"', c.link.limits && c.link.limits.maxClicks ? c.link.limits.maxClicks : '')}${field('dt-expires', 'Or end on', 'type="date"', dateInputValue(c.link.expiresAt))}</div>
+      ${field('dt-fallback', 'Then send to', 'type="url" inputmode="url" placeholder="Empty for a plain page"', (c.link.limits && c.link.limits.fallbackUrl) || '')}
+      <div class="btn-row"><button type="button" class="btn small" data-save="limit">Save</button>${limitValue(c.link).on ? '<button type="button" class="btn second small" data-clear="limit">Remove the limit</button>' : ''}</div>${rowStatus('limit')}` },
+  { id: 'ask', for: 'link', group: 'rules', name: 'A question first', go: 'Change',
     value: (c) => askValue(c.link, c.data.answers),
     body: (c) => { const a = c.link.ask; return `${a ? answersHtml(c.data.answers) : ''}<p class="hint">Asked before the page opens; people can skip it. The answers are listed for you.</p>
-      ${field('dt-ask-q', 'The question', 'maxlength="120"', a ? a.question : 'Are you coming?')}
-      <div class="field-row">${field('dt-ask-o1', 'Answer one', 'maxlength="24"', a && a.options[0] ? a.options[0].label : 'Yes')}${field('dt-ask-o2', 'Answer two', 'maxlength="24"', a && a.options[1] ? a.options[1].label : 'Maybe')}</div>
-      ${field('dt-ask-o3', 'Answer three, if you want one', 'maxlength="24"', a ? (a.options[2] ? a.options[2].label : '') : 'No')}
-      <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="dt-ask-guests"${!a || a.guests !== false ? ' checked' : ''}> Also ask how many are coming</label>
-      <div class="btn-row"><button type="button" class="btn small" data-save="ask">${a ? 'Save' : 'Start asking'}</button>${a ? '<button type="button" class="btn second small" data-host>Open the answers</button><button type="button" class="btn second small" data-clear="ask">Stop asking</button>' : ''}</div>${rowStatus('ask')}`; } },
-  { id: 'phones', for: 'link', name: 'iPhone and Android', go: 'Change',
-    value: (c) => phonesValue(c.link),
-    body: (c) => `<p class="hint">For an app: send each phone to its own store. Leave one empty and that phone goes to the main address.</p>${field('dt-ios', 'iPhones go to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.ios) || '')}${field('dt-android', 'Android phones go to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.android) || '')}
-      <div class="btn-row"><button type="button" class="btn small" data-save="phones">Save</button></div>${rowStatus('phones')}` },
-  { id: 'share', name: 'Show someone the numbers', go: 'Open',
+      ${field('dt-ask-q', 'The question', 'maxlength="120" placeholder="Are you coming?"', a ? a.question : '')}
+      <div class="field-row">${field('dt-ask-o1', 'Answer one', 'maxlength="24"', a && a.options[0] ? a.options[0].label : 'Yes')}${field('dt-ask-o2', 'Answer two', 'maxlength="24"', a && a.options[1] ? a.options[1].label : 'No')}</div>
+      ${field('dt-ask-o3', 'Answer three', 'maxlength="24" placeholder="Optional"', a && a.options[2] ? a.options[2].label : '')}
+      <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="dt-ask-guests"${a && a.guests !== false ? ' checked' : ''}> Also ask how many are coming</label>
+      <div class="btn-row"><button type="button" class="btn small" data-save="ask">${a ? 'Save' : 'Start asking'}</button>${a ? '<button type="button" class="btn second small" data-host>Open the answers</button><button type="button" class="btn danger small" data-clear="ask">Stop asking</button>' : ''}</div>
+      ${a ? '<p class="hint" style="margin-top:10px">Stopping deletes the answers collected so far.</p>' : ''}${rowStatus('ask')}`; } },
+  { id: 'test', for: 'link', group: 'rules', name: 'Test a scan', go: 'Try',
+    value: () => ({ on: false, text: 'See where a phone would land at any hour, before you print' }),
+    body: () => `<div class="field-row stack"><div class="field"><label class="field-label" for="dt-sim-platform">Phone</label><select class="field-select" id="dt-sim-platform"><option value="ios">iPhone</option><option value="android">Android</option><option value="web">Computer</option></select></div>
+      <div class="field"><label class="field-label" for="dt-sim-at">Day and time</label><input class="field-input" id="dt-sim-at" type="datetime-local" value="${escapeHtml(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16))}"></div></div>
+      <div class="btn-row"><button type="button" class="btn small" id="dt-sim-go">Show where it goes</button></div><div id="dt-sim-out" class="sim-out" aria-live="polite"></div>` },
+  { id: 'share', group: 'records', name: 'Show someone the numbers', go: 'Open',
     value: (c) => shareValue(c.link),
     body: (c) => `<p class="hint">A read-only page of this link's scans at a private address. Whoever has the address can read it; nothing else.</p>
       ${c.reveal ? `<div class="share-box"><div class="short-line"><span class="short-url">${escapeHtml(c.reveal.shareUrl)}</span><button type="button" class="link" id="dt-share-copy">Copy</button></div><p class="note" style="margin-top:6px">Shown once${c.reveal.expiresAt ? `; it works until ${fmtDate(c.reveal.expiresAt)}` : ''}.</p></div>` : (c.link.shared ? `<p class="note">It is shared ${c.link.shareExpiresAt ? `until ${fmtDate(c.link.shareExpiresAt)}` : 'with no end date'}. The address was shown once; a new one replaces it.</p>` : '')}
       <div class="btn-row" style="margin-top:12px">${c.link.shared ? '<button type="button" class="btn small" id="dt-share-rotate">Make a new address</button><button type="button" class="btn second small" id="dt-share">Stop sharing</button>' : '<button type="button" class="btn small" id="dt-share">Make the address</button>'}</div>${rowStatus('share')}` },
-  { id: 'name', for: 'link', name: 'Its name', go: 'Change',
+  { id: 'name', for: 'link', group: 'records', name: 'Its name', go: 'Change',
     value: (c) => ({ on: !!c.link.title, text: c.link.title || 'No name. A name helps when you have several' }),
-    body: (c) => `${field('dt-title', 'Name (only you see it)', 'maxlength="120" placeholder="Menu, front window"', c.link.title || '')}<div class="btn-row"><button type="button" class="btn small" data-save="name">Save</button></div>${rowStatus('name')}` },
-  { id: 'campaign', for: 'link', name: 'For a campaign', go: 'Change',
+    body: (c) => `${field('dt-title', 'Name', 'maxlength="120" placeholder="Menu, front window"', c.link.title || '')}${helpUnder('Only you see it.')}<div class="btn-row"><button type="button" class="btn small" data-save="name">Save</button></div>${rowStatus('name')}` },
+  { id: 'campaign', for: 'link', group: 'records', name: 'For a campaign', go: 'Change',
     value: (c) => campaignValue(c.link),
     body: (c) => { const p = placementSelection(c.link); return `<p class="hint">All optional. Say where it is printed to compare places; add tags if you read your own analytics; add costs and dates to see whether the print paid for itself.</p>
       <div class="field-row"><div class="field"><label class="field-label" for="dt-placement">Printed on</label><select class="field-select" id="dt-placement">${placementOptions(p.key)}</select></div><div class="field" id="dt-placement-label-field"${p.key ? '' : ' hidden'}><label class="field-label" for="dt-placement-label">Which one</label><input class="field-input" id="dt-placement-label" maxlength="40" placeholder="Front window" value="${escapeHtml(p.label)}"></div></div>
       <div class="field-row">${field('dt-utm-source', 'Source tag', 'maxlength="100" placeholder="poster"', (c.link.utm && c.link.utm.utm_source) || '')}${field('dt-utm-medium', 'Medium tag', 'maxlength="100" placeholder="qr"', (c.link.utm && c.link.utm.utm_medium) || '')}</div>
       ${field('dt-utm-campaign', 'Campaign tag', 'maxlength="100" placeholder="spring-fair"', (c.link.utm && c.link.utm.utm_campaign) || '')}
-      <div class="field-row">${field('dt-print-cost', 'What the print cost', 'type="number" min="0" step="0.01" inputmode="decimal"', c.link.economics && c.link.economics.printCost != null ? c.link.economics.printCost : '')}${field('dt-value', 'What one visit is worth', 'type="number" min="0" step="0.01" inputmode="decimal"', c.link.economics && c.link.economics.valuePerVisit != null ? c.link.economics.valuePerVisit : '')}</div>
+      <div class="field-row">${field('dt-print-cost', 'Print cost', 'type="number" min="0" step="0.01" inputmode="decimal"', c.link.economics && c.link.economics.printCost != null ? c.link.economics.printCost : '')}${field('dt-value', 'One visit&rsquo;s worth', 'type="number" min="0" step="0.01" inputmode="decimal"', c.link.economics && c.link.economics.valuePerVisit != null ? c.link.economics.valuePerVisit : '')}</div>
       ${field('dt-currency', 'Currency', 'maxlength="3" spellcheck="false" placeholder="USD"', (c.link.economics && c.link.economics.currency) || '')}
-      <div class="field-row">${field('dt-camp-start', 'Campaign starts', 'type="date"', dayInputValue(c.link.campaignWindow && c.link.campaignWindow.startAt))}${field('dt-camp-end', 'Campaign ends', 'type="date"', dayInputValue(c.link.campaignWindow && c.link.campaignWindow.endAt))}</div>
+      <div class="field-row stack">${field('dt-camp-start', 'Campaign starts', 'type="date"', dayInputValue(c.link.campaignWindow && c.link.campaignWindow.startAt))}${field('dt-camp-end', 'Campaign ends', 'type="date"', dayInputValue(c.link.campaignWindow && c.link.campaignWindow.endAt))}</div>
       <div class="btn-row"><button type="button" class="btn small" data-save="campaign">Save</button></div>${rowStatus('campaign')}`; } },
 ];
 
@@ -752,7 +873,7 @@ function applyPrefill(prefill) {
   if (!lit.length) return null;
   lit.forEach(el => el.classList.add('prefill-hl'));
   const row = lit[0].closest('.row');
-  if (row) openRow(row.dataset.row); else lit[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (row) openRow(row.dataset.row); else lit[0].scrollIntoView({ behavior: glide(), block: 'center' });
   setTimeout(() => lit[0].focus({ preventScroll: true }), 300);
   return row ? row.dataset.row : null;
 }
@@ -764,8 +885,10 @@ function actOnFinding(code, finding, { dismissed } = {}) {
   if (!action) return;
   if (action.type === 'REQUEST_REVIEW') { location.href = `https://kaayko.com/kortex/appeal?code=${encodeURIComponent(code)}`; return; }
   const prefill = action.prefill || {};
-  pendingAction = { code, type: action.type, viaToggle: prefill.enabled !== undefined };
+  const viaToggle = prefill.enabled !== undefined;
   const rowId = applyPrefill(prefill);
+  // The fix is remembered with the row it was typed into: saving some other row is not "the fix applied".
+  pendingAction = rowId || viaToggle ? { code, type: action.type, viaToggle, row: rowId } : null;
   if (rowId) setStatus(`dt-status-${rowId}`, `${action.label}: typed in for you. Save it and the next week will say whether it helped.`, '');
 }
 async function dismissFinding(code, what, dismissed) {
@@ -774,8 +897,9 @@ async function dismissFinding(code, what, dismissed) {
   await openDetail(code);
 }
 /* After a change lands: the pending fix, if it was the one just applied, is noted so its effect can be read later. */
-async function recordApplied(code, viaToggle) {
+async function recordApplied(code, viaToggle, row) {
   if (!pendingAction || pendingAction.code !== code || pendingAction.viaToggle !== viaToggle) return true;
+  if (!viaToggle && pendingAction.row !== row) return true;
   const { type } = pendingAction; pendingAction = null;
   const { ok } = await guestApi(`/links/${encodeURIComponent(code)}/actions`, { method: 'POST', body: { type, applied: true } });
   return ok;
@@ -785,7 +909,7 @@ function openRow(id, { scroll = true } = {}) {
   const box = $('detail');
   box.querySelectorAll('.row').forEach(r => setRow(r, r.dataset.row === id));
   const row = box.querySelector(`.row[data-row="${id}"]`);
-  if (row && scroll) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (row && scroll) row.scrollIntoView({ behavior: glide(), block: 'nearest' });
 }
 function setRow(row, open) {
   row.dataset.open = String(open);
@@ -803,38 +927,47 @@ async function openDetail(code) {
   const wasOpen = same ? ((box.querySelector('.row[data-open="true"]') || {}).dataset || {}).row : null;
   const viewWas = same ? ((box.querySelector('.views-nav button[aria-pressed="true"]') || {}).dataset || {}).view : null;
   openCode = code; pendingAction = null;
-  if (!sample) $('ws-chrome').hidden = true;
+  if (!sample) {
+    $('ws-chrome').hidden = true;
+    // One step in the browser's history per link opened, so Back returns to the list instead of leaving the site.
+    try { if (!(history.state && history.state.link === code) && location.hash === '#manage') history.pushState({ link: code }, '', '#manage'); } catch {}
+  }
   box.dataset.code = code; box.hidden = false;
-  if (!same) box.innerHTML = `${sample ? '' : '<p class="lp-back"><button type="button" class="link" data-back>‹ All my links</button></p>'}<p class="note">Loading…</p>`;
-  const backNow = box.querySelector('[data-back]'); if (backNow) backNow.addEventListener('click', showList);
+  const backHtml = sample ? '' : '<p class="lp-back"><button type="button" class="link" data-back>‹ All my links</button></p>';
+  if (!same) box.innerHTML = `${backHtml}<p class="note">Loading…</p>`;
+  const backNow = box.querySelector('[data-back]'); if (backNow) backNow.addEventListener('click', backToList);
   const { ok, data } = await guestApi(`/links/${encodeURIComponent(code)}/analytics?tz=${encodeURIComponent(browserTz())}`);
   if (seq !== detailSeq) return; // a newer link was opened meanwhile
-  if (!ok) { box.innerHTML = `${sample ? '' : '<p class="lp-back"><button type="button" class="link" data-back>‹ All my links</button></p>'}<p class="alert error show">${escapeHtml(friendly(data, 'Could not load this link.'))}</p>`; const b = box.querySelector('[data-back]'); if (b) b.addEventListener('click', showList); return; }
+  if (!ok) { box.innerHTML = `${backHtml}<p class="alert error show">${escapeHtml(friendly(data, 'Could not load this link.'))}</p>`; const b = box.querySelector('[data-back]'); if (b) b.addEventListener('click', backToList); return; }
   const link = data.link, a = data.analytics;
   const reveal = shareReveal && shareReveal.code === code ? shareReveal : null; shareReveal = null;
   const c = { code, link, a, data, days: a.window.retentionDays, readOnly: !!sample, reveal, live: !(link.status === 'held' || link.status === 'blocked'), isInvite: !!link.invite };
   const rows = ROWS.filter(r => !r.for || (r.for === 'invite') === c.isInvite);
+  // A link's rows in three sets: the ones used every week, then the rules a scan follows, then sharing and records.
+  // An invitation has five rows and needs no headings.
+  const sets = c.isInvite ? [[null, rows]] : [[null, rows.filter(r => !r.group)], ...Object.keys(GROUPS).map(g => [g, rows.filter(r => r.group === g)])].filter(([, list]) => list.length);
+  const rowHtml = (r) => { const v = r.value(c); return `<div class="row" data-row="${r.id}" data-open="false" data-go="${r.go}">
+        <button type="button" class="row-head" aria-expanded="false" aria-controls="dt-row-${r.id}"><span class="row-name">${r.name}</span><span class="row-val${v.on ? ' on' : ''}">${escapeHtml(v.text)}</span><span class="row-go">${r.go}</span></button>
+        <div class="row-body" id="dt-row-${r.id}" hidden>${r.body(c)}</div></div>`; };
   const stateWords = link.status === 'blocked' ? `The safety check stopped this link. <a class="link" href="https://kaayko.com/kortex/appeal?code=${encodeURIComponent(link.code)}">Ask for a review</a>.`
-    : link.status === 'held' ? 'It goes live as soon as it has been checked.'
+    : link.status === 'held' ? `It goes live as soon as it has been checked. <a class="link" href="https://kaayko.com/kortex/appeal?code=${encodeURIComponent(link.code)}">Ask for a review</a>.`
     : !link.enabled ? 'A scan shows a page saying the link is paused.' : (c.isInvite ? 'Guests can open it and answer.' : 'Scans go to the address below.');
+  const answered = !!(data.answers && data.answers.answered);
+  zoneList();
   box.innerHTML = `
-    ${sample ? '' : '<p class="lp-back"><button type="button" class="link" data-back>‹ All my links</button></p>'}
+    ${backHtml}
     <div class="lp-head">
       <div class="lp-id">
-        <div class="lp-name">${escapeHtml((c.isInvite && link.invite.title) || link.title || 'A link with no name yet')}</div>
+        <h2 class="lp-name" tabindex="-1">${escapeHtml((c.isInvite && link.invite.title) || link.title || 'A link with no name yet')}</h2>
         <div class="lp-addr"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span><button type="button" class="link" id="dt-copy">Copy</button></div>
         <p class="lp-state">${stateChip(link)}${stateWords}</p>
-        ${link.ask ? `<div class="lp-doors"><button type="button" class="btn small" data-host>${c.isInvite ? 'Open the guest list' : 'Open the answers'}</button><span class="lp-tally">${escapeHtml(answersLine(data.answers))}</span></div><p class="status" id="dt-status-head" hidden></p>` : ''}
+        ${link.ask ? `<div class="lp-doors"><button type="button" class="btn small${c.isInvite || answered ? '' : ' second'}" data-host>${c.isInvite ? 'Open the guest list' : 'Open the answers'}</button><span class="lp-tally">${escapeHtml(answersLine(data.answers))}</span></div><p class="status" id="dt-status-head" hidden></p>` : ''}
       </div>
-      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts"><a class="link" href="${escapeHtml(qrSrc(link.qrUrl))}?size=1024" target="_blank" rel="noopener">Get the PNG</a><a class="link" href="${escapeHtml(qrSrc(link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">Get the SVG</a></div></div>` : ''}
+      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts"><a class="link" href="${escapeHtml(qrSrc(link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG</a><button type="button" class="link" data-open-qr>Colours and SVG</button></div></div>` : ''}
     </div>
-    <div class="rows">
-      ${rows.map(r => { const v = r.value(c); return `<div class="row" data-row="${r.id}" data-open="false" data-go="${r.go}">
-        <button type="button" class="row-head" aria-expanded="false" aria-controls="dt-row-${r.id}"><span class="row-name">${r.name}</span><span class="row-val${v.on ? ' on' : ''}">${escapeHtml(v.text)}</span><span class="row-go">${r.go}</span></button>
-        <div class="row-body" id="dt-row-${r.id}" hidden>${r.body(c)}</div></div>`; }).join('')}
-    </div>
+    ${sets.map(([g, list]) => `${g ? `<h3 class="rows-name">${GROUPS[g]}</h3>` : ''}<div class="rows">${list.map(rowHtml).join('')}</div>`).join('')}
     <div class="lp-end">
-      <button type="button" class="btn second small" id="dt-toggle">${link.enabled ? 'Pause this link' : 'Make it live again'}</button>
+      <button type="button" class="btn second small" id="dt-toggle">${link.enabled ? 'Pause this link' : 'Make it live'}</button>
       <button type="button" class="btn danger small" id="dt-delete">Delete this link</button>
     </div>
     <p class="status" id="dt-status-end" hidden></p>`;
@@ -842,57 +975,87 @@ async function openDetail(code) {
   if (viewWas && viewWas !== 'graphs') { const vb = box.querySelector(`.views-nav button[data-view="${viewWas}"]`); if (vb) vb.click(); }
   if (wasOpen && box.querySelector(`.row[data-row="${wasOpen}"]`)) openRow(wasOpen, { scroll: false });
   else if (reveal) openRow('share');
-  if (!same) { const top = box.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+  if (!same) {
+    const top = box.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: Math.max(0, top), behavior: glide() });
+    // The row that was pressed in the list is hidden now: the page's name takes the focus (not on first arrival,
+    // where nothing was pressed, and not in an example, which is opened into the middle of another page).
+    if (!sample && document.activeElement && document.activeElement !== document.body) box.querySelector('.lp-name').focus({ preventScroll: true });
+  }
 }
 
 function bindDetail(box, c) {
   const { code, link, a, data } = c;
   const say = (row, msg, tone) => setStatus(`dt-status-${row}`, msg, tone);
-  const back = box.querySelector('[data-back]'); if (back) back.addEventListener('click', showList);
+  const back = box.querySelector('[data-back]'); if (back) back.addEventListener('click', backToList);
   box.querySelectorAll('.row-head').forEach(h => h.addEventListener('click', () => {
     const row = h.parentElement, open = row.dataset.open !== 'true';
     box.querySelectorAll('.row').forEach(r => setRow(r, r === row ? open : false));
-    if (open) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (open) row.scrollIntoView({ behavior: glide(), block: 'nearest' });
   }));
   $('dt-copy').addEventListener('click', () => copyText(link.shortUrl, $('dt-copy')));
+  const toQr = box.querySelector('[data-open-qr]'); if (toQr) toQr.addEventListener('click', () => openRow('qr'));
 
   /* One PATCH per row: only what that row owns is sent. */
   const save = async (row, body, done) => {
     if (c.readOnly) return say(row, FRIENDLY.READ_ONLY_DEMO, 'err');
-    const btn = box.querySelector(`[data-save="${row}"], [data-clear="${row}"]`); if (btn) btn.disabled = true;
+    // Every button of the row waits for the answer: a second press must not send a second change.
+    const btns = [...box.querySelectorAll(`.row[data-row="${row}"] .btn`)]; btns.forEach(b => { b.disabled = true; });
     const { ok, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'PATCH', body });
-    if (btn) btn.disabled = false;
+    btns.forEach(b => { b.disabled = false; });
     if (!ok) return say(row, friendly(d, 'Could not save.') + (d.reasons ? ' ' + d.reasons.map(r => r.detail).join(' ') : ''), 'err');
-    await recordApplied(code, false);
-    await readLinks(); await openDetail(code);
+    await recordApplied(code, false, row);
+    await afterChange(d && d.link);
     setStatus(`dt-status-${row}`, done, 'ok');
+    // The page was drawn again: put the keyboard back on the row that was saved, not at the top of the document.
+    const head = $('detail').querySelector(`.row[data-row="${row}"] .row-head`); if (head) head.focus({ preventScroll: true });
+  };
+  /* After anything about the link changed: the list behind this page says the same as this page does. The saved
+     link the server just returned goes into the list at once, so a slow or failed second read cannot leave the
+     old destination, name or Live/Paused on show. */
+  const afterChange = async (saved) => {
+    if (saved) { const i = wsLinks.findIndex(l => l.code === code); if (i >= 0) wsLinks[i] = { ...wsLinks[i], ...saved }; }
+    const r = await readLinks();
+    if ((r.ok || saved) && wsMeta && !sample) renderWorkspace(wsMeta);
+    await openDetail(code);
   };
   const SAVERS = {
     goes: () => { const url = normaliseUrl($('dt-url').value); if (!url) return say('goes', 'Enter a full web address.', 'err'); save('goes', { destination: url }, 'Saved. Every scan now goes to the new address.'); },
-    night: () => { const n = nightFromFields('dt'); if (n.error) return say('night', n.error, 'err'); if (!n.value) return say('night', 'Enter the night address.', 'err'); save('night', { schedule: n.value }, 'Saved.'); },
-    limit: () => { const l = limitFromFields('dt'); if (l.error) return say('limit', l.error, 'err'); save('limit', { limits: l.limits, expiresAt: l.expiresAt }, l.any ? 'Saved.' : 'Saved. It never stops on its own.'); },
-    ask: () => { const q = askFromFields('dt'); if (q.error) return say('ask', q.error, 'err'); save('ask', { ask: q.value }, 'Saved. The next scan is asked.'); },
+    night: () => { const n = nightFromFields('dt'); if (n.error) { if (n.focus && $(n.focus)) $(n.focus).focus(); return say('night', n.error, 'err'); } if (!n.value) return say('night', 'Enter the night address.', 'err'); save('night', { schedule: n.value }, 'Saved.'); },
+    // An end day that was not touched is not sent again: a link that has already ended can then be given
+    // somewhere to send people (or a new limit) without its day being refused as "already passed".
+    limit: () => { const l = limitFromFields('dt'); if (l.error) return say('limit', l.error, 'err'); save('limit', l.sameDay ? { limits: l.limits } : { limits: l.limits, expiresAt: l.expiresAt }, l.any ? 'Saved.' : 'Saved. It never stops on its own.'); },
+    // The row edits the question, its answers and "how many". Everything else the question carries (closed early,
+    // "I let each one in", room for N, the thank-you line) was set on the answers page and goes back unchanged.
+    ask: () => { const q = askFromFields('dt'); if (q.error) return say('ask', q.error, 'err'); save('ask', { ask: { ...(link.ask || {}), ...q.value } }, link.ask ? 'Saved.' : 'Saved. The next scan is asked.'); },
     phones: () => { const iRaw = $('dt-ios').value.trim(), aRaw = $('dt-android').value.trim(); const i = iRaw ? normaliseUrl(iRaw) : '', an = aRaw ? normaliseUrl(aRaw) : ''; if ((iRaw && !i) || (aRaw && !an)) return say('phones', 'Enter full web addresses, or leave one empty.', 'err'); save('phones', { iosDestination: i, androidDestination: an }, 'Saved.'); },
     name: () => save('name', { title: $('dt-title').value.trim() }, 'Saved.'),
     campaign: () => {
       const key = $('dt-placement').value, label = $('dt-placement-label').value.trim();
       if (PERSONAL_LOOKING.test(label)) return say('campaign', 'Name the place in a few words, without an email, phone number or address.', 'err');
+      if (badNumber('dt-print-cost') || badNumber('dt-value')) return say('campaign', 'The cost and the worth of a visit must be plain numbers, like 120 or 0.50.', 'err');
       const cost = $('dt-print-cost').value.trim(), value = $('dt-value').value.trim();
       if ((cost && !(Number(cost) >= 0)) || (value && !(Number(value) >= 0))) return say('campaign', 'The cost and the worth of a visit must be numbers of zero or more.', 'err');
       const start = $('dt-camp-start').value, end = $('dt-camp-end').value;
-      if (start && end && end < start) return say('campaign', 'The campaign has to end after it starts.', 'err');
+      if (start && end && end <= start) return say('campaign', 'The campaign has to end at least a day after it starts.', 'err');
       save('campaign', {
         placement: key ? { key, label: label || null } : null, utm: utmFromFields('dt'),
         economics: (cost || value) ? { printCost: cost ? Number(cost) : undefined, valuePerVisit: value ? Number(value) : undefined, currency: $('dt-currency').value.trim() || undefined } : null,
         campaignWindow: (start || end) ? { startAt: start || undefined, endAt: end || undefined } : null
       }, 'Saved.');
     },
-    invite: () => { if (!window.KaayInvite) return; const r = window.KaayInvite.readEditor(); if (r.error) return say('invite', r.error, 'err'); save('invite', { invite: r.value }, 'Saved. Guests see the change at once.'); },
+    // The link's own title follows the invitation's, so the CSV and the table of all links say the same name.
+    invite: () => { if (!window.KaayInvite) return; const r = window.KaayInvite.readEditor(); if (r.error) return say('invite', r.error, 'err'); save('invite', { invite: r.value, title: r.value.title }, 'Saved. Guests see the change at once.'); },
   };
   const CLEARERS = {
     night: () => save('night', { schedule: null }, 'Off. The same address day and night.'),
     limit: () => save('limit', { limits: null, expiresAt: null }, 'Off. It never stops on its own.'),
-    ask: () => save('ask', { ask: null }, 'Off. A scan goes straight to the page.'),
+    // The server deletes every answer with the question, and nothing brings them back. Asked every time, and not
+    // by the count on screen: answers may have arrived since this page was drawn.
+    ask: () => {
+      if (c.readOnly) return say('ask', FRIENDLY.READ_ONLY_DEMO, 'err');
+      if (!confirm('Stop asking? Every answer collected so far is deleted and cannot be brought back.')) return;
+      save('ask', { ask: null }, 'Off. A scan goes straight to the page. The answers were deleted.');
+    },
   };
   box.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', () => SAVERS[b.dataset.save] && SAVERS[b.dataset.save]()));
   box.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => CLEARERS[b.dataset.clear] && CLEARERS[b.dataset.clear]()));
@@ -903,9 +1066,12 @@ function bindDetail(box, c) {
   const points = (a.points || []).map(p => ptOf(p, false));
   const lostPoints = ((a.outcomes && a.outcomes.points) || []).map(ptOfLost);
   $('dt-sentence').innerHTML = points.length ? window.KortexViews.plainSummary(a) : '';
-  if (points.length) mountViews('dt', { points, lostPoints, hasCode: false, uniquePeople: a.unique ? a.unique.distinctVisitors : null, windowRows: link.schedule ? tallyOf(points, 'win').map(r => ({ ...r, value: r.value === '—' ? 'day address' : 'night address' })) : null });
+  if (points.length) mountViews('dt', { plain: true, points, lostPoints, hasCode: false, uniquePeople: a.unique ? a.unique.distinctVisitors : null, windowRows: link.schedule ? tallyOf(points, 'win').map(r => ({ ...r, value: r.value === '—' ? 'day address' : 'night address' })) : null });
   else $('dt-views-host').innerHTML = '';
   renderActionCenter($('dt-actions'), a, { brief: true, readOnly: c.readOnly, onAction: (finding, opts) => actOnFinding(code, finding, opts) });
+  // A finding's own link (ask for a review) is written by the API as a path on kaayko.com. On kaay.link the same
+  // path is a short code that does not exist, so it is pointed at the page it means.
+  $('dt-actions').querySelectorAll('a.ki-cta').forEach(el => { try { el.href = new URL(el.getAttribute('href'), 'https://kaayko.com/').href; } catch {} });
   $('dt-csv').addEventListener('click', () => guestDownload(`/links/${encodeURIComponent(code)}/analytics.csv`, `kaaylink-${code}-scans.csv`, $('dt-csv')));
 
   /* The door to the answers or the guest list: a session for the owner, in a new tab. */
@@ -942,27 +1108,34 @@ function bindDetail(box, c) {
     const p = d.preview;
     const outcome = { delivered: 'It goes to', fallback: 'It is past its limit, so it goes to', capped: 'It is past its limit: the person sees a page saying it has ended', paused: 'It is paused: the person sees a page saying so', held: 'It is still being checked: the person sees a page saying so', blocked: 'The safety check stopped it', workspace_off: 'It has been switched off' }[p.outcome] || p.outcome;
     const why = p.steps.filter(s => s.hit).map(s => s.why).join(' ') || (p.steps[p.steps.length - 1] || {}).why || '';
-    out.innerHTML = `<b>${escapeHtml(outcome)}${p.destination ? ':' : '.'}</b> ${p.destination ? `<a class="link" href="${escapeHtml(p.destination)}" target="_blank" rel="noopener">${escapeHtml(stripScheme(p.destination))}</a>` : ''}<br><span class="hint">${escapeHtml(why)}${p.timeZone ? ` Clock: ${escapeHtml(p.timeZone)}.` : ''}</span>`;
+    // Only a web address becomes a link to press; anything else is shown as words.
+    const where = !p.destination ? '' : /^https?:\/\//i.test(p.destination) ? `<a class="link" href="${escapeHtml(p.destination)}" target="_blank" rel="noopener">${escapeHtml(stripScheme(p.destination))}</a>` : escapeHtml(p.destination);
+    out.innerHTML = `<b>${escapeHtml(outcome)}${p.destination ? ':' : '.'}</b> ${where}<br><span class="note">${escapeHtml(why)}${p.timeZone ? ` Clock: ${escapeHtml(p.timeZone)}.` : ''}</span>`;
   });
 
   /* Placement: the "which one" field belongs to a chosen place only. */
   if ($('dt-placement')) $('dt-placement').addEventListener('change', () => { const f = $('dt-placement-label-field'); f.hidden = !$('dt-placement').value; if (f.hidden) $('dt-placement-label').value = ''; else $('dt-placement-label').focus(); });
 
   /* Sharing the numbers */
+  // Both sharing buttons wait for the answer: pressed twice, "Make the address" made two addresses and only one
+  // of them could be stopped again.
+  const shareBusy = (on) => ['dt-share', 'dt-share-rotate'].forEach(id => { const b = $(id); if (b) b.disabled = on; });
   const mintShare = async (suffix) => {
     if (c.readOnly) return say('share', FRIENDLY.READ_ONLY_DEMO, 'err');
+    shareBusy(true);
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}/share${suffix}`, { method: 'POST', body: {} });
-    if (!k) return say('share', friendly(d, 'Could not make the address.'), 'err');
+    if (!k) { shareBusy(false); return say('share', friendly(d, 'Could not make the address.'), 'err'); }
     shareReveal = { code, shareUrl: d.shareUrl, expiresAt: d.expiresAt };
-    await readLinks(); await openDetail(code);
+    await afterChange();
     say('share', 'Copy the address now: it is shown once.', 'ok');
   };
   $('dt-share').addEventListener('click', async () => {
     if (!link.shared) return mintShare('');
     if (c.readOnly) return say('share', FRIENDLY.READ_ONLY_DEMO, 'err');
+    shareBusy(true);
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}/share`, { method: 'DELETE' });
-    if (!k) return say('share', friendly(d, 'Could not stop sharing.'), 'err');
-    await readLinks(); await openDetail(code);
+    if (!k) { shareBusy(false); return say('share', friendly(d, 'Could not stop sharing.'), 'err'); }
+    await afterChange();
     say('share', 'Stopped. The address no longer works.', 'ok');
   });
   if ($('dt-share-rotate')) $('dt-share-rotate').addEventListener('click', () => mintShare('/rotate'));
@@ -975,58 +1148,94 @@ function bindDetail(box, c) {
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'PATCH', body: { enabled: !link.enabled } });
     if (!k) { $('dt-toggle').disabled = false; return setStatus('dt-status-end', friendly(d, 'Could not change it.'), 'err'); }
     await recordApplied(code, true);
-    await readLinks(); await openDetail(code);
+    await afterChange(d && d.link);
     setStatus('dt-status-end', link.enabled ? 'Paused. A scan now shows a page saying so.' : 'Live again. Scans go through from this second.', 'ok');
+    const t = $('dt-toggle'); if (t) t.focus({ preventScroll: true });
   });
   $('dt-delete').addEventListener('click', async () => {
     if (c.readOnly) return setStatus('dt-status-end', FRIENDLY.READ_ONLY_DEMO, 'err');
     if (!confirm('Delete this link? Anything printed with its QR will stop working. This cannot be undone.')) return;
+    $('dt-delete').disabled = true;
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'DELETE' });
-    if (!k) return setStatus('dt-status-end', friendly(d, 'Could not delete it.'), 'err');
+    if (!k) { $('dt-delete').disabled = false; return setStatus('dt-status-end', friendly(d, 'Could not delete it.'), 'err'); }
+    // The page for this link is gone from the browser's history too: Forward must not ask for a deleted link.
+    try { if (history.state && history.state.link) history.replaceState(null, '', '#manage'); } catch {}
     showList(); wsStale = true; await openWorkspaceFromSession();
+    window.scrollTo(0, 0);
   });
   if (window.KaayInvite && c.isInvite) window.KaayInvite.bindEditor();
+  /* An example is a real link opened read-only. What would change it is drawn, so the page is the one an owner
+     sees, but switched off: a live-looking Save or a red Delete on someone else's link made first-time visitors
+     afraid to press anything. Looking (rows, graphs, Test a scan, the QR) all works. */
+  if (c.readOnly) box.querySelectorAll('[data-save], [data-clear], [data-host], #dt-share, #dt-share-rotate, #dt-toggle, #dt-delete').forEach(b => { b.disabled = true; b.title = 'Switched off in an example'; });
 }
 
 /* ── the owner's own controls ── */
 $('ws-add').addEventListener('click', () => { if ($('result').classList.contains('show') && codeSaved) resetMaker(); if (kind !== 'link' && leaveResult()) setKind('link'); location.hash = '#make'; setTimeout(() => $('mk-url').focus({ preventScroll: true }), 200); });
+/* Leaving for good on this device (signing out, or deleting everything): nothing of the visit may stay in the tab.
+   The result panel still held the key and the host link, and the list and the last link's page were only hidden,
+   so the next person at a shared computer could scroll back to them. The page starts again from nothing. */
+function leaveClean() {
+  clearGuestSession(); forgetCode(); codeSaved = true;
+  try { history.replaceState(null, '', '#manage'); } catch {}
+  location.reload();
+}
 $('ws-delete').addEventListener('click', async () => {
   const code = prompt('Delete everything? Every link, every scan and every answer goes, and anything printed with these QRs stops working. Type your key to confirm.');
   if (!code) return;
-  const { ok, data } = await guestApi('/workspace', { method: 'DELETE', body: { accessCode: code.trim() } });
+  const { ok, data } = await ownerApi('/workspace', { method: 'DELETE', body: { accessCode: code.trim() } });
   if (!ok) { alert(friendly(data, 'Could not delete it.')); return; }
-  clearGuestSession(); forgetCode(); wsLinks = []; wsMeta = null; showList(); renderWorkspace(null);
   alert(`Deleted: ${plural(data.deleted.links, 'link')}, ${plural(data.deleted.events, 'scan record')}, ${plural(data.deleted.answers, 'answer')}.`);
+  leaveClean();
 });
-$('ws-forget').addEventListener('click', () => { clearGuestSession(); forgetCode(); wsLinks = []; wsMeta = null; wsStale = true; showList(); renderWorkspace(null); });
-$('ws-email').addEventListener('click', () => { $('ws-email-form').hidden = !$('ws-email-form').hidden; if (!$('ws-email-form').hidden) $('ws-email-input').focus(); });
+$('ws-forget').addEventListener('click', () => {
+  // A key that was never copied or saved lives in this tab only: signing out would destroy the one copy.
+  if (!codeSaved && !confirm('Your key has not been copied or saved. Once you sign out it cannot be shown again, and without it these links can never be opened. Sign out anyway?')) return;
+  leaveClean();
+});
+$('ws-email').addEventListener('click', () => toggleForm('ws-email', 'ws-email-form', 'ws-email-input'));
+/* A new key, by either road. It is on screen once and nowhere else, so it is guarded like the first one, and a key
+   still shown on the front page's result is replaced by it: the old one is dead. */
+function newKeyShown(data, note) {
+  const ws = data.workspace || wsMeta;
+  saveGuestSession(data.session, ws);
+  keyShown(data.accessCode, (ws || {}).id);
+  if (lastResult && lastResult.accessCode) lastResult.accessCode = data.accessCode;
+  if ($('rs-code').textContent) { $('rs-code').textContent = data.accessCode; $('rs-code-label').textContent = 'Your key'; $('rs-code-note').textContent = 'A new key, made in My links. The earlier one no longer works.'; }
+  showWsCode(data.accessCode, 'Your new key', note);
+}
 $('ws-email-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const address = $('ws-email-input').value.trim(); if (!address) return;
   const ebtn = e.submitter || $('ws-email-form').querySelector('button[type="submit"]'); if (ebtn) ebtn.disabled = true;
-  const { ok, data } = await guestApi('/email', { method: 'POST', body: { email: address } });
+  const { ok, data } = await ownerApi('/email', { method: 'POST', body: { email: address } });
   if (ebtn) ebtn.disabled = false;
   if (!ok) { setStatus('ws-email-status', friendly(data, 'Could not send.'), 'err'); return; }
-  saveGuestSession(data.session, data.workspace); wsMeta = data.workspace; rememberCode(data.accessCode, data.workspace && data.workspace.id); renderWorkspace(wsMeta);
-  showWsCode(data.accessCode, 'Your new key', 'Your earlier key no longer works. Copy this one or save it as a picture now.');
-  $('ws-email-form').hidden = true;
-  setStatus('ws-email-status', `${data.emailDelivery === 'sent' ? 'Sent to' : 'It will be emailed to'} ${address}. Your earlier key no longer works.`, 'ok');
+  wsMeta = data.workspace || wsMeta;
+  newKeyShown(data, 'Your earlier key no longer works. Copy this one or save it as a picture now.');
+  renderWorkspace(wsMeta);
+  $('ws-email-form').hidden = true; $('ws-email').setAttribute('aria-expanded', 'false');
+  const sent = data.emailDelivery === 'sent';
+  if (sent) markCodeSaved();
+  setStatus('ws-email-status', sent ? `Sent to ${address}. Your earlier key no longer works.`
+    : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. Your earlier key no longer works: keep the one shown above until the email arrives.`
+    : `The email to ${address} could not be sent. Your earlier key no longer works: copy or save the one shown above now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
 });
 function showWsCode(code, label, note, scroll = true) {
-  $('ws-code-card').hidden = false; $('ws-code').textContent = code; $('ws-code-label').textContent = label; $('ws-code-note').textContent = note;
-  if (scroll) $('ws-code-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const card = $('ws-code-card');
+  card.hidden = false; $('ws-code').textContent = code; $('ws-code-label').textContent = label; $('ws-code-note').textContent = note;
+  if (scroll) { card.scrollIntoView({ behavior: glide(), block: 'nearest' }); card.focus({ preventScroll: true }); }
 }
-$('ws-copy-code').addEventListener('click', () => copyText($('ws-code').textContent, $('ws-copy-code')));
+$('ws-copy-code').addEventListener('click', async () => { if (await copyText($('ws-code').textContent, $('ws-copy-code'))) markCodeSaved(); });
 $('ws-export').addEventListener('click', () => guestDownload('/workspace/export.csv', 'kaaylink-links.csv', $('ws-export')));
-$('ws-keycard').addEventListener('click', () => keyCard($('ws-code').textContent, null, wsMeta));
+$('ws-keycard').addEventListener('click', () => { keyCard($('ws-code').textContent, null, wsMeta); markCodeSaved(); });
 $('ws-rotate').addEventListener('click', async () => {
   if (!confirm('Get a new key? Your current key stops working the moment the new one appears, and the new one is shown once.')) return;
   if ($('ws-rotate').disabled) return; $('ws-rotate').disabled = true;
-  const { ok, data } = await guestApi('/rotate', { method: 'POST' });
+  const { ok, data } = await ownerApi('/rotate', { method: 'POST' });
   $('ws-rotate').disabled = false;
   if (!ok) { setStatus('ws-email-status', friendly(data, 'Could not make a new key.'), 'err'); return; }
-  saveGuestSession(data.session, data.workspace || wsMeta); rememberCode(data.accessCode, (data.workspace || wsMeta || {}).id);
-  showWsCode(data.accessCode, 'Your new key', 'Your earlier key no longer works. Copy this one or save it as a picture now.');
+  newKeyShown(data, 'Your earlier key no longer works. Copy this one or save it as a picture now.');
 });
 
 /* ── every link together ── */
@@ -1034,7 +1243,7 @@ let overviewKey = null;
 const WORKSPACE_INSIGHT_KEYS = ['placementPerformance', 'safetyImpact', 'utmHealth', 'anomalies'];
 async function loadOverview(ws) {
   // One read per state of the list: drawing the list again must not read 25 links' scans again.
-  const key = `${ws.id || ''}:${wsLinks.map(l => `${l.code}:${l.clickCount || 0}:${l.enabled}:${l.status}`).join('|')}`;
+  const key = `${ws.id || ''}:${wsLinks.map(l => `${l.code}:${l.clickCount || 0}:${l.enabled}:${l.status}:${(l.invite && l.invite.title) || l.title || ''}`).join('|')}`;
   const box = $('ws-overview'); box.hidden = false;
   if (key === overviewKey) return;
   overviewKey = key;
@@ -1046,7 +1255,7 @@ async function loadOverview(ws) {
   $('ov-note').textContent = `${plural(data.links.length, 'link')}, ${plural(observed, 'scan')} in ${data.window.days} days. Hours are on your clock (${browserTz()}).`;
   renderWorkspaceQueue($('ov-queue'), data, { onOpen: async (code, finding) => { await openDetail(code); if (finding && finding.action) actOnFinding(code, finding); } });
   $('ov-views-host').innerHTML = '<div id="ov-insights"></div>' + viewsHtml('ov', ['graphs', 'table']);
-  mountViews('ov', { points, lostPoints: [], hasCode: true, linkRows: data.links, uniquePeople: data.uniquePeople });
+  mountViews('ov', { plain: true, points, lostPoints: [], hasCode: true, linkRows: data.links, uniquePeople: data.uniquePeople });
   renderInsights($('ov-insights'), data.insights, { keys: WORKSPACE_INSIGHT_KEYS, compact: true });
 }
 
@@ -1054,34 +1263,62 @@ async function loadOverview(ws) {
    EXAMPLES: a real link's page, read-only, on the front page
    ══════════════════════════════════════════════════════════════════════ */
 /* `which` is one of the three cards (KX-DEMO-…) or a sample link's own name; `row` opens that row; `slotId` is where on the page it appears. */
+let exampleSeq = 0;        // each opening is numbered: a newer one, or leaving for My links, stops an older one at its next step
+let exampleLoading = false;
+let ownerWasOn = null;     // the owner's own link that was open when an example took its place on the page
+const SLOTS = ['example-slot', 'feature-slot'];
+/* The one #detail element lives in #detail-home and is lent to a slot while an example is open. It goes home before
+   any slot is rewritten: a second press while the first was still loading used to wipe the slot with #detail inside
+   it, and after that no link's page could be drawn until the page was reloaded. */
+function detailHome() { const d = $('detail'); d.hidden = true; d.innerHTML = ''; delete d.dataset.code; $('detail-home').appendChild(d); }
 async function openExample(which, { row = null, slotId = 'example-slot' } = {}) {
   const code = DEMO_CODES[which] || which; if (!code) return;
-  if (sample) closeExample();
+  closeExample();
+  const seq = ++exampleSeq; exampleLoading = true;
+  const stale = () => seq !== exampleSeq;
   const slot = $(slotId);
-  slot.innerHTML = '<p class="note">Opening a real one…</p>'; slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  slot.innerHTML = '<p class="note">Opening a real one…</p>'; slot.scrollIntoView({ behavior: glide(), block: 'nearest' });
+  const failed = (data) => { exampleLoading = false; const again = 'Could not open it just now. Try again in a minute.'; slot.innerHTML = `<p class="alert error show">${escapeHtml(data && data.code === 'GUEST_SESSION_REQUIRED' ? again : friendly(data, again))}</p>`; };
   if (!demoToken || demoToken.exp < Date.now()) {
     const { ok, data } = await guestApi('/demo', { session: '' });
-    if (!ok) { slot.innerHTML = `<p class="alert error show">${escapeHtml(friendly(data, 'Could not open it just now. Try again in a minute.'))}</p>`; return; }
+    if (stale()) return;
+    if (!ok) return failed(data);
     demoToken = { token: data.session, exp: Date.now() + 60 * 60e3 };
   }
-  sample = { token: demoToken.token, code, slotId };
-  const ws = await guestApi('/workspace');
-  wsLinks = ws.ok ? (ws.data.links || []).filter(l => l.code === code) : []; wsStale = true;
-  slot.innerHTML = '<div class="example-bar"><p><b>A real link, read-only.</b> This is the page its owner sees. Press anything; nothing can be changed.</p><button type="button" class="btn second small" data-close-example>Close it</button></div>';
+  const token = demoToken.token;
+  const ws = await guestApi('/workspace', { session: token });
+  if (stale()) return;
+  if (!ws.ok) return failed(ws.data);
+  // From here the page shows the example. The owner's own open link, if any, is remembered so My links can go back to it.
+  if (openCode && !ownerWasOn) ownerWasOn = openCode;
+  sample = { token, code, slotId }; exampleLoading = false;
+  document.documentElement.classList.add('ex-open');
+  wsLinks = (ws.data.links || []).filter(l => l.code === code); wsStale = true;
+  detailHome();
+  slot.innerHTML = '<div class="example-bar"><p><b>A real link, read-only.</b> Its owner&rsquo;s page: nothing here can be changed.</p><button type="button" class="btn second small" data-close-example>Close it</button></div>';
   slot.appendChild($('detail'));
-  slot.querySelector('[data-close-example]').addEventListener('click', () => { const back = slot.parentElement; closeExample(); back.scrollIntoView({ behavior: 'smooth' }); });
+  slot.querySelector('[data-close-example]').addEventListener('click', () => { const back = slot.parentElement; closeExample(); back.scrollIntoView({ behavior: glide() }); });
   await openDetail(code);
+  if (stale()) return;
   if (row && $('detail').querySelector(`.row[data-row="${row}"]`)) openRow(row, { scroll: false });
-  const top = slot.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-  if (row) { const r = $('detail').querySelector(`.row[data-row="${row}"]`); if (r) setTimeout(() => r.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350); }
+  const top = slot.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: Math.max(0, top), behavior: glide() });
+  if (row) { const r = $('detail').querySelector(`.row[data-row="${row}"]`); if (r) setTimeout(() => { if (!stale()) r.scrollIntoView({ behavior: glide(), block: 'center' }); }, 350); }
 }
+/* Close the open example, or stop one that is still on its way. With neither, nothing is touched: My links calls
+   this every time it is shown. */
 function closeExample(message) {
-  const slotId = (sample && sample.slotId) || 'example-slot';
+  const wasLoading = exampleLoading; exampleSeq++; exampleLoading = false;
+  if (!sample) { if (wasLoading) SLOTS.forEach(id => { $(id).innerHTML = ''; }); return; }
+  const slotId = sample.slotId || 'example-slot';
   sample = null; wsLinks = []; wsStale = true; openCode = null;
-  const d = $('detail'); d.hidden = true; d.innerHTML = ''; delete d.dataset.code;
-  $('detail-home').appendChild(d);
-  ['example-slot', 'feature-slot'].forEach(id => { $(id).innerHTML = ''; });
+  document.documentElement.classList.remove('ex-open');
+  detailHome();
+  SLOTS.forEach(id => { $(id).innerHTML = ''; });
   if (message) $(slotId).innerHTML = `<p class="alert error show">${escapeHtml(message)}</p>`;
+  // An owner's My links sat hidden behind their open link while they looked at the example: the list comes back,
+  // and the link they had open is opened again when My links is next shown.
+  const chrome = $('ws-chrome'); if (chrome) chrome.hidden = false;
+  if (ownerWasOn) { pendingOpen = pendingOpen || ownerWasOn; ownerWasOn = null; }
 }
 document.querySelectorAll('[data-example]').forEach(b => b.addEventListener('click', () => openExample(b.dataset.example)));
 document.querySelectorAll('[data-example-code]').forEach(b => b.addEventListener('click', () => openExample(b.dataset.exampleCode, { row: b.dataset.row, slotId: 'feature-slot' })));
@@ -1116,5 +1353,8 @@ $('year').textContent = new Date().getFullYear();
 forgetSampleSession();
 setKind('link');
 loadCaps();
-if (!location.hash && guestSession()) history.replaceState(null, '', '#manage');
+/* A key shown in this tab and not yet kept is still unkept after a reload: the tab goes on asking before it closes,
+   and My links shows the key instead of opening a link over it. */
+{ const c = rawCode(); if (c && c.saved === false && knownCode()) codeSaved = false; }
+if (!location.hash && guestSession()) { try { history.replaceState(history.state, '', '#manage'); } catch {} }
 route();

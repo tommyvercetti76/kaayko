@@ -53,7 +53,7 @@
         "operatingSystem": "Web",
         "description": "QR codes, short links and invitations on kaay.link whose destination can be changed after printing, with a night address, phone-specific addresses, scan limits, safety checks and scan counts. No account needed.",
         "publisher": { "@id": "https://kaayko.com/#organization" },
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "description": "Free, no account: unlimited static QR codes, 25 dynamic links, 7 days of scan detail, lifetime totals" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "description": "Free, no account: unlimited plain QR codes, 25 links you can change, 7 days of scan detail, lifetime totals" },
         "featureList": [
           "kaay.link short addresses and QR codes without an account",
           "Change the destination after the code is printed",
@@ -85,7 +85,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261127a">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261129b">
   <style>
 /* ================================================================
    kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
@@ -122,7 +122,7 @@
 }
 *,*::before,*::after { margin:0; padding:0; box-sizing:border-box }
 html { font-size:112.5%; -webkit-text-size-adjust:100%; scroll-padding-top:calc(var(--top) + 16px); overflow-x:clip }
-body { font-family:var(--serif); font-weight:500; font-size:1rem; line-height:1.5; color:var(--fg); -webkit-font-smoothing:antialiased;
+body { font-family:var(--serif); font-weight:500; font-size:1rem; line-height:1.5; color:var(--fg); -webkit-font-smoothing:antialiased; font-variant-numeric:lining-nums;
   background:#070b18 linear-gradient(180deg,#0a1130 0,#0a1233 360px,#080d22 900px,#070b18 1500px) no-repeat; min-height:100vh; overflow-x:clip }
 img, canvas, svg { max-width:100% }
 [hidden] { display:none !important }
@@ -133,6 +133,7 @@ button, input, select, textarea { font:inherit; color:inherit }
 .skip { position:absolute; left:-9999px; top:8px; z-index:200; background:var(--gold); color:var(--gold-ink); padding:10px 16px }
 .skip:focus { left:16px }
 .hp, .honey { position:absolute; left:-9999px; width:1px; height:1px; opacity:0 }
+.sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 
 /* ── the one column ── */
 .wrap { width:100%; max-width:calc(var(--w) + 2 * var(--gut)); margin:0 auto; padding:0 var(--gut) }
@@ -163,7 +164,7 @@ strong, b { font-weight:600 }
 .btn.wide { width:100% }
 .btn.danger { background:transparent; color:var(--danger); border-color:var(--danger-line) }
 .btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
-.link, .plain a, .note a, .hint a, .alert a, .status a { color:var(--gold-bright); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; cursor:pointer }
+.link, .plain a, .hint a { color:var(--gold-bright); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; cursor:pointer }
 button.link { background:none; border:0; min-height:44px; padding:0 2px; font-weight:600 }
 .link:hover { color:#fff }
 .btn-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
@@ -171,8 +172,8 @@ button.link { background:none; border:0; min-height:44px; padding:0 2px; font-we
 /* ── the top bar: where you are, and the three other places ── */
 .top { position:sticky; top:0; z-index:100; height:var(--top); background:#070b18; border-bottom:1px solid var(--line-soft) }
 .top-in { height:100%; display:flex; align-items:center; justify-content:space-between; gap:12px }
-.top-brand { font-family:var(--display); font-size:1.4rem; letter-spacing:.12em; text-decoration:none; color:var(--fg); line-height:1; min-height:44px; display:inline-flex; align-items:center }
-.top-nav { display:flex; gap:clamp(4px,2.2vw,18px); align-items:center }
+.top-brand { font-family:var(--display); font-size:1.4rem; letter-spacing:.12em; text-decoration:none; color:var(--fg); line-height:1; min-height:44px; display:inline-flex; align-items:center; flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap }
+.top-nav { display:flex; gap:clamp(4px,2.2vw,18px); align-items:center; flex:none }
 .top-nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 6px; color:var(--muted); text-decoration:none; font-weight:600; font-size:1rem; border-bottom:2px solid transparent; white-space:nowrap }
 .top-nav a:hover { color:#fff }
 .top-nav a[aria-current="page"] { color:#fff; border-bottom-color:var(--gold) }
@@ -182,7 +183,8 @@ button.link { background:none; border:0; min-height:44px; padding:0 2px; font-we
 
 /* ── forms ── */
 .field { margin:0 0 16px; min-width:0 }
-.field > .label, .field-label { display:block; margin-bottom:6px; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.field-label { display:block; margin-bottom:6px; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.field-label.say { font-family:var(--serif); font-weight:600; font-size:1rem; letter-spacing:0; text-transform:none; color:var(--fg) }
 .field-input, .field-select { display:block; width:100%; min-height:48px; padding:10px 12px; background:var(--field); border:1px solid var(--line); border-radius:var(--r); color:var(--fg); font-family:var(--serif); font-size:1.06rem; line-height:1.3 }
 .field-input::placeholder { color:var(--dim); opacity:1 }
 .field-input:focus, .field-select:focus { border-color:var(--gold); outline:none; box-shadow:0 0 0 3px rgba(205,171,107,.22) }
@@ -216,6 +218,8 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .seg-btn:first-child { border-left:0 }
 .seg-btn:hover { color:#fff }
 .seg-btn.active, .seg-btn[aria-pressed="true"] { background:var(--plate-2); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
+/* these fill a clipped box, so their ring is drawn inside the edge, where it can be seen */
+.seg-btn:focus-visible, .row-head:focus-visible, .can-row:focus-visible, .kl .views-nav button:focus-visible { outline:2px solid var(--gold-bright); outline-offset:-4px }
 
 /* ── the front page ── */
 .hero { padding-top:28px; display:grid; gap:20px; align-items:start }
@@ -227,7 +231,7 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 
 /* options you may add at creation: named, quiet, each opens only its own few fields */
 .opts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); display:flex; flex-wrap:wrap; align-items:center; gap:0 14px }
-.opts > .label { margin:0; white-space:nowrap }
+.opts-say { color:var(--muted); font-size:.94rem; white-space:nowrap }
 .chips { display:flex; flex-wrap:wrap; gap:0 14px }
 .chip { min-height:44px; padding:0 2px; border:0; background:none; color:var(--gold-bright); cursor:pointer; font-family:var(--serif); font-weight:600; font-size:.94rem; line-height:1.15; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
 .chip::before { content:'+ '; font-family:var(--mono); font-weight:400; text-decoration:none; display:inline-block; margin-right:3px }
@@ -236,8 +240,10 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .chip[aria-expanded="true"]::before { content:'✓ '; color:var(--ok) }
 .opts .opt { flex:1 1 100% }
 .opt { margin-top:12px; padding:14px 14px 2px; border:1px solid var(--line); border-radius:var(--r); background:var(--field) }
-.opt > .label { margin-bottom:10px; color:var(--fg) }
-.opt .field-input, .opt .field-select { background:#04060f }
+.opt-head { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.opt-name { font-weight:600; font-size:1.06rem; color:#fff }
+.opt-say { color:var(--muted); font-size:.94rem; margin:0 0 12px }
+.opt .field-input { background:#04060f }
 
 /* what a link can do: the names of the rows on a link's own page; each opens a real link at that row */
 .can { list-style:none; display:grid; gap:0; border-top:1px solid var(--line-soft) }
@@ -246,7 +252,7 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .can-row:hover { background:rgba(255,255,255,.04) }
 .can-name { font-weight:600; line-height:1.3 }
 .can-name span { font-weight:500; color:var(--muted) }
-.can-go { color:var(--gold-bright); font-weight:600; font-size:.94rem; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
+.can-go { color:var(--gold); font-size:1.5rem; line-height:1; flex:none }
 #feature-slot:not(:empty) { margin-top:24px }
 
 /* three real examples: on a phone the picture sits beside the words, so three fit in a screen */
@@ -257,8 +263,11 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .case-say { display:grid; gap:6px; justify-items:start }
 .case p { color:var(--muted); font-size:.94rem; line-height:1.35 }
 #example-slot:not(:empty) { margin-top:24px }
-.example-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:12px; padding:10px 14px; border:1px solid var(--line); border-radius:var(--r); background:var(--plate-2) }
-.example-bar p { font-size:.94rem; color:var(--fg) }
+/* it stays in view while the example is scrolled, so what you are looking at is never unexplained */
+.example-bar { position:sticky; top:calc(var(--top) + 8px); z-index:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:12px; padding:8px 8px 8px 14px; border:1px solid var(--gold-line); border-radius:var(--r); background:var(--plate-2); flex-wrap:nowrap }
+.example-bar p { font-size:.94rem; line-height:1.3; color:var(--fg); flex:1 1 auto; min-width:0 }
+.example-bar .btn { flex:none }
+html.ex-open { scroll-padding-top:calc(var(--top) + 96px) }
 
 /* pricing */
 .plans { display:grid; gap:16px; align-items:stretch }
@@ -266,7 +275,6 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .plan-name { font-family:var(--display); font-size:1.4rem; letter-spacing:.06em; text-transform:uppercase; line-height:1 }
 .plan-price { font-family:var(--display); font-size:2.3rem; letter-spacing:.03em; line-height:1 }
 .plan-price small { font-family:var(--serif); font-size:.94rem; font-weight:500; letter-spacing:0; color:var(--muted) }
-.plan-for { color:var(--muted); font-size:.94rem }
 .plan-list { list-style:none; margin:4px 0 12px; display:grid; gap:6px; font-size:.94rem }
 .plan-list li { padding-left:20px; position:relative; color:var(--fg) }
 .plan-list li::before { content:''; position:absolute; left:2px; top:.62em; width:8px; height:2px; background:var(--gold) }
@@ -290,7 +298,10 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 /* ── after making: the result ── */
 .result { display:none }
-.result.show { display:grid; gap:16px }
+.result.show { display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.result-rest { display:grid; grid-template-columns:minmax(0,1fr); gap:16px }
+.result-rest > * { min-width:0 }
+.rs-title:focus { outline:none }
 .result-top { display:grid; gap:14px; justify-items:center; text-align:center }
 .qr-frame { width:min(100%,220px); aspect-ratio:1; background:#fff; padding:12px; border-radius:var(--r) }
 .result .qr-frame { width:min(100%,176px); padding:10px }
@@ -299,17 +310,15 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .short-url { font-family:var(--mono); font-size:.94rem; color:#fff; overflow-wrap:anywhere }
 .code-card { border:1px solid var(--gold-line); border-radius:var(--r); background:var(--plate-2); padding:16px; text-align:left }
 .code-label { font-family:var(--display); font-size:1.06rem; letter-spacing:.07em; text-transform:uppercase; color:#fff; line-height:1.1 }
-.code-value { font-family:var(--mono); font-size:clamp(.84rem,3.5vw,1rem); color:#fff; margin:8px 0 12px; padding:10px 12px; background:var(--field); border:1px dashed var(--gold-line); border-radius:var(--r); overflow-wrap:anywhere; user-select:all; -webkit-user-select:all }
+.code-value { font-family:var(--mono); font-size:clamp(.78rem,3.3vw,1rem); color:#fff; margin:8px 0 12px; padding:10px 12px; background:var(--field); border:1px dashed var(--gold-line); border-radius:var(--r); overflow-wrap:anywhere; user-select:all; -webkit-user-select:all }
 .code-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px }
 .code-card .note { font-size:.94rem }
 .rs-title { font-size:1.4rem; margin:0 }
 .rs-set { list-style:none; display:grid; gap:4px; color:var(--fg) }
-.rs-set li { padding-left:20px; position:relative }
+.rs-set li { padding-left:20px; position:relative; overflow-wrap:anywhere }
 .rs-set li::before { content:''; position:absolute; left:2px; top:.66em; width:10px; height:2px; background:var(--ok) }
 .rs-next { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; max-width:none }
 .rs-next .label { margin-right:2px; white-space:nowrap }
-.next-steps { margin:0; padding-left:1.3em; color:var(--muted); font-size:.94rem; display:grid; gap:4px }
-.next-steps b { color:var(--fg) }
 .confirm { border-left:3px solid var(--gold); padding:10px 14px; background:var(--plate-2); border-radius:0 var(--r) var(--r) 0 }
 .confirm .btn-row { margin-top:8px }
 .inline-form { display:flex; gap:10px; align-items:flex-end }
@@ -339,23 +348,26 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ws-block h3 { margin-bottom:4px }
 .ws-block .btn-row { margin-top:12px }
 .ws-block.danger-zone h3 { color:var(--danger) }
-.ws-lifetime { margin-top:20px }
+.ws-tools { margin-top:10px }
+.code-card:focus { outline:none }
 
 /* ── one link's page: every feature is a row that says what it is set to ── */
 .lp-back { margin-bottom:10px }
 .lp-head { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; margin-bottom:16px }
 .lp-id { min-width:0 }
-.lp-name { font-family:var(--serif); font-weight:600; font-size:1.4rem; line-height:1.2; overflow-wrap:anywhere }
+.lp-name { font-family:var(--serif); font-weight:600; font-size:1.4rem; line-height:1.2; letter-spacing:0; text-transform:none; overflow-wrap:anywhere }
+.lp-name:focus { outline:none }
 .lp-addr { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:4px }
 .lp-addr .short-url { font-size:.94rem }
 .lp-state { margin-top:6px; color:var(--muted); font-size:.94rem }
 .lp-state .st { margin-left:0; margin-right:8px }
 .lp-qr { display:flex; gap:14px; align-items:center }
 .lp-qr .qr-frame { width:112px; padding:6px; flex:none }
-.lp-qr-acts { display:grid; gap:2px; justify-items:start }
+.lp-qr-acts { display:grid; gap:0; justify-items:start }
+.lp-qr-acts .link { display:inline-flex; align-items:center; min-height:44px; padding:0 }
 .lp-doors { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:12px 0 0 }
 .lp-tally { color:var(--fg); font-size:.94rem }
-.lp-sum { margin:0 0 16px; color:var(--fg); max-width:70ch }
+.rows-name { margin:22px 0 8px; font-family:var(--serif); font-weight:600; font-size:1rem; color:var(--muted) }
 .rows { border:1px solid var(--line); border-radius:10px; background:var(--plate); overflow:hidden }
 .row + .row { border-top:1px solid var(--line-soft) }
 .row-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; align-items:center; width:100%; min-height:64px; padding:10px 16px; background:none; border:0; text-align:left; cursor:pointer }
@@ -367,7 +379,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .row[data-open="true"] > .row-head { background:var(--plate-2) }
 .row[data-open="true"] .row-val { display:none }
 .row-body { padding:6px 16px 18px; background:var(--plate-2); border-top:1px solid var(--line-soft) }
-.row-body > .hint:first-child { margin:8px 0 12px }
+.row-body > .hint:first-child, .row-body > .answers + .hint { margin:8px 0 12px }
 .row-body .btn-row { margin-top:4px }
 .row-body .status { min-height:0 }
 .row-body .qr-frame { margin:10px 0 14px }
@@ -381,10 +393,10 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ans { width:100%; border-collapse:collapse; margin-top:8px; font-size:.94rem }
 .ans th { text-align:left; font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:4px 0; border-bottom:1px solid var(--line) }
 .ans td { padding:8px 0; border-bottom:1px solid var(--line-soft) }
-.ans .n { text-align:right; width:5.5em; font-variant-numeric:tabular-nums }
+.ans .n { text-align:right; width:5.5em; font-variant-numeric:lining-nums tabular-nums }
 .share-box { margin-top:12px; padding:12px; border:1px dashed var(--gold-line); border-radius:var(--r); background:var(--field) }
 .share-box .short-line { justify-content:flex-start }
-.sim-out { margin-top:10px; padding:10px 12px; border-left:3px solid var(--gold); background:var(--field); border-radius:0 var(--r) var(--r) 0 }
+.sim-out { margin-top:10px; padding:10px 12px; border-left:3px solid var(--gold); background:var(--field); border-radius:0 var(--r) var(--r) 0; overflow-wrap:anywhere }
 .sim-out:empty { display:none }
 .looks { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
 .look { position:relative; display:block }
@@ -407,10 +419,13 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .kl .views-nav button { min-height:44px; padding:4px 14px; background:none; border:0; border-left:1px solid var(--line); border-radius:0; color:var(--muted); font-family:var(--display); font-style:normal; font-size:.94rem; letter-spacing:.06em; text-transform:uppercase; cursor:pointer }
 .kl .views-nav button:first-child { border-left:0 }
 .kl .views-nav button[aria-pressed="true"] { background:var(--plate); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
-.kl .k-tables h5, .kl .graph-grid h5, .kl .ki h5, .kl .ac-section > h5, .kl .k-table th, .kl .ac-metric span { font-family:var(--display); font-style:normal; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim) }
-.kl .ki h5 { color:#fff; font-family:var(--serif); font-weight:600; font-size:1.06rem; letter-spacing:0; text-transform:none }
+/* column heads are one or two words: small capitals. Titles are sentences: set as sentences, upright, never gold. */
+.kl .k-tables h5, .kl .k-table th { font-family:var(--display); font-style:normal; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim) }
+.kl .graph-grid h5, .kl .ac-section > h5, .kl .ac-empty h5 { font-family:var(--serif); font-style:normal; font-weight:600; font-size:1rem; letter-spacing:0; text-transform:none; color:var(--muted) }
+.kl .ki h5 { color:#fff; font-family:var(--serif); font-style:normal; font-weight:600; font-size:1.06rem; letter-spacing:0; text-transform:none }
 .kl .ki p, .kl .ac-plain, .kl .ac-support, .kl .ac-low, .kl .ac-none, .kl .ac-empty p, .kl .ac-since p, .kl .kq-issue, .kl .kq-empty, .kl .kq-note, .kl .ki-empty { font-style:normal; font-size:.94rem }
-.kl .ac-plain { font-size:1rem; color:var(--fg) }
+.kl .ac-plain { font-size:1rem; color:var(--fg); max-width:none }
+.kl .ki p { overflow-wrap:anywhere }
 .kl .ki-cta { font-style:normal; font-weight:600; font-size:.94rem; letter-spacing:0; text-transform:none; text-decoration:underline; text-underline-offset:3px; min-height:44px }
 .kl .ki-menu summary { font-style:normal; font-size:.94rem; min-height:44px; display:inline-flex; align-items:center }
 .kl .ki-meta { font-size:.94rem }
@@ -419,6 +434,12 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .kl .ac-rest { margin-top:14px }
 .kl .ac-rest > summary { cursor:pointer; min-height:44px; display:inline-flex; align-items:center; color:var(--gold-bright); font-weight:600; text-decoration:underline; text-underline-offset:3px }
 .kl .bars .bar span { font-size:.8rem }
+/* the number a bar stands for rides on the bar (the free page asks the shared charts for it), so it never squeezes it */
+.kl .graph-grid .bars.has-n { padding-top:22px; box-sizing:border-box }
+.kl .graph-grid .bars.has-n .bar i { position:relative; flex:none }
+.kl .graph-grid .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
+.kl .k-tip { font-size:.8rem }
+.kl .k-table { font-variant-numeric:lining-nums tabular-nums }
 
 /* ── wider screens: the same column, used sideways ── */
 @media (min-width:720px) {
@@ -432,17 +453,14 @@ details.fold > .fold-in { padding:4px 14px 16px }
   .teams { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }
   .lp-head { grid-template-columns:minmax(0,1fr) auto }
   .row-head { padding:12px 20px } .row-body { padding:8px 20px 20px }
-  .result.show { grid-template-columns:240px minmax(0,1fr); align-items:start }
-  .result .qr-frame { width:220px; padding:12px }
-  .result-top { justify-items:start; text-align:left } .result-top .short-line { justify-content:flex-start }
-  .result-rest { grid-column:2; grid-row:1 / span 2; display:grid; gap:16px }
+  .result-top { grid-template-columns:auto minmax(0,1fr); grid-template-areas:"qr title" "qr url" "qr get"; column-gap:20px; align-content:center; justify-items:start; text-align:left }
+  .result-top .rs-title { grid-area:title; align-self:end } .result-top .qr-frame { grid-area:qr; width:176px } .result-top .short-line { grid-area:url; justify-content:flex-start } .result-top .btn-row { grid-area:get; align-self:start }
 }
 @media (min-width:980px) {
   .hero { grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:40px; padding-top:48px }
-  .hero-say { padding-top:10px }
+  .hero-say { padding-top:10px; position:sticky; top:calc(var(--top) + 24px) }
 }
 @media (max-width:719px) {
-  .result-rest { display:grid; gap:16px }
   .go-row { flex-direction:column; align-items:stretch } .go-row .btn { width:100% }
   .field-row.stack { grid-template-columns:1fr }
 }
@@ -456,12 +474,13 @@ details.fold > .fold-in { padding:4px 14px 16px }
 </head>
 
 <body class="kl">
-<a class="skip" href="#mk-url">Skip to the maker</a>
+<a class="skip" id="skip" href="#mk-url">Skip to the maker</a>
+<div class="sr-only" id="sr-say" role="status" aria-live="polite"></div>
 
 <!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
 <header class="top">
   <div class="wrap top-in">
-    <a class="top-brand" href="/" data-home aria-label="kaay.link, home">KAAY.LINK</a>
+    <a class="top-brand" href="#make" aria-label="kaay.link, the front page">KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
       <a href="#examples" data-nav="examples">Examples</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
@@ -489,7 +508,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
       <form id="make-form" autocomplete="off" novalidate>
         <div class="go-row">
           <div class="field">
-            <label class="field-label" for="mk-url">Where should it go?</label>
+            <label class="field-label say" for="mk-url">Where should it go?</label>
             <input class="field-input" type="url" id="mk-url" inputmode="url" placeholder="https://your-site.com/menu" required>
           </div>
           <button type="submit" class="btn" id="mk-submit">Make my QR</button>
@@ -497,51 +516,56 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <p class="field-help">Any web address: your site, a menu that is online, a social page.</p>
 
         <div class="opts" id="mk-opts">
-          <span class="label" id="mk-opts-label">Add now, or later</span>
+          <span class="opts-say" id="mk-opts-label">Add now, or later:</span>
           <div class="chips" role="group" aria-labelledby="mk-opts-label">
-            <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night">Night address</button>
-            <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit">Scan limit</button>
-            <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask">A question</button>
-            <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones">iPhone / Android</button>
+            <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night">At night</button>
+            <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit">Stops on its own</button>
+            <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask">A question first</button>
+            <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones">iPhone and Android</button>
           </div>
 
-          <div class="opt" id="mk-opt-night" role="group" aria-label="At night, go somewhere else" hidden>
-            <span class="label">At night, go somewhere else</span>
+          <div class="opt" id="mk-opt-night" role="group" aria-label="At night" hidden>
+            <div class="opt-head"><span class="opt-name">At night</span><button type="button" class="link" data-opt-off="night">Remove</button></div>
+            <p class="opt-say">Between these hours a scan goes to the night address instead.</p>
             <div class="field"><label class="field-label" for="mk-night-url">Night address</label><input class="field-input" type="url" id="mk-night-url" inputmode="url" placeholder="https://your-site.com/closed"></div>
             <div class="field-row">
               <div class="field"><label class="field-label" for="mk-night-start">Night starts</label><input class="field-input" type="time" id="mk-night-start" value="18:00"></div>
               <div class="field"><label class="field-label" for="mk-night-end">Night ends</label><input class="field-input" type="time" id="mk-night-end" value="06:00"></div>
             </div>
-            <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>.</p>
+            <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>. It can be changed on the link&rsquo;s page.</p>
           </div>
 
-          <div class="opt" id="mk-opt-limit" role="group" aria-label="Stop after some scans, or on a day" hidden>
-            <span class="label">Stop after some scans, or on a day</span>
-            <div class="field-row">
+          <div class="opt" id="mk-opt-limit" role="group" aria-label="Stops on its own" hidden>
+            <div class="opt-head"><span class="opt-name">Stops on its own</span><button type="button" class="link" data-opt-off="limit">Remove</button></div>
+            <p class="opt-say">After a number of scans, or at the end of a day. Either or both.</p>
+            <div class="field-row stack">
               <div class="field"><label class="field-label" for="mk-max">Stop after</label><input class="field-input" type="number" id="mk-max" min="1" step="1" inputmode="numeric" placeholder="100 scans"></div>
               <div class="field"><label class="field-label" for="mk-expires">Or end on</label><input class="field-input" type="date" id="mk-expires"></div>
             </div>
-            <div class="field"><label class="field-label" for="mk-fallback">After that, send people to</label><input class="field-input" type="url" id="mk-fallback" inputmode="url" placeholder="Leave empty for a plain &ldquo;this has ended&rdquo; page"></div>
+            <div class="field"><label class="field-label" for="mk-fallback">Then send to</label><input class="field-input" type="url" id="mk-fallback" inputmode="url" placeholder="Empty for a plain page"></div>
           </div>
 
-          <div class="opt" id="mk-opt-ask" role="group" aria-label="Ask one question first" hidden>
-            <span class="label">Ask one question first</span>
-            <div class="field"><label class="field-label" for="mk-ask-q">The question</label><input class="field-input" type="text" id="mk-ask-q" maxlength="120" value="Are you coming?"></div>
+          <div class="opt" id="mk-opt-ask" role="group" aria-label="A question first" hidden>
+            <div class="opt-head"><span class="opt-name">A question first</span><button type="button" class="link" data-opt-off="ask">Remove</button></div>
+            <p class="opt-say">Asked before the page opens; people can skip it. The answers are listed for you.</p>
+            <div class="field"><label class="field-label" for="mk-ask-q">The question</label><input class="field-input" type="text" id="mk-ask-q" maxlength="120" placeholder="Are you coming?"></div>
             <div class="field-row">
               <div class="field"><label class="field-label" for="mk-ask-o1">Answer one</label><input class="field-input" type="text" id="mk-ask-o1" maxlength="24" value="Yes"></div>
-              <div class="field"><label class="field-label" for="mk-ask-o2">Answer two</label><input class="field-input" type="text" id="mk-ask-o2" maxlength="24" value="Maybe"></div>
+              <div class="field"><label class="field-label" for="mk-ask-o2">Answer two</label><input class="field-input" type="text" id="mk-ask-o2" maxlength="24" value="No"></div>
             </div>
-            <div class="field"><label class="field-label" for="mk-ask-o3">Answer three, if you want one</label><input class="field-input" type="text" id="mk-ask-o3" maxlength="24" value="No"></div>
-            <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="mk-ask-guests" checked> Also ask how many are coming</label>
+            <div class="field"><label class="field-label" for="mk-ask-o3">Answer three</label><input class="field-input" type="text" id="mk-ask-o3" maxlength="24" placeholder="Optional"></div>
+            <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="mk-ask-guests"> Also ask how many are coming</label>
           </div>
 
-          <div class="opt" id="mk-opt-phones" role="group" aria-label="iPhone and Android apart" hidden>
-            <span class="label">iPhone and Android apart</span>
+          <div class="opt" id="mk-opt-phones" role="group" aria-label="iPhone and Android" hidden>
+            <div class="opt-head"><span class="opt-name">iPhone and Android</span><button type="button" class="link" data-opt-off="phones">Remove</button></div>
+            <p class="opt-say">For an app: each phone goes to its own store.</p>
             <div class="field"><label class="field-label" for="mk-ios">iPhones go to</label><input class="field-input" type="url" id="mk-ios" inputmode="url" placeholder="Leave empty to use the address above"></div>
-            <div class="field"><label class="field-label" for="mk-android">Android phones go to</label><input class="field-input" type="url" id="mk-android" inputmode="url" placeholder="Leave empty to use the address above"></div>
+            <div class="field"><label class="field-label" for="mk-android">Android goes to</label><input class="field-input" type="url" id="mk-android" inputmode="url" placeholder="Leave empty to use the address above"></div>
           </div>
         </div>
 
+        <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
         <p class="hint maker-foot" id="mk-foot">Checked for safety as you make it, and it works at once. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
@@ -557,12 +581,14 @@ details.fold > .fold-in { padding:4px 14px 16px }
           <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
         </div>
         <div class="field">
-          <label class="field-label" for="iv-area">Where (everyone sees this)</label>
+          <label class="field-label" for="iv-area">Where</label>
           <input class="field-input" type="text" id="iv-area" maxlength="80" placeholder="Austin, Texas">
+          <p class="field-help">Everyone sees this.</p>
         </div>
         <div class="field">
-          <label class="field-label" for="iv-reveal">Shown only to people who say yes</label>
-          <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The street address, a door code, a link">
+          <label class="field-label" for="iv-reveal">After a yes</label>
+          <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The street address, a gate number, a link">
+          <p class="field-help">Shown only to people who say yes.</p>
         </div>
         <details class="fold" id="iv-more" style="margin-bottom:16px">
           <summary><span>Its own address, its look, and who may answer</span></summary>
@@ -583,7 +609,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
             </div>
             <div class="field-row stack">
               <div class="field">
-                <label class="field-label" for="iv-access">Who can say yes</label>
+                <label class="field-label" for="iv-access">Who can answer</label>
                 <select class="field-select" id="iv-access">
                   <option value="open">Anyone with the link</option>
                   <option value="approve">I let each one in</option>
@@ -593,7 +619,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
               <div class="field" id="iv-pass-field" hidden><label class="field-label" for="iv-pass">Passcode</label><input class="field-input" type="text" id="iv-pass" maxlength="32" autocomplete="off" placeholder="6 or more characters"></div>
             </div>
             <div class="field-row stack">
-              <div class="field"><label class="field-label" for="iv-capacity">Room for (optional)</label><input class="field-input" type="number" id="iv-capacity" min="1" max="5000" step="1" inputmode="numeric" placeholder="No limit"></div>
+              <div class="field"><label class="field-label" for="iv-capacity">Room for</label><input class="field-input" type="number" id="iv-capacity" min="1" max="5000" step="1" inputmode="numeric" placeholder="No limit"></div>
               <div class="field" style="align-self:end"><label class="check"><input type="checkbox" id="iv-plus"> Guests may bring others</label></div>
             </div>
           </div>
@@ -607,11 +633,11 @@ details.fold > .fold-in { padding:4px 14px 16px }
       <!-- what you made -->
       <div class="result" id="result" aria-live="polite">
         <div class="result-top">
-          <h2 class="rs-title" id="rs-title">Your QR is live</h2>
+          <h2 class="rs-title" id="rs-title" tabindex="-1">Your QR is live</h2>
           <div class="qr-frame" id="qr-frame"></div>
           <div class="short-line">
             <span class="short-url" id="rs-url"></span>
-            <button type="button" class="link" id="rs-copy-url">Copy</button>
+            <button type="button" class="btn second small" id="rs-copy-url">Copy link</button>
           </div>
           <div class="btn-row">
             <button type="button" class="btn second small" id="rs-dl-png">Download PNG</button>
@@ -626,7 +652,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
             <div class="code-actions">
               <button type="button" class="btn small" id="rs-copy-code">Copy key</button>
               <button type="button" class="btn second small" id="rs-keycard">Save as a picture</button>
-              <button type="button" class="btn second small" id="rs-email-toggle">Email it to me</button>
+              <button type="button" class="btn second small" id="rs-email-toggle" aria-expanded="false" aria-controls="rs-email-form">Email it to me</button>
             </div>
             <form class="inline-form" id="rs-email-form" hidden>
               <div class="field"><label class="field-label" for="rs-email">Your email</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@example.com"></div>
@@ -635,18 +661,17 @@ details.fold > .fold-in { padding:4px 14px 16px }
             <p class="status" id="rs-status"></p>
           </div>
           <div class="code-card" id="rs-host" hidden>
-            <div class="code-label">Your host link</div>
-            <p class="note">It opens the list of who is coming. Shown once: keep it to yourself.</p>
+            <div class="code-label">Guest list link</div>
+            <p class="note">A private link straight to the list of who is coming, for you or a co-host. Shown once. Your key opens the same list from My links.</p>
             <div class="code-value host-url" id="rs-host-url"></div>
             <div class="code-actions">
-              <button type="button" class="btn small" id="rs-host-copy">Copy host link</button>
+              <button type="button" class="btn second small" id="rs-host-copy">Copy this link</button>
               <a class="btn second small" id="rs-host-open" target="_blank" rel="noopener">Open the guest list</a>
             </div>
           </div>
           <ul class="rs-set" id="rs-set" hidden></ul>
           <p class="note" id="rs-expiry" hidden></p>
           <p class="note" id="rs-static-note" hidden>This QR <strong>is</strong> the address, drawn as a picture. Nothing was stored: there is no key, no scan count, and it can never be changed. It works for good.</p>
-          <p class="note" id="rs-ws-note" hidden></p>
           <div class="confirm" id="rs-confirm" hidden>
             <p>Your key has not been copied or saved. Once this is gone it cannot be shown again.</p>
             <div class="btn-row">
@@ -656,17 +681,17 @@ details.fold > .fold-in { padding:4px 14px 16px }
           </div>
           <div class="btn-row">
             <button type="button" class="btn" id="rs-open">Open its page</button>
-            <button type="button" class="btn second" id="rs-make-dynamic">Make one I can change</button>
+            <button type="button" class="btn second" id="rs-make-dynamic">Make it changeable</button>
             <button type="button" class="btn second" id="rs-another">Make another</button>
           </div>
           <p class="rs-next" id="rs-next" hidden><span class="label">On its page</span>
-            <button type="button" class="link" data-open-row="goes">Change where it goes</button>
+            <button type="button" class="link" data-open-row="goes">Goes to</button>
             <button type="button" class="link" data-open-row="scans">Scans</button>
-            <button type="button" class="link" data-open-row="night">Night address</button>
-            <button type="button" class="link" data-open-row="limit">Scan limit</button>
-            <button type="button" class="link" data-open-row="ask">A question</button>
-            <button type="button" class="link" data-open-row="phones">iPhone / Android</button>
-            <button type="button" class="link" data-open-row="qr">QR colours</button>
+            <button type="button" class="link" data-open-row="qr">QR code</button>
+            <button type="button" class="link" data-open-row="night">At night</button>
+            <button type="button" class="link" data-open-row="limit">Stops on its own</button>
+            <button type="button" class="link" data-open-row="ask">A question first</button>
+            <button type="button" class="link" data-open-row="phones">iPhone and Android</button>
           </p>
         </div>
       </div>
@@ -677,15 +702,15 @@ details.fold > .fold-in { padding:4px 14px 16px }
     <h2 id="features-h">What every link can do</h2>
     <p class="lead">Press one to see it on a real link.</p>
     <ul class="can">
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><span class="can-name">Go somewhere new, any time</span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Count every scan <span>by day, hour, phone and country</span></span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><span class="can-name">Go somewhere else at night</span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><span class="can-name">Stop after some scans, or on a date</span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><span class="can-name">Ask one question first <span>and list the answers</span></span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><span class="can-name">Send iPhones and Android phones apart</span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><span class="can-name">Give you its QR in your colours <span>as PNG or SVG</span></span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><span class="can-name">Show where a scan will land <span>before you print</span></span><span class="can-go">See one</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><span class="can-name">Share its numbers <span>on a read-only page</span></span><span class="can-go">See one</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><span class="can-name">Goes to <span>a new address, any time, even after printing</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Scans <span>by day, hour, phone and country</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><span class="can-name">At night <span>a different address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><span class="can-name">Stops on its own <span>after some scans, or on a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><span class="can-name">A question first <span>one question, the answers listed</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><span class="can-name">Test a scan <span>where it lands, before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
     </ul>
     <div id="feature-slot" aria-live="polite"></div>
   </section>
@@ -783,7 +808,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
               <div class="field"><label class="field-label" for="rq-plan">Plan</label>
                 <select class="field-select" id="rq-plan"><option value="Pro">Pro</option><option value="Business">Business</option><option value="Not sure yet">Not sure yet</option></select></div>
             </div>
-            <div class="field"><label class="field-label" for="rq-use-case">What are the links for?</label>
+            <div class="field"><label class="field-label" for="rq-use-case">Used for</label>
               <select class="field-select" id="rq-use-case">
                 <option value="Events & Ticketing">Events and ticketing</option>
                 <option value="Marketing Campaigns">Marketing campaigns</option>
@@ -824,13 +849,13 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <p class="field-help">Capitals and dashes do not matter.</p>
         <div id="mg-alert" class="alert" role="alert"></div>
       </form>
-      <p style="margin-top:14px"><button type="button" class="link" id="mg-lost" hidden>Lost your key?</button><span class="hint" id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. Your QR keeps working.</span></p>
+      <p style="margin-top:14px"><button type="button" class="link" id="mg-lost" aria-expanded="false" aria-controls="recover-form" hidden>Lost your key?</button><span class="hint" id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. Your QR keeps working.</span></p>
       <form id="recover-form" hidden>
         <div class="go-row">
-          <div class="field"><label class="field-label" for="rc-email">The email you attached to your key</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="field"><label class="field-label" for="rc-email">Your email</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
           <button type="submit" class="btn second">Send a new key</button>
         </div>
-        <p class="field-help">We email a new key and retire the old one. If you never attached an email, the key cannot be recovered; that is what keeps your links yours.</p>
+        <p class="field-help">The email you attached to your key. We send a new key there and retire the old one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
         <div id="rc-alert" class="alert" role="alert"></div>
       </form>
       <p class="small plain" style="margin-top:16px">No key yet? <a href="#make">Make your first link</a>; the key comes with it. On a team? <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a>.</p>
@@ -843,7 +868,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
           <button type="button" class="btn" id="ws-add">New link</button>
         </div>
         <p class="ws-meta" id="ws-meta"></p>
-        <div class="code-card" id="ws-code-card" hidden style="margin-bottom:16px">
+        <div class="code-card" id="ws-code-card" tabindex="-1" hidden style="margin-bottom:16px">
           <div class="code-label" id="ws-code-label">Your key</div>
           <p class="note" id="ws-code-note"></p>
           <div class="code-value" id="ws-code"></div>
@@ -862,26 +887,32 @@ details.fold > .fold-in { padding:4px 14px 16px }
           </div>
         </details>
 
+        <p class="ws-tools"><button type="button" class="link" id="ws-export">Download all links as CSV</button></p>
+
         <div class="ws-block" id="ws-key-block">
           <h3>Your key</h3>
           <p class="note" id="ws-lifetime"></p>
+          <p class="small plain" style="margin-top:10px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#pricing">See Pro</a>. Your links and your key come with you.</p>
+          <div class="btn-row"><button type="button" class="btn second small" id="ws-forget">Sign out</button><span class="note">On this device only. Your links stay live.</span></div>
+        </div>
+        <div class="ws-block danger-zone" id="ws-newkey">
+          <h3>A new key</h3>
+          <p class="note">The key you have now stops working the moment a new one is made.</p>
           <div class="btn-row">
-            <button type="button" class="btn second small" id="ws-email" hidden>Email me a new key</button>
-            <button type="button" class="btn second small" id="ws-rotate">Get a new key</button>
-            <button type="button" class="btn second small" id="ws-export">Download all links (CSV)</button>
-            <button type="button" class="btn second small" id="ws-forget">Sign out on this device</button>
+            <button type="button" class="btn danger small" id="ws-rotate">Get a new key</button>
+            <button type="button" class="btn danger small" id="ws-email" aria-expanded="false" aria-controls="ws-email-form" hidden>Attach my email</button>
           </div>
           <form class="inline-form" id="ws-email-form" hidden style="margin-top:12px; max-width:520px">
-            <div class="field"><label class="field-label" for="ws-email-input">Email for the new key</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="field"><label class="field-label" for="ws-email-input">Your email</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@example.com"></div>
             <button type="submit" class="btn small">Send</button>
           </form>
+          <p class="field-help" id="ws-email-help">With an email attached, a lost key can be replaced: the new key is sent there.</p>
           <p class="status" id="ws-email-status" hidden></p>
-          <p class="small plain" style="margin-top:14px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#pricing">See Pro</a>. Your links and your key come with you.</p>
         </div>
         <div class="ws-block danger-zone" id="ws-danger">
           <h3>Delete everything</h3>
           <p class="note">Every link, scan and answer goes, and anything printed with these QRs stops working.</p>
-          <div class="btn-row"><button type="button" class="btn danger small" id="ws-delete">Delete my links and my key</button></div>
+          <div class="btn-row"><button type="button" class="btn danger small" id="ws-delete">Delete everything</button></div>
         </div>
       </div>
       <div id="detail-home"><div id="detail" class="detail" hidden></div></div>
@@ -905,8 +936,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261127a"></script>
-<script src="/js/kortex-app.js?v=20261127a"></script>
-<script src="/js/kaaylink-invite.js?v=20261127a"></script>
+<script src="/js/kortex-views.js?v=20261129b"></script>
+<script src="/js/kortex-app.js?v=20261129b"></script>
+<script src="/js/kaaylink-invite.js?v=20261129b"></script>
 </body>
 </html>

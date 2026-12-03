@@ -19,12 +19,9 @@ const out = path.join(root, 'link-site');
 
 const FILES = [
   'js/vendor/qrcode-generator.js',
-  'js/kortex-utm.js',
   'js/kortex-views.js',
   'js/kortex-app.js',
   'js/kaaylink-invite.js',
-  'js/kortex-sky.js',
-  'js/kortex-meteors.js',
   'css/kortex-views.css',
   'favicon-16x16.png',
   'favicon-32x32.png',

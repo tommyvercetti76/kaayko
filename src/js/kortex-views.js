@@ -316,33 +316,55 @@ function renderTables(ds) {
 }
 /** Above this many bars a chart thins its labels (`.bars.dense` shows every sixth). */
 const DENSE_BARS = 10;
-function barsHtml(values, labels, dense) {
+function barsHtml(values, labels, dense, opts = {}) {
   const max = Math.max(1, ...values);
-  // A bar says how many: a number on top when there is room for one (a touch screen has no hover to ask).
-  return `<div class="bars${dense ? ' dense' : ''}">${values.map((v, i) => `<div class="bar" data-tip="<b>${esc(labels[i])}</b> · ${scans(v)}">${dense || !v ? '' : `<b class="bar-n">${v}</b>`}<i style="height:${v ? Math.max(2, Math.round(v / max * 100)) : 0}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
+  if (!opts.numbers) return `<div class="bars${dense ? ' dense' : ''}">${values.map((v, i) => `<div class="bar" data-tip="<b>${esc(labels[i])}</b> · ${scans(v)}"><i style="height:${Math.max(2, Math.round(v / max * 100))}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
+  // Plain mode (the free page asks for it; the console and the samples page do not): a bar says how many, since a
+  // touch screen has no hover to ask. The number rides on the bar itself, so it never takes height from the bar,
+  // and a day with no scans is an empty slot, not a stub.
+  const tips = opts.tips || labels;
+  return `<div class="bars has-n${dense ? ' dense' : ''}">${values.map((v, i) => `<div class="bar" data-tip="<b>${esc(tips[i])}</b> · ${scans(v)}"><i style="height:${v ? Math.max(2, Math.round(v / max * 100)) : 0}%">${dense || !v ? '' : `<b class="bar-n">${v}</b>`}</i><span>${esc(labels[i])}</span></div>`).join('')}</div>`;
 }
+/** The viewer's own calendar day of an instant, as YYYY-MM-DD: the same clock the hour and weekday charts use. */
+function localDayKey(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+/** `ds.plain` (set by the free page only) asks for: numbers on the bars, every day from the first scan to today on
+    the viewer's calendar, and no one-bar chart. Without it this draws exactly what it always drew. */
 function renderGraphs(ds) {
   const hours = new Array(24).fill(0); ds.points.forEach(p => { hours[Math.floor(localHour(p.ms))]++; });
   const dows = new Array(7).fill(0); ds.points.forEach(p => { dows[localDow(p.ms)]++; });
-  // Every day from the first scan shown to today, the empty ones included: a chart that drops the quiet days
-  // draws four busy days side by side and hides that nothing has happened since.
-  const byDay = new Map(); ds.points.forEach(p => { const k = new Date(p.ms).toISOString().slice(0, 10); byDay.set(k, (byDay.get(k) || 0) + 1); });
-  const days = new Map();
-  if (byDay.size) {
-    const first = [...byDay.keys()].sort()[0], last = new Date().toISOString().slice(0, 10);
-    for (let t = Date.parse(first + 'T00:00:00Z'), end = Date.parse(last + 'T00:00:00Z'), n = 0; t <= end && n < 400; t += 86400000, n++) { const k = new Date(t).toISOString().slice(0, 10); days.set(k.slice(5), byDay.get(k) || 0); }
+  const plain = ds.plain === true, n = plain ? { numbers: true } : {};
+  let dayKeys, dayValues, dayTips = null;
+  if (plain) {
+    // A chart that drops the quiet days draws four busy days side by side and hides that nothing has happened since.
+    const byDay = new Map(); ds.points.forEach(p => { const k = localDayKey(p.ms); byDay.set(k, (byDay.get(k) || 0) + 1); });
+    dayKeys = []; dayValues = []; dayTips = [];
+    if (byDay.size) {
+      const keys = [...byDay.keys()].sort(), today = localDayKey(Date.now());
+      const [fy, fm, fd] = keys[0].split('-').map(Number), last = keys[keys.length - 1] > today ? keys[keys.length - 1] : today;
+      for (let i = 0; i < 400; i++) {
+        const d = new Date(fy, fm - 1, fd + i), k = localDayKey(d.getTime());
+        if (k > last) break;
+        // The day of the month alone fits under a narrow bar; the month is said on the first bar and where it turns.
+        dayKeys.push(i === 0 || d.getDate() === 1 ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : String(d.getDate()));
+        dayTips.push(d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }));
+        dayValues.push(byDay.get(k) || 0);
+      }
+    }
+  } else {
+    const days = new Map(); ds.points.forEach(p => { const k = new Date(p.ms).toISOString().slice(5, 10); days.set(k, (days.get(k) || 0) + 1); });
+    dayKeys = [...days.keys()].sort(); dayValues = dayKeys.map(k => days.get(k));
   }
-  const dayKeys = [...days.keys()];
   // Past ten bars the labels no longer fit side by side, so the chart thins them.
   const linkTitles = ds.linkRows ? ds.linkRows.map(r => r.title.split(' · ')[0].slice(0, 12)) : [];
-  const perLink = ds.linkRows ? `<div><h5>Scans per link, 7 days</h5>${barsHtml(ds.linkRows.map(r => r.events), linkTitles, linkTitles.length > DENSE_BARS)}</div>` : '';
+  const perLink = ds.linkRows ? `<div><h5>Scans per link, 7 days</h5>${barsHtml(ds.linkRows.map(r => r.events), linkTitles, linkTitles.length > DENSE_BARS, n)}</div>` : '';
   const sentTo = ds.windowRows || tallyOf(ds.points, 'win').map(r => ({ ...r, value: r.value === '—' ? 'day' : r.value }));
-  const dayChart = `<div><h5>By day</h5>${barsHtml(dayKeys.map(k => days.get(k)), dayKeys, dayKeys.length > DENSE_BARS)}</div>`;
-  const sentChart = `<div><h5>Where they were sent</h5>${barsHtml(sentTo.map(r => r.clicks), sentTo.map(r => String(r.value).slice(0, 14)), sentTo.length > DENSE_BARS)}</div>`;
+  const dayChart = `<div><h5>By day</h5>${barsHtml(dayValues, dayKeys, dayKeys.length > DENSE_BARS, plain ? { numbers: true, tips: dayTips } : {})}</div>`;
+  // One bar says nothing the sentence above it has not: in plain mode this chart needs scans sent to two places.
+  const sentChart = plain && sentTo.length < 2 ? '' : `<div><h5>Where they were sent</h5>${barsHtml(sentTo.map(r => r.clicks), sentTo.map(r => String(r.value).slice(0, 14)), sentTo.length > DENSE_BARS, n)}</div>`;
   return `<div class="graph-grid">
     ${perLink || dayChart}
     <div><h5>By hour of the day, your time</h5>${barsHtml(hours, hours.map((_, h) => String(h).padStart(2, '0')), true)}</div>
-    <div><h5>By day of the week</h5>${barsHtml(dows, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])}</div>
+    <div><h5>By day of the week</h5>${barsHtml(dows, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], false, n)}</div>
     ${perLink ? dayChart : sentChart}
   </div>`;
 }
@@ -420,17 +442,20 @@ function variationOf(link) {
   function plainSummary(a) {
     const pts = (a.points || []).map(p => ptOf(p, false));
     if (!pts.length) return '';
-    const n = pts.length, people = a.unique && a.unique.distinctVisitors;
+    // People are said only when the estimate covers the scans it is about: "74 times, by about 1 person" was one
+    // identified scan out of 74 (the API says how many it could tell apart, and whether that is reliable).
+    const u = a.unique || {};
+    const n = pts.length, people = (u.reliable || u.coveragePct >= 90) && u.distinctVisitors ? u.distinctVisitors : 0;
     const hours = tallyOf(pts.map(p => ({ h: Math.floor(localHour(p.ms) / 3) * 3 })), 'h')[0];
     const country = tallyOf(pts, 'country')[0];
     const qr = Math.round(pts.filter(p => p.source === 'qr').length / n * 100);
     const band = h => { const s = Number(h); const f = x => x === 0 ? '12 am' : x < 12 ? `${x} am` : x === 12 ? '12 pm' : `${x - 12} pm`; return `${f(s)} and ${f((s + 3) % 24)}`; };
     // n counts scans, not people: one person can scan many times. People are the separate, coverage-checked estimate.
     const days = a.window && a.window.retentionDays;
-    const bits = [`${days ? `In the last ${days} days` : 'Lately'} this card was opened ${n} ${n === 1 ? 'time' : 'times'}${people ? `, by about ${people} different ${people === 1 ? 'person' : 'people'}` : ''}.`];
+    const bits = [`${days ? `In the last ${days} days` : 'Lately'} it was opened ${n} ${n === 1 ? 'time' : 'times'}${people ? `, by about ${people} ${people === 1 ? 'person' : 'people'}` : ''}.`];
     if (hours) bits.push(`Most scans came between ${band(hours.value)}.`);
-    if (country && country.value !== '—') bits.push(`${Math.round(country.clicks / n * 100)}% came from ${COUNTRY[country.value] || country.value}.`);
-    bits.push(qr >= 50 ? `${qr}% scanned the printed code; the rest tapped the link.` : `${100 - qr}% tapped the link; ${qr}% scanned the printed code.`);
+    if (country && country.value !== '—') { const share = Math.round(country.clicks / n * 100), where = esc(COUNTRY[country.value] || country.value); bits.push(share === 100 ? `All came from ${where}.` : `${share}% came from ${where}.`); }
+    bits.push(qr === 100 ? 'All scanned the printed code.' : qr === 0 ? 'All tapped the link.' : qr >= 50 ? `${qr}% scanned the printed code; the rest tapped the link.` : `${100 - qr}% tapped the link; ${qr}% scanned the printed code.`);
     return `<p class="ac-plain">${bits.join(' ')}</p>`;
   }
   const PROVENANCE_SHOWN = new Set(['estimated', 'assumption', 'heuristic']);

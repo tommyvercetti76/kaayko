@@ -29,8 +29,6 @@
 .graph-grid .bar:hover i { filter:brightness(1.35) }
 .graph-grid .bar span { position:absolute; bottom:-18px; font-family:var(--mono, ui-monospace, Menlo, monospace); font-size:0.68rem; color:var(--muted, rgba(237,232,223,.72)); white-space:nowrap }
 /* Dense charts (a month of days, 24 hours) keep every sixth label so they never overlap. */
-.graph-grid .bars:not(.dense) { padding-top:16px; box-sizing:border-box }
-.graph-grid .bar .bar-n { font-family:var(--mono, ui-monospace, Menlo, monospace); font-size:0.7rem; font-weight:400; line-height:1; margin-bottom:3px; color:var(--muted, rgba(237,232,223,.72)) }
 .graph-grid .bars.dense { gap:2px }
 .graph-grid .bars.dense .bar span { display:none }
 .graph-grid .bars.dense .bar:nth-child(6n+1) span { display:block }

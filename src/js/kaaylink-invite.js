@@ -37,8 +37,8 @@
   async function checkName() {
     const name = nameEl.value.trim().toLowerCase();
     nameOk = false;
+    const seq = ++checkSeq;   // numbered before anything else: clearing the field must also retire a check still in flight
     if (!name) return say('Leave empty for a random one.', '');
-    const seq = ++checkSeq;
     try {
       const r = await fetch(`${CONFIG.API_BASE}/kortex/names/${encodeURIComponent(name)}?free=1`);
       const d = await r.json().catch(() => null);
@@ -50,7 +50,8 @@
   }
   const queueCheck = () => { clearTimeout(checkTimer); checkTimer = setTimeout(checkName, 350); };
   nameEl.addEventListener('input', () => { nameTouched = true; nameEl.value = nameEl.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''); queueCheck(); });
-  $('iv-title').addEventListener('input', () => { if (!nameTouched) { nameEl.value = slug($('iv-title').value); queueCheck(); } });
+  // A suggested name is sent only once it has been checked: typing a new title un-checks the old suggestion at once.
+  $('iv-title').addEventListener('input', () => { if (!nameTouched) { nameOk = false; nameEl.value = slug($('iv-title').value); queueCheck(); } });
   $('iv-access').addEventListener('change', () => { $('iv-pass-field').hidden = $('iv-access').value !== 'code'; if (!$('iv-pass-field').hidden) $('iv-pass').focus(); });
 
   /* What a yes unlocks: an address gets a map link, a web address becomes the link itself. */
@@ -59,7 +60,7 @@
     if (!t) return undefined;
     if (/^https:\/\/\S+$/i.test(t)) { let host = t; try { host = new URL(t).hostname.replace(/^www\./, ''); } catch { /* shown as typed */ } return { title: host.slice(0, 80), url: t }; }
     // A street address (a number, a street, then a comma or a postcode) gets a map link.
-    // Anything else, a door code or a note, is shown as written and sent nowhere.
+    // Anything else, a gate number or a note, is shown as written and sent nowhere.
     const address = /^\d+[a-z]?\s+\S+/i.test(t) && (/,/.test(t) || /\b\d{5}\b/.test(t));
     let title = t, rest = '';
     if (t.length > 80) { const cut = Math.max(t.lastIndexOf(',', 80), t.lastIndexOf(' ', 80)); title = t.slice(0, cut > 20 ? cut : 80).replace(/[,\s]+$/, ''); rest = t.slice(title.length).replace(/^[,\s]+/, ''); }
@@ -84,13 +85,19 @@
     const hadCode = root && root.dataset.hadCode === '1';
     if (access === 'code' && passcode.length < 6 && !(hadCode && !passcode)) return { error: 'Give it a passcode of at least 6 characters.', focus: `${p}-pass` };
     const theme = ((root || document).querySelector(`input[name="${p}-theme"]:checked`) || {}).value || 'night';
+    // Making one: the zone is the maker's own. Changing one: the zone is not sent, so the server keeps the one it
+    // was made in (a host editing the title from another city must not move the hour every guest is shown), and an
+    // emptied place or room is sent as null, which the server reads as "none" (left out, the old value came back).
+    const editing = p === 'ie', none = editing ? null : undefined;
+    const cap = $(`${p}-capacity`);
+    if (cap.validity && cap.validity.badInput) return { error: 'Room for must be a whole number.', focus: `${p}-capacity` };
     return { value: {
       title, startsAt: start.toISOString(), endsAt: end.toISOString(),
-      tz: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC',
-      area: $(`${p}-area`).value.trim() || undefined,
+      tz: editing ? undefined : ((Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC'),
+      area: $(`${p}-area`).value.trim() || none,
       theme, reveal: revealOf($(`${p}-reveal`).value) || null,
       access, passcode: access === 'code' && passcode ? passcode : undefined,
-      capacity: parseInt($(`${p}-capacity`).value, 10) || undefined,
+      capacity: parseInt(cap.value, 10) || none,
       plusOnes: $(`${p}-plus`).checked
     } };
   }
@@ -119,8 +126,9 @@
       $('rs-host-url').textContent = data.hostUrl.replace(/^https?:\/\//, '').replace(/\/host\/.+$/, '/host/…');
       $('rs-host-open').href = data.hostUrl;
       $('rs-host-copy').onclick = () => copyText(data.hostUrl, $('rs-host-copy'));
+      delete $('rs-host-copy').dataset.label;
     }
-    form.reset(); nameTouched = false; say('Leave empty for a random one.', '');
+    form.reset(); nameTouched = false; nameOk = false; checkSeq++; say('Leave empty for a random one.', '');
     $('iv-start').value = local(sat); $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000)); $('iv-pass-field').hidden = true; $('iv-more').open = false;
   });
 
@@ -143,18 +151,18 @@
     return `<div id="ie-root" data-had-code="${access === 'code' ? '1' : '0'}">
       ${f('ie-title', 'What is it?', 'maxlength="80"', inv.title)}
       <div class="field-row stack">${f('ie-start', 'Starts', 'type="datetime-local"', asLocal(inv.startsAt))}${f('ie-end', 'Ends', 'type="datetime-local"', asLocal(inv.endsAt))}</div>
-      ${f('ie-area', 'Where (everyone sees this)', 'maxlength="80"', inv.area)}
-      ${f('ie-reveal', 'Shown only to people who say yes', 'maxlength="160" placeholder="The street address, a door code, a link"', revealText(ask.reveal))}
+      ${f('ie-area', 'Where', 'maxlength="80"', inv.area)}<p class="field-help" style="margin:-10px 0 14px">Everyone sees this.</p>
+      ${f('ie-reveal', 'After a yes', 'maxlength="160" placeholder="The street address, a gate number, a link"', revealText(ask.reveal))}<p class="field-help" style="margin:-10px 0 14px">Shown only to people who say yes.</p>
       <div class="field"><span class="field-label" id="ie-look-label">Look</span><div class="looks" role="radiogroup" aria-labelledby="ie-look-label">
         ${THEMES.map(([v, n]) => `<label class="look look-${v}"><input type="radio" name="ie-theme" value="${v}"${(inv.theme || 'night') === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}
       </div></div>
       <div class="field-row stack">
-        <div class="field"><label class="field-label" for="ie-access">Who can say yes</label><select class="field-select" id="ie-access">
+        <div class="field"><label class="field-label" for="ie-access">Who can answer</label><select class="field-select" id="ie-access">
           <option value="open"${access === 'open' ? ' selected' : ''}>Anyone with the link</option><option value="approve"${access === 'approve' ? ' selected' : ''}>I let each one in</option><option value="code"${access === 'code' ? ' selected' : ''}>Needs a passcode</option></select></div>
         <div class="field" id="ie-pass-field"${access === 'code' ? '' : ' hidden'}><label class="field-label" for="ie-pass">Passcode</label><input class="field-input" type="text" id="ie-pass" maxlength="32" autocomplete="off" placeholder="${access === 'code' ? 'Leave empty to keep the one you set' : '6 or more characters'}"></div>
       </div>
       <div class="field-row stack">
-        ${f('ie-capacity', 'Room for (optional)', 'type="number" min="1" max="5000" step="1" inputmode="numeric" placeholder="No limit"', ask.capacity || '')}
+        ${f('ie-capacity', 'Room for', 'type="number" min="1" max="5000" step="1" inputmode="numeric" placeholder="No limit"', ask.capacity || '')}
         <div class="field" style="align-self:end"><label class="check"><input type="checkbox" id="ie-plus"${ask.guests === true ? ' checked' : ''}> Guests may bring others</label></div>
       </div>
       <div class="btn-row"><button type="button" class="btn small" data-save="invite">Save</button></div>
