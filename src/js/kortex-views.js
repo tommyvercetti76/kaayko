@@ -446,7 +446,11 @@ function variationOf(link) {
     // identified scan out of 74 (the API says how many it could tell apart, and whether that is reliable).
     const u = a.unique || {};
     const n = pts.length, people = (u.reliable || u.coveragePct >= 90) && u.distinctVisitors ? u.distinctVisitors : 0;
-    const hours = tallyOf(pts.map(p => ({ h: Math.floor(localHour(p.ms) / 3) * 3 })), 'h')[0];
+    // The busiest three hours. Counted here, not with tallyOf: that helper reads a 0 as "no value", so when the
+    // busiest stretch was midnight to 3 am the sentence said "between NaN pm and NaN am" (seen live, 3 Dec 2026).
+    const perBand = new Map(); pts.forEach(p => { const h = Math.floor(localHour(p.ms) / 3) * 3; perBand.set(h, (perBand.get(h) || 0) + 1); });
+    const top = [...perBand.entries()].sort((x, y) => y[1] - x[1])[0];
+    const hours = top ? { value: top[0], clicks: top[1] } : null;
     const country = tallyOf(pts, 'country')[0];
     const qr = Math.round(pts.filter(p => p.source === 'qr').length / n * 100);
     const band = h => { const s = Number(h); const f = x => x === 0 ? '12 am' : x < 12 ? `${x} am` : x === 12 ? '12 pm' : `${x - 12} pm`; return `${f(s)} and ${f((s + 3) % 24)}`; };
