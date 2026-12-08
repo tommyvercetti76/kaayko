@@ -95,7 +95,7 @@ try {
         zebra: !!zebra && zebra.complete && zebra.naturalWidth > 0,
         zebras: new Set([...document.querySelectorAll('img[src*="/assets/kaaylink/zebra"]')].map((i) => i.className || i.parentElement.className)).size,
         qr: !!document.querySelector('.how-qr svg path'), addresses: document.querySelectorAll('.how-dest li').length,
-        features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('.case').length, plans: document.querySelectorAll('.plan').length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
+        features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('#features [data-example]').length, plans: document.querySelectorAll('.plan').length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
         brokenImages: [...document.images].filter((i) => i.complete && !i.naturalWidth && i.loading !== 'lazy').map((i) => i.src.slice(-50)),
         timelines: CSS.supports('animation-timeline: view()'),
       };`);

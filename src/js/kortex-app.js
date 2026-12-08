@@ -329,7 +329,8 @@ function setOpt(k, on) {
   const box = $(`mk-opt-${k}`), chip = document.querySelector(`#mk-opts .chip[data-opt="${k}"]`);
   box.hidden = !on; chip.setAttribute('aria-expanded', String(on));
   // With an add-on open the fields run below the button beside the address, so the same button is given again under them.
-  $('mk-submit-2').hidden = !['night', 'limit', 'ask', 'phones'].some(optOn);
+  const any = ['night', 'limit', 'ask', 'phones'].some(optOn);
+  $('mk-submit-2').hidden = !any; $('mk-opts').classList.toggle('has-opt', any);
 }
 document.querySelectorAll('#mk-opts .chip').forEach(chip => chip.addEventListener('click', () => {
   const k = chip.dataset.opt, on = !optOn(k); setOpt(k, on);
@@ -439,12 +440,12 @@ function showResult(r) {
   $('make-form').hidden = true; $('invite-form').hidden = true; $('kind-seg').hidden = true; $('mode-note').hidden = true;
   $('result').classList.add('show');
   const frame = $('qr-frame'); frame.innerHTML = '';
-  $('rs-host').hidden = true; $('rs-email-form').hidden = true; $('rs-confirm').hidden = true; setStatus('rs-status', '');
+  $('rs-host').hidden = true; $('rs-confirm').hidden = true; setStatus('rs-status', '');
   const isStatic = r.kind === 'static';
   $('rs-title').textContent = isStatic ? 'Your QR' : (r.link.invite ? 'Your invitation is live' : (r.link.status === 'held' ? 'Your QR is being checked' : 'Your QR is live'));
   $('rs-static-note').hidden = !isStatic;
   $('rs-make-dynamic').hidden = !isStatic;
-  $('rs-open').hidden = isStatic; $('rs-next').hidden = isStatic || !!(r.link && r.link.invite);
+  $('rs-open').hidden = isStatic;
   $('rs-copy-url').textContent = !isStatic && r.link.invite ? 'Copy link for guests' : 'Copy link'; delete $('rs-copy-url').dataset.label;
   if (isStatic) {
     frame.appendChild(qrCanvas(r.qr, 480, 2));
@@ -468,10 +469,9 @@ function showResult(r) {
       $('rs-code').textContent = code;
       $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key';
       $('rs-code-note').innerHTML = newWorkspace
-        ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it or save it now, and keep it away from the printed QR.'
+        ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it now, and keep it away from the printed QR. My links can also save it as a picture or email it.'
         : 'The same key as before: this link was added to the ones it already opens. Nothing new to keep.';
     }
-    $('rs-email-toggle').hidden = !CAPS.email || !newWorkspace;
     // One line of housekeeping, not two paragraphs at the moment of success.
     const exp = r.workspace && r.workspace.expiresAt;
     const span = CAPS.lifetimeDays >= 365 ? 'a year' : CAPS.lifetimeDays + ' days';
@@ -555,13 +555,7 @@ $('rs-dl-png').addEventListener('click', async () => {
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   download(`kaaylink-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
 });
-$('rs-dl-svg').addEventListener('click', () => {
-  if (!lastResult) return;
-  const qr = lastResult.kind === 'static' ? lastResult.qr : buildStaticQr(scanTarget(lastResult.link.shortUrl));
-  download(lastResult.kind === 'static' ? 'kaaylink-qr.svg' : `kaaylink-${lastResult.link.code}.svg`, new Blob([qrSvg(qr)], { type: 'image/svg+xml' }));
-});
 $('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
-$('rs-keycard').addEventListener('click', async () => { const made = await keyCard($('rs-code').textContent, lastResult && lastResult.link, lastResult && lastResult.workspace); if (made) markCodeSaved(); setStatus('rs-status', made ? KEPT_NOTE.card : KEPT_NOTE.fail, made ? 'ok' : 'err'); });
 $('rs-confirm-copy').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-confirm-copy'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
 $('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); });
 $('rs-another').addEventListener('click', () => {
@@ -580,32 +574,12 @@ function openMadeLink(row) {
   if (location.hash === '#manage') route(); else location.hash = '#manage';
 }
 $('rs-open').addEventListener('click', () => openMadeLink(null));
-document.querySelectorAll('#rs-next [data-open-row]').forEach(b => b.addEventListener('click', () => openMadeLink(b.dataset.openRow)));
 /* A button that shows and hides a small form says which, for a screen reader. */
 function toggleForm(btnId, formId, focusId) {
   const form = $(formId); form.hidden = !form.hidden;
   $(btnId).setAttribute('aria-expanded', String(!form.hidden));
   if (!form.hidden) $(focusId).focus();
 }
-$('rs-email-toggle').addEventListener('click', () => toggleForm('rs-email-toggle', 'rs-email-form', 'rs-email'));
-$('rs-email-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const address = $('rs-email').value.trim(); if (!address) return;
-  const btn = $('rs-email-btn'); btn.disabled = true;
-  const { ok, data } = await ownerApi('/email', { method: 'POST', body: { email: address } });   // the owner's session, even with an example open below
-  btn.disabled = false;
-  if (!ok) { setStatus('rs-status', friendly(data, 'Could not send the email.'), 'err'); return; }
-  // Attaching an email issues a fresh key (the old one is never stored). "sent" means handed to the mail service,
-  // not received, so the key on screen stays guarded until the person copies or saves it.
-  $('rs-code').textContent = data.accessCode; if (lastResult) lastResult.accessCode = data.accessCode;
-  saveGuestSession(data.session, data.workspace);
-  const sent = data.emailDelivery === 'sent';
-  keyShown(data.accessCode, data.workspace && data.workspace.id);
-  $('rs-email-form').hidden = true; $('rs-email-toggle').hidden = true;
-  setStatus('rs-status', sent ? `Sent to ${address}. The key shown here is new and replaces the earlier one: keep it until the email arrives.`
-    : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. The key shown here is new: keep it until the email arrives.`
-    : `The email to ${address} could not be sent. The key shown here is new and replaces the earlier one: copy it or save it now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
-});
 
 /* ══════════════════════════════════════════════════════════════════════
    MY LINKS
@@ -786,7 +760,7 @@ const ROWS = [
     body: (c) => (window.KaayInvite ? window.KaayInvite.editorHtml(c.link) : '<p class="note">The invitation cannot be changed from this page right now.</p>') + rowStatus('invite') },
   { id: 'goes', for: 'link', name: 'Goes to', go: 'Change',
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
-    body: (c) => `<p class="hint">Every scan goes here from the moment you save. The QR itself does not change.</p>${field('dt-url', 'Address', 'type="url" inputmode="url"', destOf(c.link))}<div class="btn-row"><button type="button" class="btn small" data-save="goes">Save</button></div>${rowStatus('goes')}` },
+    body: (c) => `<div class="lp-goes">${field('dt-url', 'Goes to', 'type="url" inputmode="url"' + (c.readOnly ? ' readonly' : ''), destOf(c.link))}<button type="button" class="btn small" data-save="goes">Save</button></div><p class="hint" style="margin-top:6px">Every scan goes here from the moment you save. The QR does not change.</p>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
     value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days${life > n ? ` · ${life} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
     body: (c) => `<div id="dt-scans"></div>
@@ -917,11 +891,15 @@ function openRow(id, { scroll = true } = {}) {
   box.querySelectorAll('.row').forEach(r => setRow(r, r.dataset.row === id));
   const row = box.querySelector(`.row[data-row="${id}"]`);
   if (row && scroll) row.scrollIntoView({ behavior: glide(), block: 'nearest' });
+  if (row && row.classList.contains('flat')) { const f = row.querySelector('input'); if (f) f.focus({ preventScroll: true }); }
+  const qb = box.querySelector('[data-open-qr]'); if (qb) qb.setAttribute('aria-expanded', String(id === 'qr'));
 }
 function setRow(row, open) {
   row.dataset.open = String(open);
+  if (row.classList.contains('flat')) return;                 // the address field is always there
   const head = row.querySelector('.row-head'), body = row.querySelector('.row-body');
-  head.setAttribute('aria-expanded', String(open)); body.hidden = !open;
+  body.hidden = !open; if (!head) return;                     // a tool (the QR's colours) is opened from the head of the page
+  head.setAttribute('aria-expanded', String(open));
   row.querySelector('.row-go').textContent = open ? 'Close' : row.dataset.go;
 }
 
@@ -931,7 +909,7 @@ async function openDetail(code) {
   const seq = ++detailSeq;
   const box = $('detail');
   const same = box.dataset.code === code && !box.hidden;
-  const wasOpen = same ? ((box.querySelector('.row[data-open="true"]') || {}).dataset || {}).row : null;
+  const wasOpen = same ? ((box.querySelector('.row:not(.flat)[data-open="true"]') || {}).dataset || {}).row : null;
   openCode = code; pendingAction = null;
   if (!sample) {
     $('ws-chrome').hidden = true;
@@ -952,7 +930,10 @@ async function openDetail(code) {
   const rows = ROWS.filter(r => !r.for || (r.for === 'invite') === c.isInvite);
   // A link's rows in three sets: the ones used every week, then the rules a scan follows, then sharing and records.
   // An invitation has five rows and needs no headings.
-  const sets = c.isInvite ? [[null, rows]] : [[null, rows.filter(r => !r.group)], ...Object.keys(GROUPS).map(g => [g, rows.filter(r => r.group === g)])].filter(([, list]) => list.length);
+  const TOP = c.isInvite ? ['qr'] : ['goes', 'qr'];   // drawn at the head of the page, not in the list
+  const listed = rows.filter(r => !TOP.includes(r.id));
+  const sets = c.isInvite ? [[null, listed]] : [[null, listed.filter(r => !r.group)], ...Object.keys(GROUPS).map(g => [g, listed.filter(r => r.group === g)])].filter(([, list]) => list.length);
+  const bare = (id, kind) => { const r = rows.find(x => x.id === id); return r ? `<div class="row ${kind}" data-row="${id}" data-open="${kind === 'flat'}" data-go="${r.go}"><div class="row-body" id="dt-row-${id}"${kind === 'flat' ? '' : ' hidden'}>${r.body(c)}</div></div>` : ''; };
   const rowHtml = (r) => { const v = r.value(c); return `<div class="row" data-row="${r.id}" data-open="false" data-go="${r.go}">
         <button type="button" class="row-head" aria-expanded="false" aria-controls="dt-row-${r.id}"><span class="row-name">${r.name}</span><span class="row-val${v.on ? ' on' : ''}">${escapeHtml(v.text)}</span><span class="row-go">${r.go}</span></button>
         <div class="row-body" id="dt-row-${r.id}" hidden>${r.body(c)}</div></div>`; };
@@ -970,8 +951,10 @@ async function openDetail(code) {
         <p class="lp-state">${stateChip(link)}${stateWords}</p>
         ${link.ask ? `<div class="lp-doors"><button type="button" class="btn small${c.isInvite || answered ? '' : ' second'}" data-host>${c.isInvite ? 'Open the guest list' : 'Open the answers'}</button><span class="lp-tally">${escapeHtml(answersLine(data.answers))}</span></div><p class="status" id="dt-status-head" hidden></p>` : ''}
       </div>
-      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts"><a class="link" href="${escapeHtml(qrSrc(link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG</a><button type="button" class="link" data-open-qr>Colours and SVG</button></div></div>` : ''}
+      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts"><button type="button" class="link" data-open-qr aria-expanded="false" aria-controls="dt-row-qr">Download or recolour</button></div></div>` : ''}
     </div>
+    ${c.live ? bare('qr', 'tool') : ''}
+    ${c.isInvite ? '' : bare('goes', 'flat')}
     ${sets.map(([g, list]) => `${g ? `<h3 class="rows-name">${GROUPS[g]}</h3>` : ''}<div class="rows">${list.map(rowHtml).join('')}</div>`).join('')}
     <div class="lp-end">
       <button type="button" class="btn second small" id="dt-toggle">${link.enabled ? 'Pause this link' : 'Make it live'}</button>
@@ -999,7 +982,7 @@ function bindDetail(box, c) {
     if (open) row.scrollIntoView({ behavior: glide(), block: 'nearest' });
   }));
   $('dt-copy').addEventListener('click', () => copyText(link.shortUrl, $('dt-copy')));
-  const toQr = box.querySelector('[data-open-qr]'); if (toQr) toQr.addEventListener('click', () => openRow('qr'));
+  const toQr = box.querySelector('[data-open-qr]'); if (toQr) toQr.addEventListener('click', () => { const r = box.querySelector('.row[data-row="qr"]'); openRow(r && r.dataset.open === 'true' ? '' : 'qr'); });
 
   /* One PATCH per row: only what that row owns is sent. */
   const save = async (row, body, done) => {
@@ -1013,7 +996,7 @@ function bindDetail(box, c) {
     await afterChange(d && d.link);
     setStatus(`dt-status-${row}`, done, 'ok');
     // The page was drawn again: put the keyboard back on the row that was saved, not at the top of the document.
-    const head = $('detail').querySelector(`.row[data-row="${row}"] .row-head`); if (head) head.focus({ preventScroll: true });
+    const head = $('detail').querySelector(`.row[data-row="${row}"] .row-head`) || $('detail').querySelector(`.row[data-row="${row}"] input`); if (head) head.focus({ preventScroll: true });
   };
   /* After anything about the link changed: the list behind this page says the same as this page does. The saved
      link the server just returned goes into the list at once, so a slow or failed second read cannot leave the
