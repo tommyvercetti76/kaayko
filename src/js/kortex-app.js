@@ -270,7 +270,7 @@ function route() {
   $('visitor').hidden = owner; $('owner').hidden = !owner;
   document.querySelectorAll('.top-nav a').forEach(a => {
     const n = a.dataset.nav;
-    const here = owner ? n === 'manage' : (n === h || (n === 'examples' && h === 'cases') || (n === 'pricing' && h === 'connect'));
+    const here = owner ? n === 'manage' : (n === h || (n === 'features' && (h === 'how' || h === 'examples' || h === 'cases')) || (n === 'pricing' && h === 'connect'));
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   // The skip link goes to the main thing of the place you are in.
@@ -1349,3 +1349,20 @@ loadCaps();
 { const c = rawCode(); if (c && c.saved === false && knownCode()) codeSaved = false; }
 if (!location.hash && guestSession()) { try { history.replaceState(history.state, '', '#manage'); } catch {} }
 route();
+
+/* ══════════════════════════════════════════════════════════════════════
+   MOTION, for a browser with no CSS scroll timelines (the page's own sheet
+   does it without a script where they exist). Things rise as they come into
+   view. Nothing is hidden unless this ran, an observer exists and the reader
+   has not asked for less motion; what is already on screen is never hidden.
+   ══════════════════════════════════════════════════════════════════════ */
+(function reveal() {
+  try {
+    if (!window.IntersectionObserver || (window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'))) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = [...document.querySelectorAll('#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan')];
+    const io = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('rv-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+    els.forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) return; e.classList.add('rv-wait'); io.observe(e); });
+    document.documentElement.classList.add('rv-js');
+  } catch (_) { /* motion is an extra */ }
+})();

@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * front.mjs — hold kaay.link's front page to what it promises, in real headless Chrome.
+ *
+ *   node scripts/kaaylink-check/front.mjs [base-url] [out-dir]      (npm run front-check)
+ *
+ * base-url defaults to https://kaay.link/ ; a local copy works too (http://localhost:8793/).
+ * out-dir (optional, OUTSIDE the repo) gets a screenshot of every stop on the way down.
+ * It only reads the page: nothing is made, sent or stored. Exit 1 if any check fails.
+ *
+ * What it checks, at 320, 390 and 1512 wide:
+ *   · the bar says Features, Pricing, My links, and each goes somewhere that exists
+ *   · the headline and the field are on the first screen; nothing scrolls sideways
+ *   · the zebra and the demo's QR are drawn; the demo shows three addresses
+ *   · scrolling down, nothing that has come into view stays hidden (the motion is an extra)
+ *   · with "reduce motion" on, and again with scripts off, everything is there without scrolling
+ *   · no script error, no failed request, nothing blocked by the page's policy
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const BASE = process.argv[2] || 'https://kaay.link/';
+const OUT = process.argv[3] || '';
+const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+if (OUT) mkdirSync(OUT, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* What rises into view. Keep in step with the motion block in src/kortex.html. */
+const MOVING = '#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan';
+const VIEWS = [
+  { name: 'phone-320', width: 320, height: 640, mobile: true },
+  { name: 'phone-390', width: 390, height: 844, mobile: true },
+  { name: 'desktop-1512', width: 1512, height: 830, mobile: false },
+];
+
+const profile = join(tmpdir(), `kl-front-${process.pid}`);
+const port = 9800 + Math.floor(Math.random() * 150);
+const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+let up = null;
+for (let i = 0; i < 60 && !up; i++) { await sleep(200); try { up = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (_) {} }
+if (!up) { proc.kill(); console.error('Chrome did not start'); process.exit(2); }
+
+async function tab(view, { reduce = false, noScript = false } = {}) {
+  const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let id = 0; const pending = new Map(); const noise = [];
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data); const p = msg.params || {};
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
+    if (msg.method === 'Runtime.exceptionThrown') noise.push('exception: ' + (p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').split('\n')[0].slice(0, 200));
+    if (msg.method === 'Runtime.consoleAPICalled' && p.type === 'error') noise.push('console.error: ' + p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200));
+    if (msg.method === 'Log.entryAdded' && p.entry?.level === 'error') noise.push('log: ' + String(p.entry.text || '').slice(0, 200));
+    if (msg.method === 'Network.responseReceived' && p.response.status >= 400) noise.push(`http ${p.response.status} ${p.response.url.slice(0, 120)}`);
+  };
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Log.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: view.width, height: view.height, deviceScaleFactor: view.mobile ? 2 : 1, mobile: view.mobile });
+  if (reduce) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  if (noScript) await send('Emulation.setScriptExecutionDisabled', { value: true });
+  await send('Page.navigate', { url: BASE }); await sleep(3500);
+  const run = async (expression) => {
+    if (noScript) await send('Emulation.setScriptExecutionDisabled', { value: false });   // the check itself is a script
+    const out = await send('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, returnByValue: true, awaitPromise: true });
+    if (out.result?.exceptionDetails) throw new Error(out.result.exceptionDetails.exception?.description || 'evaluate failed');
+    return out.result?.result?.value;
+  };
+  const shot = async (name) => { if (!OUT) return; const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 78 }); if (s.result?.data) writeFileSync(join(OUT, name + '.jpg'), Buffer.from(s.result.data, 'base64')); };
+  return { run, shot, noise, close: () => { try { ws.close(); } catch (_) {} fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); } };
+}
+
+let failed = 0;
+const check = (where, what, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok ' : 'XX '} ${where}: ${what}${ok || !detail ? '' : '  → ' + detail}`); };
+/* In the page: which moving things are on screen (by at least `part` of their height, or of the screen) yet not fully drawn. */
+const HIDDEN = (part) => `[...document.querySelectorAll(${JSON.stringify(MOVING)})].filter((e) => { const r = e.getBoundingClientRect(); if (!r.height) return false; const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); return seen >= Math.min(r.height, innerHeight) * ${part} && Number(getComputedStyle(e).opacity) < 0.95; }).map((e) => (e.id || e.className || e.tagName) + ': ' + (e.innerText || '').trim().slice(0, 30))`;
+
+try {
+  for (const view of VIEWS) {
+    const t = await tab(view);
+    const first = await t.run(`
+      const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const nav = [...document.querySelectorAll('.top-nav a')].filter(vis);
+      const zebra = document.querySelector('.zeb img');
+      return {
+        nav: nav.map((a) => a.textContent.trim()),
+        deadNav: nav.filter((a) => !document.querySelector(a.getAttribute('href'))).map((a) => a.getAttribute('href')),
+        brandWhole: (() => { const b = document.querySelector('.top-brand'), r = b.getBoundingClientRect(), n = nav[0].getBoundingClientRect(); return b.scrollWidth <= b.clientWidth + 1 && r.left >= 0 && r.right <= n.left; })(),
+        navFits: nav.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }),
+        h1: (document.querySelector('h1') || {}).innerText, h1Top: document.querySelector('h1').getBoundingClientRect().top,
+        fieldBottom: document.querySelector('#mk-url').getBoundingClientRect().bottom, screen: innerHeight,
+        side: document.documentElement.scrollWidth - innerWidth,
+        zebra: !!zebra && zebra.complete && zebra.naturalWidth > 0,
+        qr: !!document.querySelector('.how-qr svg path'), addresses: document.querySelectorAll('.how-dest li').length,
+        features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('.case').length, plans: document.querySelectorAll('.plan').length,
+        brokenImages: [...document.images].filter((i) => i.complete && !i.naturalWidth && i.loading !== 'lazy').map((i) => i.src.slice(-50)),
+        timelines: CSS.supports('animation-timeline: view()'),
+      };`);
+    const w = view.name;
+    check(w, 'the bar says Features, Pricing, My links', JSON.stringify(first.nav) === JSON.stringify(['Features', 'Pricing', 'My links']), JSON.stringify(first.nav));
+    check(w, 'every bar link goes somewhere', first.deadNav.length === 0, first.deadNav.join(' '));
+    check(w, 'the bar fits the screen', first.navFits);
+    check(w, 'the name in the bar is whole', first.brandWhole);
+    check(w, 'the headline is on the first screen', first.h1Top > 0 && first.h1Top < first.screen, `top ${Math.round(first.h1Top)}`);
+    check(w, 'the field is on the first screen', first.fieldBottom <= first.screen, `bottom ${Math.round(first.fieldBottom)} of ${first.screen}`);
+    check(w, 'nothing scrolls sideways', first.side <= 1, `${first.side}px`);
+    check(w, 'the zebra is drawn', first.zebra);
+    check(w, 'the demo has a QR and three addresses', first.qr && first.addresses === 3, `${first.addresses}`);
+    check(w, 'nine features, three examples, three plans', first.features === 9 && first.examples === 3 && first.plans === 3, `${first.features}/${first.examples}/${first.plans}`);
+    check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
+    await t.shot(`${w}--0`);
+
+    // Down the page a screen at a time: whatever is mostly in view must be drawn.
+    const stops = await t.run(`const out = []; const step = Math.round(innerHeight * 0.8); let i = 0;
+      for (let y = step; ; y += step) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 900)); out.push({ y: Math.round(scrollY), hidden: ${HIDDEN(0.75)} }); if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2 || ++i > 40) break; }
+      return out;`);
+    const stuck = stops.filter((s) => s.hidden.length);
+    check(w, `scrolling down (${stops.length} stops): nothing in view stays hidden`, stuck.length === 0, stuck.slice(0, 2).map((s) => `at ${s.y}: ${s.hidden.slice(0, 3).join(' | ')}`).join('; '));
+    if (OUT) { for (const [i, f] of [0.2, 0.4, 0.6, 0.8].entries()) { await t.run(`scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ${f}); await new Promise((r) => setTimeout(r, 900));`); await t.shot(`${w}--${i + 1}`); } }
+    const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform };`);
+    if (first.timelines) check(w, 'the progress line follows the scroll', bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
+    check(w, 'no script error, failed request or blocked resource', t.noise.length === 0, t.noise.slice(0, 3).join(' · '));
+    t.close();
+
+    // Less motion asked for: all of it is there at once, and nothing is running.
+    const calm = await tab(view, { reduce: true });
+    const c = await calm.run(`const hidden = [...document.querySelectorAll(${JSON.stringify(MOVING)})].filter((e) => Number(getComputedStyle(e).opacity) < 0.95).length; return { hidden, running: document.getAnimations().filter((a) => a.playState === 'running').length };`);
+    check(w, 'reduce motion: nothing is hidden and nothing moves', c.hidden === 0 && c.running === 0, `${c.hidden} hidden, ${c.running} running`);
+    calm.close();
+
+    // Scripts off: the page's words and its doors are still all there.
+    const plain = await tab(view, { noScript: true });
+    const p = await plain.run(`return { h1: !!document.querySelector('h1') && document.querySelector('h1').getBoundingClientRect().height > 0, sections: ['how', 'features', 'examples', 'pricing'].filter((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 40; }).length, waiting: document.querySelectorAll('.rv-wait').length };`);
+    check(w, 'scripts off: the headline and all four sections are there', p.h1 && p.sections === 4 && p.waiting === 0, JSON.stringify(p));
+    plain.close();
+  }
+} finally { proc.kill('SIGTERM'); await sleep(600); rmSync(profile, { recursive: true, force: true }); }
+
+console.log(failed ? `\n${failed} check(s) FAILED on ${BASE}` : `\nall checks passed on ${BASE}`);
+process.exit(failed ? 1 : 0);

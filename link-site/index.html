@@ -86,7 +86,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/kaaylink/icon-180.png?v=1">
   <link rel="preload" as="image" type="image/webp" href="/assets/kaaylink/zebra.webp?v=1">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261208b">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261209a">
   <style>
 /* ================================================================
    kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
@@ -577,7 +577,10 @@ details.fold > .fold-in { padding:4px 14px 16px }
 /* ── the zebra, 8 Dec 2026: kaay.link's mascot (Forge, plains-zebra seed 13000; scripts/kaaylink-zebra.py).
    Stripes are a barcode, so a gold line scans it once as the page opens and again when it is pressed.
    It is a picture, never a control: nothing depends on it and it stays still for reduced motion. ── */
-.top-brand { gap:8px }
+.top-brand { gap:8px; flex:none; overflow:visible }
+.top-nav { min-width:0 }
+@media (max-width:430px) { .top-brand { font-size:1.2rem; letter-spacing:.06em; gap:6px } .top-zeb { width:26px; height:26px } .top-nav { gap:2px } .top-nav a { padding:0 5px; font-size:.94rem } }
+@media (max-width:340px) { .top-brand { font-size:1.06rem; letter-spacing:.04em } .top-nav a { padding:0 4px; font-size:.86rem } }
 .top-zeb { width:30px; height:30px; flex:none; display:block }
 .zeb { position:relative; width:clamp(128px,34vw,208px); aspect-ratio:880/775; margin:0 auto 12px; -webkit-tap-highlight-color:transparent }
 .zeb img { display:block; width:100%; height:100% }
@@ -593,6 +596,60 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=1) center/contain no-repeat }
 .foot-zeb { display:block; width:64px; height:auto; margin:0 0 6px; opacity:.9; transform:scaleX(-1) }
 @media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:none } }
+/* ── motion, 9 Dec 2026: the page answers the scroll. Every rule here is an extra: with no support, with reduced
+   motion, or with scripts off, everything is simply there. Only transform and opacity move, so a slow phone
+   pays nothing for it. scripts/kaaylink-check/front.mjs holds the page to that. ── */
+.top { background:rgba(7,11,24,.82); -webkit-backdrop-filter:saturate(150%) blur(14px); backdrop-filter:saturate(150%) blur(14px) }
+.top::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:linear-gradient(90deg,var(--gold),var(--gold-bright)); transform-origin:0 50%; transform:scaleX(0); pointer-events:none }
+.how-demo { display:grid; gap:18px; justify-items:center; max-width:760px; margin:8px auto 0; padding:26px 18px; border:1px solid var(--line-soft); border-radius:18px; background:linear-gradient(180deg,var(--plate),rgba(12,18,38,.55)) }
+.how-print { display:grid; gap:10px; justify-items:center; padding:16px 16px 12px; background:#f4f0e6; border-radius:12px; box-shadow:0 24px 50px -24px rgba(0,0,0,.9); transform:rotate(-2deg) }
+.how-qr { position:relative; display:block; width:132px; height:132px; overflow:hidden; border-radius:4px }
+.how-qr svg { display:block; width:100%; height:100%; shape-rendering:crispEdges }
+.how-beam { position:absolute; left:0; right:0; top:0; height:26%; background:linear-gradient(180deg,transparent,rgba(205,171,107,.55) 70%,#cdab6b); transform:translateY(-110%); mix-blend-mode:multiply }
+.how-print figcaption { font-family:var(--mono); font-size:.86rem; color:#17120a }
+.how-arrow svg { display:block; width:48px; height:24px; fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(90deg) }
+.how-goes { display:grid; gap:8px; justify-items:center; width:100%; min-width:0 }
+.how-dest { list-style:none; display:grid; gap:8px; width:100%; max-width:340px }
+.how-dest li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--field); font-family:var(--mono); font-size:.86rem; color:var(--fg); overflow-wrap:anywhere }
+.how-dest li span { flex:none; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--gold-bright); min-width:3.2em }
+.how-steps { list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:760px; margin:14px auto 0 }
+.how-steps li { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; min-width:0 }
+.how-steps b { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:1px solid var(--gold-line); font-family:var(--display); font-weight:400; font-size:1.06rem; color:var(--gold-bright) }
+.how-steps span { font-size:1.06rem; line-height:1.2; color:#fff }
+.how-steps small { display:block; margin-top:3px; font-size:.86rem; line-height:1.3; color:var(--dim) }
+@media (min-width:720px) {
+  .how-demo { grid-template-columns:auto auto minmax(0,340px); justify-content:center; align-items:center; gap:34px; padding:38px 28px }
+  .how-arrow svg { transform:none }
+  .how-goes { justify-items:start }
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* the demo: the code is scanned, and the one live address is lit, in turn */
+  .how-beam { animation:how-beam 3s cubic-bezier(.5,0,.3,1) infinite }
+  .how-dest li { animation:how-live 9s linear infinite }
+  .how-dest li:nth-child(2) { animation-delay:3s } .how-dest li:nth-child(3) { animation-delay:6s }
+  /* browsers without scroll timelines: kortex-app.js marks what has come into view */
+  .rv-js .rv-wait { opacity:0; transform:translateY(22px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1) }
+  .rv-js .rv-wait.rv-in { opacity:1; transform:none }
+}
+@keyframes how-beam { 0%,12% { transform:translateY(-110%) } 55%,100% { transform:translateY(400%) } }
+@keyframes how-live { 0%,30% { border-color:var(--gold); background:rgba(205,171,107,.12); box-shadow:0 0 0 4px rgba(205,171,107,.12) } 34%,100% { border-color:var(--line); background:var(--field); box-shadow:none } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .top::after { animation:kl-progress linear both; animation-timeline:scroll(root block) }
+    .zeb { animation:kl-walk linear both; animation-timeline:scroll(root block); animation-range:0 420px }
+    #visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan, #pricing > .small, #connect > :not(h2) {
+      animation:kl-rise linear both; animation-timeline:view(); animation-range:entry 0% entry 55% }
+    .can > li:nth-child(2n), .how-steps > li:nth-child(2), .plan:nth-child(2) { animation-range:entry 8% entry 63% }
+    .can > li:nth-child(3n), .how-steps > li:nth-child(3), .plan:nth-child(3) { animation-range:entry 16% entry 70% }
+    .how-print { animation:kl-settle linear both; animation-timeline:view(); animation-range:entry 0% cover 45% }
+    .case-pic img { animation:kl-pan linear both; animation-timeline:view(); animation-range:entry 0% exit 100% }
+  }
+}
+@keyframes kl-progress { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+@keyframes kl-walk { from { transform:none; opacity:1 } to { transform:translateX(64px); opacity:0 } }
+@keyframes kl-rise { from { opacity:0; transform:translateY(34px) scale(.985) } to { opacity:1; transform:none } }
+@keyframes kl-settle { from { transform:rotate(-9deg) translateY(18px) scale(.92) } to { transform:rotate(-2deg) } }
+@keyframes kl-pan { from { transform:scale(1.14) translateY(-4%) } to { transform:scale(1) translateY(0) } }
 @media (prefers-reduced-motion:reduce) { .can-row, .go-row { transition:none } .can-row:hover { transform:none } }
   </style>
 </head>
@@ -606,7 +663,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
   <div class="wrap top-in">
     <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><img class="top-zeb" src="/assets/kaaylink/zebra-head.webp?v=1" alt="" width="30" height="30" decoding="async">KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
-      <a href="#examples" data-nav="examples">Examples</a>
+      <a href="#features" data-nav="features">Features</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
       <a href="#manage" data-nav="manage">My links</a>
     </nav>
@@ -821,8 +878,33 @@ details.fold > .fold-in { padding:4px 14px 16px }
     </div>
   </section>
 
+  <section class="wrap sec how" id="how" aria-labelledby="how-h">
+    <h2 id="how-h">Print it once. Point it anywhere.</h2>
+    <p class="lead">The code never changes. Where it goes is yours to change.</p>
+    <div class="how-demo">
+      <figure class="how-print">
+        <span class="how-qr"><svg viewBox="-2 -2 29 29" role="img" aria-label="A QR code"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path fill="#0a1130" d="M0 0h7v1h-7zM9 0h2v1h-2zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h5v1h-5zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h3v1h-3zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h5v1h-5zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h3v1h-3zM12 8h3v1h-3zM17 8h2v1h-2zM21 8h3v1h-3zM2 9h1v1h-1zM9 9h4v1h-4zM14 9h2v1h-2zM19 9h5v1h-5zM1 10h2v1h-2zM5 10h5v1h-5zM11 10h2v1h-2zM14 10h3v1h-3zM18 10h4v1h-4zM23 10h2v1h-2zM2 11h1v1h-1zM4 11h2v1h-2zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM15 13h2v1h-2zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h4v1h-4zM13 14h3v1h-3zM18 14h4v1h-4zM23 14h2v1h-2zM0 15h1v1h-1zM4 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h3v1h-3zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM5 16h2v1h-2zM9 16h1v1h-1zM12 16h3v1h-3zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h2v1h-2zM12 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM14 19h3v1h-3zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h2v1h-2zM15 20h6v1h-6zM22 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM12 21h3v1h-3zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h2v1h-2zM16 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM16 23h1v1h-1zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h3v1h-3zM15 24h2v1h-2zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg><span class="how-beam" aria-hidden="true"></span></span>
+        <figcaption>kaay.link/menu</figcaption>
+      </figure>
+      <span class="how-arrow" aria-hidden="true"><svg viewBox="0 0 48 24"><path d="M2 12h42M36 4l8 8-8 8"/></svg></span>
+      <div class="how-goes">
+        <span class="label">Goes to</span>
+        <ul class="how-dest">
+          <li><span>Mon</span>your-site.com/lunch</li>
+          <li><span>Fri</span>your-site.com/weekend-menu</li>
+          <li><span>Later</span>your-site.com/new-address</li>
+        </ul>
+      </div>
+    </div>
+    <ol class="how-steps">
+      <li><b>1</b><span>Make it<small>paste an address</small></span></li>
+      <li><b>2</b><span>Print it<small>menus, posters, cards</small></span></li>
+      <li><b>3</b><span>Change it<small>any time, same code</small></span></li>
+    </ol>
+  </section>
+
   <section class="wrap sec" id="features" aria-labelledby="features-h">
-    <h2 id="features-h">What every link can do</h2>
+    <h2 id="features-h">Features</h2>
     <p class="lead">Tap one to see it on a real link.</p>
     <ul class="can">
       <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to <span>change it any time</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
@@ -1057,8 +1139,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261208b"></script>
-<script src="/js/kortex-app.js?v=20261208b"></script>
-<script src="/js/kaaylink-invite.js?v=20261208b"></script>
+<script src="/js/kortex-views.js?v=20261209a"></script>
+<script src="/js/kortex-app.js?v=20261209a"></script>
+<script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>
