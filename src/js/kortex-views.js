@@ -632,6 +632,17 @@ function variationOf(link) {
     const rest = rows.slice(keepN);
     return rows.slice(0, keepN).concat({ label: restLabel(rest.length), n: rest.reduce((s, r) => s + r.n, 0), last: true });
   }
+  /** What time of day, scanned or tapped, which phone, where: the four lists any set of scans can answer. */
+  function commonAsks(pts) {
+    const n = pts.length;
+    const bands = [['Morning', '6 am to noon', h => h >= 6 && h < 12], ['Afternoon', 'noon to 5 pm', h => h >= 12 && h < 17], ['Evening', '5 pm to 10 pm', h => h >= 17 && h < 22], ['Night', '10 pm to 6 am', h => h >= 22 || h < 6]]
+      .map(([label, note, test]) => ({ label, note, n: pts.filter(p => test(localHour(p.ms))).length }));
+    const qr = pts.filter(p => p.source === 'qr').length, taps = pts.filter(p => p.source === 'link').length;
+    const how = [{ label: 'Scanned the QR code', n: qr }, { label: 'Tapped the link', n: taps }, { label: 'Not known', n: n - qr - taps }].filter(r => r.n);
+    const phones = tallyOf(pts.map(p => ({ v: phoneName(p) })), 'v').map(r => ({ label: r.value, n: r.clicks }));
+    const places = foldRows(tallyOf(pts.map(p => ({ v: placeName(p.country) })), 'v'), 5, k => `${k} other countries`);
+    return askHtml('What time of day?', bands, { keep: true, aside: 'by your clock' }) + askHtml('Scanned or tapped?', how) + askHtml('iPhone or Android?', phones) + askHtml('Where were they?', places, { keep: true });
+  }
   function plainDays(pts) {
     const byDay = new Map(); pts.forEach(p => { const k = localDayKey(p.ms); byDay.set(k, (byDay.get(k) || 0) + 1); });
     const keys = [...byDay.keys()].sort(), today = localDayKey(Date.now());
@@ -687,12 +698,7 @@ function variationOf(link) {
     const campaign = ['campaignLift', 'roi'].map(k => insights[k]).filter(f => f && f.status !== 'none' && !f.insufficient && !look.includes(f));
 
     const dayChart = n ? plainDays(pts) : null;
-    const bands = [['Morning', '6 am to noon', h => h >= 6 && h < 12], ['Afternoon', 'noon to 5 pm', h => h >= 12 && h < 17], ['Evening', '5 pm to 10 pm', h => h >= 17 && h < 22], ['Night', '10 pm to 6 am', h => h >= 22 || h < 6]]
-      .map(([label, note, test]) => ({ label, note, n: pts.filter(p => test(localHour(p.ms))).length }));
     const qr = pts.filter(p => p.source === 'qr').length, taps = pts.filter(p => p.source === 'link').length;
-    const how = [{ label: 'Scanned the QR code', n: qr }, { label: 'Tapped the link', n: taps }, { label: 'Not known', n: n - qr - taps }].filter(r => r.n);
-    const phones = tallyOf(pts.map(p => ({ v: phoneName(p) })), 'v').map(r => ({ label: r.value, n: r.clicks }));
-    const places = foldRows(tallyOf(pts.map(p => ({ v: placeName(p.country) })), 'v'), 5, k => `${k} other countries`);
     const rp = insights.repeatPattern && !insights.repeatPattern.insufficient && insights.repeatPattern.detail;
     const back = people && rp && rp.people ? [{ label: 'Scanned once', n: rp.once || 0 }, { label: 'Twice', n: rp.twice || 0 }, { label: 'Three times or more', n: rp.more || 0 }] : [];
     const sent = schedule ? [{ label: 'The day address', n: pts.filter(p => !p.win).length }, { label: 'The night address', n: pts.filter(p => p.win).length }] : [];
@@ -711,10 +717,7 @@ function variationOf(link) {
       ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><div class="ki-grid">${look.map(f => insightCard(f, !readOnly)).join('')}</div></section>` : ''}
       ${dayChart ? `<section class="ps-days"><h4>Day by day${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
       <div class="ps-grid">
-        ${askHtml('What time of day?', bands, { keep: true, aside: 'by your clock' })}
-        ${askHtml('Scanned or tapped?', how)}
-        ${askHtml('iPhone or Android?', phones)}
-        ${askHtml('Where were they?', places, { keep: true })}
+        ${commonAsks(pts)}
         ${askHtml('Do people come back?', back, { keep: true })}
         ${askHtml('Which address did they get?', sent, { keep: true })}
         ${askHtml('Tapped from which site?', refs, { keep: true, total: taps || null, aside: `of ${plainCount(taps, 'tap')}` })}
@@ -731,7 +734,42 @@ function variationOf(link) {
     container.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => { b.closest('details').open = false; if (onAction) onAction(found(b), { dismissed: b.dataset.dismiss }); }));
   }
 
+  /* ── Every link of one owner together (the free page's "All my links together") ──
+     The same shape as one link's scans: the numbers, each link as one line you can press (busiest first), what
+     needs a look, a week of bars, then the four lists. data = the workspace analytics response. */
+  function renderPlainOverview(container, data, { onOpen } = {}) {
+    if (!container) return;
+    const links = (data && data.links) || [], days = (data && data.window && data.window.days) || 7;
+    const pts = ((data && data.points) || []).map(p => ptOf(p, true));
+    const total = links.reduce((s, l) => s + (l.events || 0), 0), lost = links.reduce((s, l) => s + (l.lost || 0), 0), life = links.reduce((s, l) => s + (l.lifetime || 0), 0);
+    const nums = [`<div><b>${num(total)}</b><span>${total === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div>`, `<div><b>${num(links.length)}</b><span>${links.length === 1 ? 'link' : 'links'}</span></div>`];
+    if (life) nums.push(`<div><b>${num(life)}</b><span>since they were made</span></div>`);
+    const byScans = [...links].sort((x, y) => (y.events || 0) - (x.events || 0) || (y.lifetime || 0) - (x.lifetime || 0));
+    const max = Math.max(1, ...byScans.map(l => l.events || 0));
+    const stateOf = l => l.status === 'blocked' ? 'stopped' : l.status === 'held' ? 'being checked' : !l.enabled ? 'paused' : '';
+    const linkRow = l => { const st = stateOf(l), n = l.events || 0;
+      return `<li${n && n === max ? ' class="is-top"' : ''}><button type="button" class="ps-open" data-code="${esc(l.code)}"><span class="ps-l">${esc(l.title || l.code)}${st ? ` <small>${st}</small>` : ''}${l.lost ? ` <small class="ps-warn">${num(l.lost)} did not get through</small>` : ''}</span><span class="ps-bar"><i style="width:${n ? Math.max(2, Math.round(n / max * 100)) : 0}%"></i></span><b>${num(n)}</b><em>${total ? pct(n / total) : ''}</em></button></li>`; };
+    const look = byScans.filter(l => l.topIssue && l.topIssue.action && l.topIssue.action.label).slice(0, 3);
+    const insights = (data && data.insights) || {};
+    const across = ['placementPerformance', 'safetyImpact', 'utmHealth', 'anomalies'].map(k => insights[k]).filter(f => f && !f.insufficient && (f.status === 'warn' || (f.key === 'placementPerformance' && f.status !== 'none')));
+    const dayChart = pts.length ? plainDays(pts) : null;
+    container.innerHTML = `<div class="ps">
+      <div class="ps-nums">${nums.join('')}</div>
+      ${lost ? `<p class="ps-trend">${num(lost)} ${lost === 1 ? 'scan' : 'scans'} did not get through.</p>` : ''}
+      ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><ul class="ps-todo">${look.map(l => `<li><span><b>${esc(l.title || l.code)}</b> ${esc(plainText(l.topIssue.headline))}</span><button type="button" class="ki-cta" data-fix="${esc(l.code)}">${esc(l.topIssue.action.label)}</button></li>`).join('')}</ul></section>` : ''}
+      <section class="ps-ask ps-links"><h4>Link by link <small>busiest first; press one to open it</small></h4><ul>${byScans.map(linkRow).join('')}</ul></section>
+      ${data && data.droppedLinks ? `<p class="ps-trend">${num(data.droppedLinks)} more ${data.droppedLinks === 1 ? 'link is' : 'links are'} not counted here.</p>` : ''}
+      ${dayChart ? `<section class="ps-days"><h4>Day by day, all together${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
+      ${pts.length ? `<div class="ps-grid">${commonAsks(pts)}</div>` : '<p class="ps-none">No scans in this time. Scan one of your codes with your own phone to try it.</p>'}
+      ${across.length ? `<section class="ps-look"><h4>Across your links</h4><div class="ki-grid">${across.map(f => insightCard(f)).join('')}</div></section>` : ''}
+    </div>`;
+    attachTips(container);
+    const byCode = new Map(links.map(l => [l.code, l]));
+    container.querySelectorAll('.ps-open').forEach(b => b.addEventListener('click', () => { if (onOpen) onOpen(b.dataset.code, null); }));
+    container.querySelectorAll('[data-fix]').forEach(b => b.addEventListener('click', () => { const l = byCode.get(b.dataset.fix); if (onOpen && l) onOpen(l.code, l.topIssue); }));
+  }
+
   window.KortexViews = {
-    renderPlainScans, placeName,
+    renderPlainScans, renderPlainOverview, placeName,
     renderInsights, renderActionCenter, renderWorkspaceQueue, setPlain, plainSummary, ptOf, ptOfLost, tallyOf, radarAxes, pct, viewsHtml, mountViews, drawSky, variationOf, localHour, localDow, esc, fmtDate, stripScheme, showTip, hideTip, attachTips };
 })();

@@ -85,7 +85,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261207b">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261208a">
   <style>
 /* ================================================================
    kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
@@ -473,8 +473,18 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ps-bar i { display:block; height:100%; background:var(--gold-line); border-radius:3px }
 .ps-ask li.is-top { color:#fff } .ps-ask li.is-top .ps-bar i { background:var(--gold) }
 .ps-ok { margin-top:20px }
+.ps-links { margin-top:22px }
+.ps-links li { display:block; padding:0 }
+.ps-open { display:grid; grid-template-columns:minmax(0,1fr) 3.2em 2.8em; grid-template-areas:"l n p" "bar bar bar"; gap:4px 8px; align-items:baseline; width:100%; min-height:48px; padding:9px 0 10px; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer }
+.ps-open:hover .ps-l { color:var(--gold-bright); text-decoration:underline; text-underline-offset:3px }
+.ps-warn { color:var(--warn, #e7ab4b) !important }
+.ps-todo { list-style:none; margin:0; padding:0 }
+.ps-todo li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; padding:10px 0; border-bottom:1px solid var(--line-soft); font-size:.98rem; color:var(--muted) }
+.ps-todo li b { color:#fff; font-weight:600; margin-right:6px }
+.ps-todo .ki-cta { background:none; border:0; color:var(--gold-bright); cursor:pointer; padding:0 }
 @media (min-width:720px) { .ps-grid { grid-template-columns:repeat(2, minmax(0,1fr)) } .ps-days .bars { height:150px; max-width:640px }
-  .ps-ask li { grid-template-columns:minmax(0,12.5em) minmax(40px,1fr) 3.2em 2.8em; grid-template-areas:"l bar n p"; align-items:center } }
+  .ps-ask li, .ps-open { grid-template-columns:minmax(0,12.5em) minmax(40px,1fr) 3.2em 2.8em; grid-template-areas:"l bar n p"; align-items:center }
+  .ps-links li { display:block } .ps-open { grid-template-columns:minmax(0,20em) minmax(40px,1fr) 3.2em 2.8em } }
 .kl .k-table { font-variant-numeric:lining-nums tabular-nums }
 
 /* ── wider screens: the same column, used sideways ── */
@@ -1025,8 +1035,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261207b"></script>
-<script src="/js/kortex-app.js?v=20261207b"></script>
-<script src="/js/kaaylink-invite.js?v=20261207b"></script>
+<script src="/js/kortex-views.js?v=20261208a"></script>
+<script src="/js/kortex-app.js?v=20261208a"></script>
+<script src="/js/kaaylink-invite.js?v=20261208a"></script>
 </body>
 </html>

@@ -23,62 +23,72 @@
     $('r-title').textContent = title; $('r-sub').textContent = '';
     $('r-error-text').textContent = text; $('r-retry').hidden = !canRetry; $('r-error').hidden = false;
   }
-  function fill(id, html) { const el = $(id); el.innerHTML = html; el.hidden = !html; }
-
-  function statHtml(value, label, cls) { return `<div class="stat${cls ? ` ${cls}` : ''}"><b>${esc(value)}</b><span>${esc(label)}</span></div>`; }
-  function totalsHtml(t, days) {
-    return `<div class="stat-row">${statHtml(t.useful, `useful visits, ${days} days`, 'useful')}${statHtml(t.lost, 'lost', 'lost')}${statHtml(t.rescued, 'rescued', 'rescued')}${statHtml(pct(t.usefulRate), 'useful rate')}</div>
-      <p class="note">${plural(t.observed, 'scan')} observed: <b>${t.delivered}</b> reached the destination, <b>${t.rescued}</b> went to the fallback, <b>${t.lost}</b> reached nothing.</p>`;
+  const num = n => Number(n || 0).toLocaleString();
+  let regionNames; try { regionNames = new Intl.DisplayNames(undefined, { type: 'region' }); } catch (e) { regionNames = null; }
+  /* The report folds small groups into 'other' on the server; everything else arrives as a code. */
+  function placeName(v) {
+    const c = String(v || '').toUpperCase();
+    if (v === 'other') return 'Other countries';
+    if (!/^[A-Z]{2}$/.test(c) || c === 'XX' || c === 'ZZ') return 'Unknown';
+    try { return (regionNames && regionNames.of(c)) || c; } catch (e) { return c; }
   }
-  function findingsHtml(findings) {
-    if (!findings || !findings.length) return '';
-    return `<h5>What the scans say</h5><ul class="findings">${findings.map(f => `<li class="finding ${esc(f.status)}"><i aria-hidden="true"></i><div><h6>${esc(f.title)}</h6><p>${esc(f.headline)}</p></div></li>`).join('')}</ul>`;
+  const DEVICE = { mobile: 'Phone', desktop: 'Computer', tablet: 'Tablet', other: 'Something else' };
+  /* The same list the owner sees: one line per answer, busiest first, 'other' last. */
+  function askHtml(question, rows, keep) {
+    const list = keep ? rows : rows.filter(r => !r.last).sort((a, b) => b.n - a.n).concat(rows.filter(r => r.last));
+    const sum = list.reduce((s, r) => s + r.n, 0), max = Math.max(1, ...list.map(r => r.n));
+    if (!sum || !list.length) return '';
+    return `<section class="ps-ask"><h4>${esc(question)}</h4><ul>${list.map(r => `<li${r.n === max ? ' class="is-top"' : ''}><span class="ps-l">${esc(r.label)}</span><span class="ps-bar"><i style="width:${r.n ? Math.max(2, Math.round(r.n / max * 100)) : 0}%"></i></span><b>${num(r.n)}</b><em>${pct(r.n / sum)}</em></li>`).join('')}</ul></section>`;
   }
-  function splitHtml(split) {
-    if (!split) return '';
-    return `<h5>QR scans and link taps</h5><div class="split"><div><b>${esc(split.qr)}</b><span>QR scans · ${esc(pct(split.qrShare))}</span></div><div><b>${esc(split.tap)}</b><span>taps on the link</span></div></div>`;
-  }
-  function timelineHtml(timeline) {
+  /* Days arrive as YYYY-MM-DD in the report's own time zone: read as calendar days, never shifted by the viewer's clock. */
+  function daysHtml(timeline) {
     if (!timeline || !timeline.length) return '';
-    const max = Math.max(1, ...timeline.map(d => d.useful));
-    return `<h5>Useful visits by day</h5><div class="bars${timeline.length > 10 ? ' dense' : ''}">${timeline.map(d => `<div class="bar" title="${esc(d.date)}: ${plural(d.useful, 'useful visit')}"><i style="height:${Math.max(2, Math.round(d.useful / max * 100))}%"></i><span>${esc(String(d.date).slice(5))}</span></div>`).join('')}</div>`;
+    const days = timeline.map(d => { const [y, m, dd] = String(d.date).split('-').map(Number); return { d: new Date(y, m - 1, dd), n: Number(d.useful) || 0 }; });
+    const max = Math.max(1, ...days.map(x => x.n)), week = days.length <= 8, dense = days.length > 10;
+    const best = days.reduce((a, b) => b.n > a.n ? b : a, days[0]);
+    const label = (x, i) => week ? x.d.toLocaleDateString(undefined, { weekday: 'short' }) : (i === 0 || x.d.getDate() === 1 ? x.d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : String(x.d.getDate()));
+    const long = x => x.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+    return `<section class="ps-days"><h4>Day by day${best.n && days.length > 1 ? ` <small>busiest: ${esc(long(best))}, ${num(best.n)}</small>` : ''}</h4><div class="bars${dense ? ' dense' : ''}">${days.map((x, i) => `<div class="bar" title="${esc(long(x))}: ${plural(x.n, 'scan')}"><i style="height:${x.n ? Math.max(2, Math.round(x.n / max * 100)) : 0}%">${dense || !x.n ? '' : `<b class="bar-n">${num(x.n)}</b>`}</i><span>${esc(label(x, i))}</span></div>`).join('')}</div></section>`;
   }
-  function rowsHtml(title, rows) {
-    if (!rows || !rows.length) return '';
-    const total = rows.reduce((s, r) => s + r.count, 0), max = Math.max(1, ...rows.map(r => r.count));
-    return `<h5>${esc(title)}</h5><ul class="rows">${rows.map(r => `<li><span>${esc(r.value)}</span><b>${esc(r.count)}</b><small>${esc(pct(r.count / Math.max(1, total)))}</small><em style="width:${Math.round(r.count / max * 100)}%"></em></li>`).join('')}</ul>`;
+  /* Two findings say something the lists do not: the trend and the busiest time. The rest repeat a list or a number. */
+  const SAY = { trend: 'More or fewer than before?', bestWindow: 'When do people scan it?' };
+  function sayHtml(findings) {
+    const list = (findings || []).filter(f => SAY[f.key] && f.status !== 'none' && f.headline);
+    return list.map(f => `<section class="ps-say"><h4>${SAY[f.key]}</h4><p>${esc(f.headline)}</p></section>`).join('');
   }
-  /* Each campaign period arrives as useful visits per day, or null while that period has no length yet. */
   function campaignHtml(campaign) {
     if (!campaign) return '';
-    const cells = [['before', 'before the campaign'], ['during', 'during the campaign'], ['after', 'after the campaign']]
-      .map(([k, label]) => statHtml(typeof campaign[k] === 'number' ? campaign[k] : '—', `useful visits a day ${label}`));
-    return `<h5>Campaign window</h5><div class="stat-row">${cells.join('')}</div>`;
+    const rows = [['before', 'Before the campaign'], ['during', 'During it'], ['after', 'After it']].filter(([k]) => typeof campaign[k] === 'number').map(([k, label]) => ({ label, n: campaign[k] }));
+    if (!rows.length) return '';
+    return `<section class="ps-say"><h4>The campaign <small>scans a day</small></h4><p>${rows.map(r => `${esc(r.label)}: <b>${esc(r.n)}</b>`).join(' · ')}</p></section>`;
+  }
+  function bodyHtml(report, days) {
+    const t = report.totals, split = report.qrSplit;
+    const reached = t.observed - t.lost;
+    const nums = `<div class="ps-nums"><div><b>${num(t.observed)}</b><span>${t.observed === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div><div><b>${num(reached)}</b><span>reached the page</span></div></div>`;
+    const through = t.lost || t.rescued
+      ? askHtml('Did everyone get through?', [{ label: 'Reached the page', n: t.delivered }, { label: 'Sent to the backup address', n: t.rescued }, { label: 'Did not get through', n: t.lost }].filter(r => r.n), true)
+      : '';
+    const how = split ? askHtml('Scanned or tapped?', [{ label: 'Scanned the QR code', n: split.qr }, { label: 'Tapped the link', n: split.tap }].filter(r => r.n)) : '';
+    const devices = askHtml('On what?', (report.devices || []).map(r => ({ label: DEVICE[r.value] || r.value, n: r.count, last: r.value === 'other' })));
+    const places = askHtml('Where were they?', (report.countries || []).map(r => ({ label: placeName(r.value), n: r.count, last: r.value === 'other' })));
+    return `${nums}${daysHtml(report.timeline)}<div class="ps-grid">${how}${devices}${places}${through}</div>${through ? '' : '<p class="ps-ok" style="margin-top:20px">Every scan reached the page.</p>'}${sayHtml(report.findings)}${campaignHtml(report.campaign)}`;
   }
 
   function render(report) {
     const { link, window: win, totals } = report;
     const name = link.title || link.code;
-    document.title = `${name} · kaay.link report`;
+    document.title = `${name} · kaay.link`;
     $('r-title').textContent = name;
-    $('r-sub').textContent = `${win.days}-day window · ${fmtDate(win.from)} to ${fmtDate(win.to)} · ${win.timeZone || tz}`;
+    $('r-sub').textContent = `${fmtDate(win.from)} to ${fmtDate(win.to)}`;
     $('r-qr').src = link.qrUrl; $('r-qr').alt = `QR code for ${name}`;
-    $('r-meta').innerHTML = `<b>${esc(stripScheme(link.shortUrl))}</b><br><span style="color:var(--faint)">scan it: it really goes there</span>`;
+    $('r-meta').innerHTML = `<b>${esc(stripScheme(link.shortUrl))}</b>A real code: scan it.`;
     $('r-placement').innerHTML = link.placement ? `<span class="tag">${esc(link.placement)}</span>` : '';
-    $('r-window').textContent = `Counts cover the ${win.days} days ending ${fmtDate(win.to)}, in the ${win.timeZone || tz} time zone.`;
-    $('r-shared').textContent = `Shared ${fmtDate(report.sharedAtMs)}${report.expiresAtMs ? `; this address stops working on ${fmtDate(report.expiresAtMs)}.` : '; the owner can withdraw it at any time.'}`;
-    if (report.notEnoughActivity || !totals) {
-      fill('r-totals', '<div class="quiet"><p class="note"><b>Not enough activity yet.</b> This report opens up once the link has been scanned about ten times in the window, so that no single person can be picked out of the numbers.</p></div>');
-      ['r-findings', 'r-split', 'r-timeline', 'r-devices', 'r-countries', 'r-campaign'].forEach(id => fill(id, ''));
-    } else {
-      fill('r-totals', totalsHtml(totals, win.days));
-      fill('r-findings', findingsHtml(report.findings));
-      fill('r-split', splitHtml(report.qrSplit));
-      fill('r-timeline', timelineHtml(report.timeline));
-      fill('r-devices', rowsHtml('Devices', report.devices));
-      fill('r-countries', rowsHtml('Countries', report.countries));
-      fill('r-campaign', campaignHtml(report.campaign));
-    }
+    $('r-window').textContent = `Days are counted in the ${win.timeZone || tz} time zone.`;
+    $('r-shared').textContent = `Shared ${fmtDate(report.sharedAtMs)}${report.expiresAtMs ? `; this page stops working on ${fmtDate(report.expiresAtMs)}.` : '; the owner can take it down at any time.'}`;
+    $('r-body').innerHTML = report.notEnoughActivity || !totals
+      ? '<div class="quiet"><p class="note"><b>Not enough scans yet.</b> The numbers show once the link has about ten scans in this time, so no single person can be picked out.</p></div>'
+      : bodyHtml(report, win.days);
     $('r-error').hidden = true; $('report').hidden = false;
   }
 

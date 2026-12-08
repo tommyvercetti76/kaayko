@@ -1245,13 +1245,9 @@ async function loadOverview(ws) {
   $('ov-queue').innerHTML = ''; $('ov-views-host').innerHTML = '<p class="note">Reading the last seven days…</p>';
   const { ok, data } = await guestApi(`/workspace/analytics?tz=${encodeURIComponent(browserTz())}`);
   if (!ok) { $('ov-views-host').innerHTML = `<p class="note">${escapeHtml(friendly(data, 'Could not read them just now.'))}</p>`; overviewKey = null; return; }
-  const points = (data.points || []).map(p => ptOf(p, true));
-  const observed = data.links.reduce((s, l) => s + l.observed, 0);
-  $('ov-note').textContent = `${plural(data.links.length, 'link')}, ${plural(observed, 'scan')} in ${data.window.days} days. Hours are on your clock (${browserTz()}).`;
-  renderWorkspaceQueue($('ov-queue'), data, { onOpen: async (code, finding) => { await openDetail(code); if (finding && finding.action) actOnFinding(code, finding); } });
-  $('ov-views-host').innerHTML = '<div id="ov-insights"></div>' + viewsHtml('ov', ['graphs', 'table']);
-  mountViews('ov', { plain: true, points, lostPoints: [], hasCode: true, linkRows: data.links, uniquePeople: data.uniquePeople });
-  renderInsights($('ov-insights'), data.insights, { keys: WORKSPACE_INSIGHT_KEYS, compact: true });
+  $('ov-note').textContent = '';
+  $('ov-queue').innerHTML = '';
+  window.KortexViews.renderPlainOverview($('ov-views-host'), data, { onOpen: async (code, finding) => { await openDetail(code); if (finding && finding.action) actOnFinding(code, finding); } });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
