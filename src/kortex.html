@@ -85,7 +85,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261203a">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261207a">
   <style>
 /* ================================================================
    kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
@@ -439,6 +439,42 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .kl .graph-grid .bars.has-n .bar i { position:relative; flex:none }
 .kl .graph-grid .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
 .kl .k-tip { font-size:.8rem }
+
+/* ── one link's scans, said plainly (KortexViews.renderPlainScans): numbers, a week of bars, one list per question ── */
+.ps { margin-top:6px }
+.ps h4 { font-family:var(--serif); font-weight:600; font-size:1.06rem; color:#fff; margin:0 0 8px; letter-spacing:0; text-transform:none }
+.ps h4 small { font-weight:400; font-size:.9rem; color:var(--dim); margin-left:6px }
+.ps-nums { display:flex; flex-wrap:wrap; gap:8px 28px; margin-bottom:6px }
+.ps-nums b { display:block; font-family:var(--display); font-weight:400; font-size:2.3rem; line-height:1; color:#fff; font-variant-numeric:lining-nums tabular-nums }
+.ps-nums div:first-child b { color:var(--gold-bright) }
+.ps-nums span { display:block; margin-top:4px; font-size:.94rem; color:var(--muted) }
+.ps-trend, .ps-ok, .ps-none, .ps-note p { font-size:1rem; color:var(--muted); margin:6px 0 0 }
+.ps-none { color:var(--fg) }
+.ps-look, .ps-days, .ps-note { margin-top:22px }
+.ps-days .bars { display:flex; gap:6px; align-items:flex-end; height:132px; padding-top:22px; box-sizing:border-box; margin-bottom:24px }
+.ps-days .bars.dense { gap:2px }
+.ps-days .bar { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative }
+.ps-days .bar i { display:block; flex:none; width:100%; position:relative; background:linear-gradient(180deg, var(--gold-bright), var(--gold)); border-radius:2px 2px 0 0 }
+.ps-days .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
+.ps-days .bar span { position:absolute; bottom:-20px; font-size:.86rem; color:var(--muted); white-space:nowrap }
+.ps-days .bars.dense .bar span { display:none }
+.ps-days .bars.dense .bar:nth-child(6n+1) span { display:block }
+.ps-days .bars.dense .bar:first-child span { left:0 }
+.ps .ki-meta { display:none }
+.ps-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:24px 40px; margin-top:34px }
+.ps-ask ul { list-style:none; margin:0; padding:0 }
+.ps-ask li { display:grid; grid-template-columns:minmax(0,1fr) 3.2em 2.8em; grid-template-areas:"l n p" "bar bar bar"; gap:4px 8px; align-items:baseline; padding:7px 0 8px; border-bottom:1px solid var(--line-soft); font-size:.98rem; color:var(--muted) }
+.ps-ask li:last-child { border-bottom:0 }
+.ps-l { grid-area:l; min-width:0; overflow-wrap:anywhere }
+.ps-l small { color:var(--dim); font-size:.86rem; margin-left:4px; white-space:nowrap }
+.ps-ask b { grid-area:n; text-align:right; font-family:var(--mono); font-weight:400; font-size:.94rem; color:var(--fg) }
+.ps-ask em { grid-area:p; text-align:right; font-style:normal; font-family:var(--mono); font-size:.86rem; color:var(--dim) }
+.ps-bar { grid-area:bar; height:6px; background:var(--line-soft); border-radius:3px; overflow:hidden }
+.ps-bar i { display:block; height:100%; background:var(--gold-line); border-radius:3px }
+.ps-ask li.is-top { color:#fff } .ps-ask li.is-top .ps-bar i { background:var(--gold) }
+.ps-ok { margin-top:20px }
+@media (min-width:720px) { .ps-grid { grid-template-columns:repeat(2, minmax(0,1fr)) } .ps-days .bars { height:150px; max-width:640px }
+  .ps-ask li { grid-template-columns:minmax(0,12.5em) minmax(40px,1fr) 3.2em 2.8em; grid-template-areas:"l bar n p"; align-items:center } }
 .kl .k-table { font-variant-numeric:lining-nums tabular-nums }
 
 /* ── wider screens: the same column, used sideways ── */
@@ -703,7 +739,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
     <p class="lead">Press one to see it on a real link.</p>
     <ul class="can">
       <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><span class="can-name">Goes to <span>a new address, any time, even after printing</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Scans <span>by day, hour, phone and country</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Scans <span>by day, time of day, phone and country</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
       <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><span class="can-name">At night <span>a different address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
       <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><span class="can-name">Stops on its own <span>after some scans, or on a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
       <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><span class="can-name">A question first <span>one question, the answers listed</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
@@ -936,8 +972,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261203a"></script>
-<script src="/js/kortex-app.js?v=20261203a"></script>
-<script src="/js/kaaylink-invite.js?v=20261203a"></script>
+<script src="/js/kortex-views.js?v=20261207a"></script>
+<script src="/js/kortex-app.js?v=20261207a"></script>
+<script src="/js/kaaylink-invite.js?v=20261207a"></script>
 </body>
 </html>

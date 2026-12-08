@@ -717,6 +717,8 @@ function renderWorkspace(ws, revived) {
 const { ptOf, ptOfLost, tallyOf, viewsHtml, mountViews, renderInsights, renderActionCenter, renderWorkspaceQueue } = window.KortexViews;
 if (window.KortexViews.setPlain) window.KortexViews.setPlain(true);   // this page speaks plainly
 
+/* One of the last few scans, in a word a phone owner would use. */
+const scanDevice = (s) => /ios|iphone|ipad/i.test(s.os || '') ? (s.deviceType === 'tablet' ? 'iPad' : 'iPhone') : /android/i.test(s.os || '') ? 'Android' : s.deviceType === 'desktop' ? 'computer' : (s.deviceType || 'unknown device');
 const destOf = (link) => (link.destinations && link.destinations.web) || '';
 const nightWindowOf = (schedule) => (schedule && schedule.windows && (schedule.windows.find(w => w.label === 'night') || schedule.windows[0])) || null;
 function nightValue(link) {
@@ -782,9 +784,9 @@ const ROWS = [
     body: (c) => `<p class="hint">Every scan goes here from the moment you save. The QR itself does not change.</p>${field('dt-url', 'Address', 'type="url" inputmode="url"', destOf(c.link))}<div class="btn-row"><button type="button" class="btn small" data-save="goes">Save</button></div>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
     value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days · ${life} in all · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
-    body: (c) => `<div id="dt-sentence"></div><div id="dt-views-host">${viewsHtml('dt', ['graphs', 'table'])}</div><div id="dt-actions"></div>
-      <div class="mini-list"><h4>The last few</h4><ul>${(c.a.recentScans || []).slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(s.deviceType || 'unknown device')}</span><b>${escapeHtml(s.country || '')}</b></li>`).join('') || '<li><span>No scans yet</span></li>'}</ul></div>
-      <p class="hint" style="margin:12px 0">Each scan is listed for ${c.days} days; the total is kept for good.</p>
+    body: (c) => `<div id="dt-scans"></div>
+      ${(c.a.recentScans || []).length ? `<div class="mini-list"><h4>The last few</h4><ul>${c.a.recentScans.slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(scanDevice(s))}</span><b>${escapeHtml(window.KortexViews.placeName(s.country))}</b></li>`).join('')}</ul></div>` : ''}
+      <p class="hint" style="margin:12px 0">Each scan is kept for ${c.days} days; the total is kept for good. The CSV has every scan, one per line.</p>
       <div class="btn-row"><button type="button" class="btn second small" id="dt-csv">Download as CSV</button></div>${rowStatus('scans')}` },
   { id: 'qr', name: 'QR code', go: 'Open',
     value: () => ({ on: true, text: 'PNG or SVG, in your own colours' }),
@@ -925,7 +927,6 @@ async function openDetail(code) {
   const box = $('detail');
   const same = box.dataset.code === code && !box.hidden;
   const wasOpen = same ? ((box.querySelector('.row[data-open="true"]') || {}).dataset || {}).row : null;
-  const viewWas = same ? ((box.querySelector('.views-nav button[aria-pressed="true"]') || {}).dataset || {}).view : null;
   openCode = code; pendingAction = null;
   if (!sample) {
     $('ws-chrome').hidden = true;
@@ -972,7 +973,6 @@ async function openDetail(code) {
     </div>
     <p class="status" id="dt-status-end" hidden></p>`;
   bindDetail(box, c);
-  if (viewWas && viewWas !== 'graphs') { const vb = box.querySelector(`.views-nav button[data-view="${viewWas}"]`); if (vb) vb.click(); }
   if (wasOpen && box.querySelector(`.row[data-row="${wasOpen}"]`)) openRow(wasOpen, { scroll: false });
   else if (reveal) openRow('share');
   if (!same) {
@@ -1063,15 +1063,10 @@ function bindDetail(box, c) {
   box.querySelectorAll('.row-body').forEach(body => body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) { const s = body.querySelector('[data-save]'); if (s) { e.preventDefault(); s.click(); } } }));
 
   /* Scans */
-  const points = (a.points || []).map(p => ptOf(p, false));
-  const lostPoints = ((a.outcomes && a.outcomes.points) || []).map(ptOfLost);
-  $('dt-sentence').innerHTML = points.length ? window.KortexViews.plainSummary(a) : '';
-  if (points.length) mountViews('dt', { plain: true, points, lostPoints, hasCode: false, uniquePeople: a.unique ? a.unique.distinctVisitors : null, windowRows: link.schedule ? tallyOf(points, 'win').map(r => ({ ...r, value: r.value === '—' ? 'day address' : 'night address' })) : null });
-  else $('dt-views-host').innerHTML = '';
-  renderActionCenter($('dt-actions'), a, { brief: true, readOnly: c.readOnly, onAction: (finding, opts) => actOnFinding(code, finding, opts) });
+  window.KortexViews.renderPlainScans($('dt-scans'), a, { lifetime: (data.lifetime && data.lifetime.clicks) || 0, schedule: !!nightWindowOf(link.schedule), readOnly: c.readOnly, onAction: (finding, opts) => actOnFinding(code, finding, opts) });
   // A finding's own link (ask for a review) is written by the API as a path on kaayko.com. On kaay.link the same
   // path is a short code that does not exist, so it is pointed at the page it means.
-  $('dt-actions').querySelectorAll('a.ki-cta').forEach(el => { try { el.href = new URL(el.getAttribute('href'), 'https://kaayko.com/').href; } catch {} });
+  $('dt-scans').querySelectorAll('a.ki-cta').forEach(el => { try { el.href = new URL(el.getAttribute('href'), 'https://kaayko.com/').href; } catch {} });
   $('dt-csv').addEventListener('click', () => guestDownload(`/links/${encodeURIComponent(code)}/analytics.csv`, `kaaylink-${code}-scans.csv`, $('dt-csv')));
 
   /* The door to the answers or the guest list: a session for the owner, in a new tab. */
