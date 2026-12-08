@@ -31,7 +31,7 @@ night.save('zebra_night.png'); ink.save('zebra_ink.png')
 import pathlib, sys
 K=pathlib.Path('/Users/Rohan/Kaayko_v6/kaayko/src/assets')
 # 1. the home card (print master, 802 x 1200, the series' cream)
-card=Image.new('RGBA',(802,1200),(252,251,234,255)); w=690; z=ink.resize((w,round(ink.height*w/ink.width)),Image.LANCZOS)
+card=Image.new('RGBA',(802,1200),(252,251,234,255)); w=600; z=ink.resize((w,round(ink.height*w/ink.width)),Image.LANCZOS)
 card.alpha_composite(z,((802-w)//2,590-z.height//2)); card.convert('RGB').save(K/'cards/art/kortex.png',optimize=True)
 # 2. kaay.link: the night zebra, its head, and the tab icons
 D=K/'kaaylink'
