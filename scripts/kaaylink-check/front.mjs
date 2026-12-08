@@ -120,7 +120,13 @@ try {
     if (OUT) { for (const [i, f] of [0.2, 0.4, 0.6, 0.8].entries()) { await t.run(`scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ${f}); await new Promise((r) => setTimeout(r, 900));`); await t.shot(`${w}--${i + 1}`); } }
     const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform };`);
     if (first.timelines) check(w, 'the progress line follows the scroll', bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
-    check(w, 'no script error, failed request or blocked resource', t.noise.length === 0, t.noise.slice(0, 3).join(' · '));
+    // The API answers 403 "Automated requests are not allowed" to a headless browser asking what a free
+    // workspace may do. That refusal is the API working, and this check does not pretend to be another
+    // browser to get past it: it is set aside (with the console line it causes) and said out loud.
+    const refused = t.noise.filter((n) => /http 403 .*\/kortex\/guest\/capabilities/.test(n)).length;
+    const rest = t.noise.filter((n) => !/\/kortex\/guest\/capabilities/.test(n) && !(refused && /status of 403/.test(n)));
+    if (refused) console.log(`--  ${w}: the API refused this headless browser once (403, expected); not counted`);
+    check(w, 'no script error, failed request or blocked resource', rest.length === 0, rest.slice(0, 3).join(' · '));
     t.close();
 
     // Less motion asked for: all of it is there at once, and nothing is running.
