@@ -80,6 +80,7 @@
        unreachable (a DNS outage, 26 Nov 2026) the page stayed blank until the request timed out. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"></noscript>
+  <noscript><style>.feat{display:block!important}.feat-card[hidden]{visibility:visible!important;margin-top:22px}</style></noscript>
 
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=2">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/kaaylink/icon-16.png?v=2">
@@ -575,7 +576,9 @@ details.fold > .fold-in { padding:4px 14px 16px }
 }
 @media (max-width:380px) { .maker .seg-btn { padding:0 10px } }
 /* ── the zebra, 8 Dec 2026: kaay.link's mascot (Forge, plains-zebra seed 13000; scripts/kaaylink-zebra.py).
-   Stripes are a barcode, so a gold line scans it once as the page opens and again when it is pressed.
+   Stripes are a barcode, so it is scanned: the same beam that reads the demo's QR runs down it once as the page
+   opens, again when it is pressed, and while a link is being made and checked. It never slides or fades: it is a
+   standing picture, and a picture of legs that moves without walking looks wrong (Rohan, 9 Dec 2026).
    It is a picture, never a control: nothing depends on it and it stays still for reduced motion. ── */
 .top-brand { gap:8px; flex:none; overflow:visible }
 .top-nav { min-width:0 }
@@ -586,16 +589,18 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .zeb img { display:block; width:100%; height:100% }
 .zeb-scan { position:absolute; inset:0; overflow:hidden; pointer-events:none;
   -webkit-mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat }
-.zeb-scan::before { content:""; position:absolute; top:-10%; bottom:-10%; left:0; width:34%; transform:translateX(-120%) skewX(-10deg);
-  background:linear-gradient(90deg, transparent, rgba(230,205,146,.6) 35%, #f6e3b0 50%, rgba(230,205,146,.6) 65%, transparent);
-  animation:zeb-scan 1.5s cubic-bezier(.45,0,.25,1) .45s 1 both }
-.zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:zeb-scan-again 1.2s cubic-bezier(.45,0,.25,1) 1 both }
-@keyframes zeb-scan { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
-@keyframes zeb-scan-again { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
+.zeb-scan::before { content:""; position:absolute; left:0; right:0; top:0; height:26%; transform:translateY(-110%);
+  background:linear-gradient(180deg, transparent, rgba(230,205,146,.5) 70%, #f6e3b0);
+  animation:zeb-scan 1.3s cubic-bezier(.5,0,.3,1) .45s 1 both }
+.zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:zeb-scan-again 1.3s cubic-bezier(.5,0,.3,1) 1 both }
+.zeb.is-scan .zeb-scan::before { animation:zeb-scan-make 1.1s cubic-bezier(.5,0,.3,1) infinite both }
+@keyframes zeb-scan { from { transform:translateY(-110%) } to { transform:translateY(400%) } }
+@keyframes zeb-scan-again { from { transform:translateY(-110%) } to { transform:translateY(400%) } }
+@keyframes zeb-scan-make { from { transform:translateY(-110%) } to { transform:translateY(400%) } }
 .ps-none { display:flex; align-items:center; gap:12px }
 .ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=2) center/contain no-repeat }
 .foot-zeb { display:block; width:64px; height:auto; margin:0 0 6px; opacity:.9; transform:scaleX(-1) }
-@media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:none } }
+@media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before, .zeb.is-scan .zeb-scan::before { animation:none } }
 /* ── motion, 9 Dec 2026: the page answers the scroll. Every rule here is an extra: with no support, with reduced
    motion, or with scripts off, everything is simply there. Only transform and opacity move, so a slow phone
    pays nothing for it. scripts/kaaylink-check/front.mjs holds the page to that. ── */
@@ -636,16 +641,13 @@ details.fold > .fold-in { padding:4px 14px 16px }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion:no-preference) {
     .top::after { animation:kl-progress linear both; animation-timeline:scroll(root block) }
-    .zeb { animation:kl-walk linear both; animation-timeline:scroll(root block); animation-range:0 420px }
-    #visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan, #pricing > .small {
+    #visitor .sec > h2, #visitor .sec > .lead, .how-demo, .feat-wrap, .case, .plan, #pricing > .small {
       animation:kl-rise linear both; animation-timeline:view(); animation-range:entry 0% entry 55% }
-    .can > li:nth-child(2n), .how-steps > li:nth-child(2), .plan:nth-child(2) { animation-range:entry 8% entry 63% }
-    .can > li:nth-child(3n), .how-steps > li:nth-child(3), .plan:nth-child(3) { animation-range:entry 16% entry 70% }
+    .plan:nth-child(2) { animation-range:entry 8% entry 63% }
     .how-print { animation:kl-settle linear both; animation-timeline:view(); animation-range:entry 0% cover 45% }
   }
 }
 @keyframes kl-progress { from { transform:scaleX(0) } to { transform:scaleX(1) } }
-@keyframes kl-walk { from { transform:none; opacity:1 } to { transform:translateX(64px); opacity:0 } }
 @keyframes kl-rise { from { opacity:0; transform:translateY(34px) scale(.985) } to { opacity:1; transform:none } }
 @keyframes kl-settle { from { transform:rotate(-9deg) translateY(18px) scale(.92) } to { transform:rotate(-2deg) } }
 @keyframes kl-pan { from { transform:scale(1.14) translateY(-4%) } to { transform:scale(1) translateY(0) } }
@@ -686,22 +688,47 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .v-ask { display:grid; gap:12px; justify-items:center; padding:16px 18px; border-radius:14px; background:#f4f0e6; color:#17120a; min-width:220px }
 .v-ask b { font-family:var(--serif); font-weight:600; font-size:1.2rem }
 .v-ask span { display:flex; gap:8px } .v-ask i { font-style:normal; padding:6px 14px; border-radius:999px; border:1px solid rgba(23,18,10,.3); font-size:.94rem } .v-ask i:first-child { background:#17120a; color:#f4f0e6; border-color:#17120a }
-@media (max-width:360px) { .feat { padding:10px 14px 14px } .feat-card h3 { font-size:1.45rem } .feat-vis { min-height:0; margin:12px 0; padding:14px 10px; gap:10px } .v-qr { width:70px; height:70px } .v-bars { height:84px } .v-bars.is-small { height:40px } .feat-nav { margin-top:2px } }
-@media (min-width:720px) {
-  .feat { inset:0; margin:auto; width:560px; height:fit-content; max-height:86vh; padding:18px 26px 22px; border:1px solid var(--line); border-radius:22px; box-shadow:0 40px 120px -30px #000 }
-  .feat-act { grid-template-columns:1fr 1fr }
-}
 @media (prefers-reduced-motion:no-preference) {
-  .feat[open] { animation:feat-up .34s cubic-bezier(.2,.8,.2,1) both } .feat[open]::backdrop { animation:feat-fade .3s ease both }
   .feat-card:not([hidden]) { animation:feat-in .3s ease both }
   .feat-card:not([hidden]) .v-bars i { animation:v-grow .5s cubic-bezier(.2,.8,.2,1) both } .v-bars i:nth-child(2n) { animation-delay:.06s } .v-bars i:nth-child(3n) { animation-delay:.12s }
   .feat-card:not([hidden]) .v-meter i { animation:v-fill .9s cubic-bezier(.3,.7,.2,1) both }
 }
-@keyframes feat-up { from { transform:translateY(40px) } to { transform:none } }
-@keyframes feat-fade { from { opacity:0 } to { opacity:1 } }
-@keyframes feat-in { from { transform:translateX(12px) } to { transform:none } }
+@keyframes feat-in { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
 @keyframes v-grow { from { transform:scaleY(0) } to { transform:scaleY(1) } }
 @keyframes v-fill { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+
+/* ── features, 9 Dec 2026 (Rohan: "the features and tap part needs to be better"). Nine tiles that each opened a
+   sheet over the page became nine names and ONE stage: press a name and the stage shows that feature, in place.
+   Nothing covers the page, there is no "3 of 9" and no Previous / Next, and the first feature is already showing.
+   Every feature keeps its name on screen (they wrap; they never scroll sideways out of sight). ── */
+.feat-wrap { display:grid; gap:16px; max-width:980px; margin:0 auto }
+.can { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; border:0 }
+.can li { display:block; border:0 }
+.can-row { flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; width:auto; min-height:44px; padding:0 14px 0 12px; border:1px solid var(--line-soft); border-radius:999px; background:none; color:var(--fg) }
+.can-row:hover { transform:none; background:rgba(237,232,223,.06); border-color:var(--line) }
+.can-ico { width:18px; height:18px; stroke:var(--muted) }
+.can-name { font-size:1rem; font-weight:500; line-height:1.15; color:inherit }
+.can-row[aria-selected="true"] { border-color:var(--gold); background:rgba(205,171,107,.14); color:#fff }
+.can-row[aria-selected="true"] .can-ico { stroke:var(--gold-bright) }
+.feat { position:relative; inset:auto; width:auto; max-height:none; margin:0; padding:20px 18px; overflow:visible; border:1px solid var(--line-soft); border-radius:18px; background:var(--plate); box-shadow:none }
+.feat-zeb { position:absolute; top:14px; right:14px; width:36px; height:36px }
+.feat-card h3 { padding-right:44px }
+/* all nine cards share one cell, so the stage is as tall as the tallest and nothing below it jumps */
+.feat { display:grid } .feat-card { grid-area:1/1; min-width:0 } .feat-card[hidden] { display:flex !important; visibility:hidden; pointer-events:none }
+.feat-card { display:flex; flex-direction:column } .feat-card .feat-vis { flex:1 0 auto }
+.feat-vis { height:176px; min-height:0; margin:14px 0 16px }
+.feat-act { display:flex; flex-wrap:wrap; align-items:center; gap:4px 20px }
+.feat-act .btn { width:auto; flex:1 1 220px } .feat-act .link { min-height:44px; flex:none }
+@media (max-width:360px) { .feat { padding:16px 14px } .feat-vis { height:150px; margin:12px 0; padding:14px 10px } .v-addr { font-size:.7rem; padding:7px 9px } .v-row { gap:8px } .v-row > b:first-child { min-width:4.4em; font-size:.78rem } .can { gap:6px } .can-row { padding:0 11px 0 9px; gap:6px } .can-name { font-size:.94rem } }
+@media (min-width:820px) {
+  .feat-wrap { grid-template-columns:minmax(0,290px) minmax(0,1fr); gap:28px; align-items:start }
+  .can { flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; gap:2px }
+  .can-row { width:100%; min-height:46px; border-radius:12px; border-color:transparent; padding:0 14px }
+  .can-name { font-size:1.06rem }
+  .feat { padding:28px 30px 26px } .feat-zeb { top:22px; right:24px; width:40px; height:40px }
+  .feat-vis { height:200px }
+  .feat-act .btn { flex:none }
+}
 
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
 .btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
@@ -1007,81 +1034,82 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 
   <section class="wrap sec" id="features" aria-labelledby="features-h">
     <h2 id="features-h">Features</h2>
-    <ul class="can">
-      <li><button type="button" class="can-row" data-feat="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to <span>change it any time</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans <span>who, when and where</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night <span>another address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own <span>after some scans, or a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first <span>asked before it opens</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan <span>try it before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-feat="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-    </ul>
+    <div class="feat-wrap">
+      <ul class="can" role="tablist" aria-label="Features">
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-goes" aria-controls="feat" aria-selected="true" data-feat="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-scans" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-night" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-limit" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-ask" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-phones" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-qr" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-test" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan</span></button></li>
+        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-share" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers</span></button></li>
+      </ul>
+      <div class="feat" id="feat" role="tabpanel" aria-labelledby="feat-tab-goes">
+        <img class="feat-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async">
+        <article class="feat-card" data-feat-card="goes">
+          <h3>Goes to</h3>
+          <p class="feat-line">Change the address any time. The printed code stays the same.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-arrow"></span><span class="v-stack"><span class="v-addr is-old">your-site.com/lunch</span><span class="v-addr is-live">your-site.com/dinner</span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a QR I can change</button><button type="button" class="link" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="scans" hidden>
+          <h3>Scans</h3>
+          <p class="feat-line">Each scan is counted, with its day, hour, city and kind of phone.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:96%"></i><i style="--h:80%"></i></span><span class="v-tags"><b>Day</b><b>Hour</b><b>City</b><b>Phone</b></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link that counts</button><button type="button" class="link" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="night" hidden>
+          <h3>At night</h3>
+          <p class="feat-line">Between the hours you set, a scan goes to a second address.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Day</b><span class="v-addr">your-site.com/menu</span></span><span class="v-row is-on"><b>6 pm – 6 am</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="night">Set night hours</button><button type="button" class="link" data-example-code="kx-store" data-row="night">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="limit" hidden>
+          <h3>Stops on its own</h3>
+          <p class="feat-line">After a number of scans, or at the end of a day. Then it sends people where you say.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-meter"><i></i></span><span class="v-row"><b>100 of 100</b><span class="v-addr">your-site.com/sold-out</span></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="limit">Set where it stops</button><button type="button" class="link" data-example-code="kx-ambazari" data-row="limit">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="ask" hidden>
+          <h3>A question first</h3>
+          <p class="feat-line">Ask one question before the page opens. People can skip it.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-ask"><b>Are you coming?</b><span><i>Yes</i><i>Maybe</i><i>No</i></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="ask">Write my question</button><button type="button" class="link" data-example-code="kx-baithak" data-row="ask">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="phones" hidden>
+          <h3>iPhone and Android</h3>
+          <p class="feat-line">For an app: each phone goes to its own store.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>iPhone</b><span class="v-addr">apps.apple.com/…</span></span><span class="v-row"><b>Android</b><span class="v-addr">play.google.com/…</span></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="phones">Set the two stores</button><button type="button" class="link" data-example-code="kx-kutz" data-row="phones">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="qr" hidden>
+          <h3>QR code</h3>
+          <p class="feat-line">Your colours. PNG for screens, SVG for print.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-qrs"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#f4ead2;--q-fg:#5b3a12"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#0a1130;--q-fg:#e6cd92"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="mum-shop-20" data-row="qr">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="test" hidden>
+          <h3>Test a scan</h3>
+          <p class="feat-line">Pick an hour and a phone. See where that scan would land.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Saturday 9 pm</b><b>iPhone</b></span><span class="v-row is-on"><b>Lands on</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link, then test it</button><button type="button" class="link" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
+        </article>
+        <article class="feat-card" data-feat-card="share" hidden>
+          <h3>Show someone the numbers</h3>
+          <p class="feat-line">A read-only page of the scans. No key needed to open it.</p>
+          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row is-on"><b>Share</b><span class="v-addr">kaay.link/r/…</span></span><span class="v-bars is-small"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:90%"></i><i style="--h:72%"></i></span></span></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link to share</button><button type="button" class="link" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
+        </article>
+      </div>
+    </div>
     <p class="samples" id="examples"><span id="cases"></span><span class="label">See a sample</span>
       <button type="button" class="link" data-example="KX-DEMO-LAKE">A sign by a lake</button>
       <button type="button" class="link" data-example="KX-DEMO-SHELF">A shop counter</button>
       <button type="button" class="link" data-example="KX-DEMO-BAITHAK">An event poster</button>
     </p>
     <div id="example-slot" aria-live="polite"></div>
-    <dialog class="feat" id="feat" aria-labelledby="feat-h">
-      <div class="feat-top"><img class="feat-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async"><span class="label" id="feat-h">Feature <span id="feat-n">1</span> of 9</span><button type="button" class="feat-x" data-feat-close aria-label="Close">&times;</button></div>
-      <article class="feat-card" data-feat-card="goes" hidden>
-        <h3>Goes to</h3>
-        <p class="feat-line">Change the address any time. The printed code stays the same.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-arrow"></span><span class="v-stack"><span class="v-addr is-old">your-site.com/lunch</span><span class="v-addr is-live">your-site.com/dinner</span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a QR I can change</button><button type="button" class="btn second" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="scans" hidden>
-        <h3>Scans</h3>
-        <p class="feat-line">Each scan is counted, with its day, hour, city and kind of phone.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:96%"></i><i style="--h:80%"></i></span><span class="v-tags"><b>Day</b><b>Hour</b><b>City</b><b>Phone</b></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link that counts</button><button type="button" class="btn second" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="night" hidden>
-        <h3>At night</h3>
-        <p class="feat-line">Between the hours you set, a scan goes to a second address.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Day</b><span class="v-addr">your-site.com/menu</span></span><span class="v-row is-on"><b>6 pm – 6 am</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="night">Set night hours</button><button type="button" class="btn second" data-example-code="kx-store" data-row="night">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="limit" hidden>
-        <h3>Stops on its own</h3>
-        <p class="feat-line">After a number of scans, or at the end of a day. Then it sends people where you say.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-meter"><i></i></span><span class="v-row"><b>100 of 100</b><span class="v-addr">your-site.com/sold-out</span></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="limit">Set where it stops</button><button type="button" class="btn second" data-example-code="kx-ambazari" data-row="limit">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="ask" hidden>
-        <h3>A question first</h3>
-        <p class="feat-line">Ask one question before the page opens. People can skip it.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-ask"><b>Are you coming?</b><span><i>Yes</i><i>Maybe</i><i>No</i></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="ask">Write my question</button><button type="button" class="btn second" data-example-code="kx-baithak" data-row="ask">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="phones" hidden>
-        <h3>iPhone and Android</h3>
-        <p class="feat-line">For an app: each phone goes to its own store.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>iPhone</b><span class="v-addr">apps.apple.com/…</span></span><span class="v-row"><b>Android</b><span class="v-addr">play.google.com/…</span></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="phones">Set the two stores</button><button type="button" class="btn second" data-example-code="kx-kutz" data-row="phones">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="qr" hidden>
-        <h3>QR code</h3>
-        <p class="feat-line">Your colours. PNG for screens, SVG for print.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-qrs"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#f4ead2;--q-fg:#5b3a12"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#0a1130;--q-fg:#e6cd92"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="btn second" data-example-code="mum-shop-20" data-row="qr">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="test" hidden>
-        <h3>Test a scan</h3>
-        <p class="feat-line">Pick an hour and a phone. See where that scan would land.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Saturday 9 pm</b><b>iPhone</b></span><span class="v-row is-on"><b>Lands on</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link, then test it</button><button type="button" class="btn second" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
-      </article>
-      <article class="feat-card" data-feat-card="share" hidden>
-        <h3>Show someone the numbers</h3>
-        <p class="feat-line">A read-only page of the scans. No key needed to open it.</p>
-        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row is-on"><b>Share</b><span class="v-addr">kaay.link/r/…</span></span><span class="v-bars is-small"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:90%"></i><i style="--h:72%"></i></span></span></div>
-        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link to share</button><button type="button" class="btn second" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
-      </article>
-      <div class="feat-nav"><button type="button" class="link" data-feat-step="-1">&lsaquo; Previous</button><button type="button" class="link" data-feat-step="1">Next &rsaquo;</button></div>
-    </dialog>
     <div id="feature-slot" aria-live="polite"></div>
   </section>
 
@@ -1258,7 +1286,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209c"></script>
+<script src="/js/kortex-app.js?v=20261209d"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>

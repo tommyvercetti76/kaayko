@@ -536,8 +536,10 @@ $('make-form').addEventListener('submit', async (e) => {
   }
   const btns = [$('mk-submit'), $('mk-submit-2')];
   btns.forEach(b => { b.disabled = true; b.textContent = 'Making…'; });
+  const zeb = document.querySelector('.zeb'); if (zeb) zeb.classList.add('is-scan');   // the zebra is scanned while the link is made and checked
   const { ok, data } = await ownerApi('/links', { method: 'POST', body });
   btns.forEach(b => { b.disabled = false; b.textContent = 'Make my QR'; });
+  if (zeb) zeb.classList.remove('is-scan');
   if (!ok) {
     const why = data.reasons && data.reasons.length ? ' ' + data.reasons.map(r => r.detail).join(' ') : '';
     return fail(friendly(data, 'Could not make the link. Please try again.') + why);
@@ -1300,30 +1302,33 @@ function closeExample(message) {
   if (ownerWasOn) { pendingOpen = pendingOpen || ownerWasOn; ownerWasOn = null; }
 }
 document.querySelectorAll('[data-example]').forEach(b => b.addEventListener('click', () => openExample(b.dataset.example)));
-document.querySelectorAll('[data-example-code]').forEach(b => b.addEventListener('click', () => { closeFeat(); openExample(b.dataset.exampleCode, { row: b.dataset.row, slotId: 'feature-slot' }); }));
+document.querySelectorAll('[data-example-code]').forEach(b => b.addEventListener('click', () => { openExample(b.dataset.exampleCode, { row: b.dataset.row, slotId: 'feature-slot' }); }));
 
-/* The feature sheet: a tile opens one feature. Arrow keys and Previous / Next walk the nine. */
+/* Features: nine names and one stage. A name shows its feature in the stage, in place; nothing covers the page.
+   The names are tabs: arrow keys walk them, and only the chosen one is in the tab order. */
 const featBox = $('feat'), featCards = featBox ? [...featBox.querySelectorAll('[data-feat-card]')] : [];
-let featAt = 0, featFrom = null;
-function showFeat(i) {
+const featTabs = [...document.querySelectorAll('.can-row[data-feat]')];
+let featAt = 0;
+function showFeat(i, { focus = false } = {}) {
+  if (!featCards.length) return;
   featAt = (i + featCards.length) % featCards.length;
+  const name = featCards[featAt].dataset.featCard;
   featCards.forEach((c, n) => { c.hidden = n !== featAt; });
-  $('feat-n').textContent = String(featAt + 1);
+  featTabs.forEach(t => { const on = t.dataset.feat === name; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on) { featBox.setAttribute('aria-labelledby', t.id); if (focus) t.focus({ preventScroll: true }); } });
 }
-function openFeat(name, from) {
-  const i = featCards.findIndex(c => c.dataset.featCard === name); if (i < 0 || !featBox.showModal) return false;
-  featFrom = from || null; showFeat(i);
-  if (!featBox.open) featBox.showModal();
-  return true;
-}
-function closeFeat() { if (featBox && featBox.open) featBox.close(); }
+function openFeat(name) { const i = featCards.findIndex(c => c.dataset.featCard === name); if (i < 0) return false; showFeat(i); return true; }
 if (featBox) {
-  document.querySelectorAll('[data-feat]').forEach(b => b.addEventListener('click', () => openFeat(b.dataset.feat, b)));
+  /* The page moves only when the stage is mostly below the screen, and then only as far as it must: a page that
+     jumps on every press hides the names you were choosing from. */
+  const bringStage = () => { const r = featBox.getBoundingClientRect(); if (r.top > innerHeight * 0.55) window.scrollBy({ top: Math.min(r.bottom - innerHeight + 12, r.top - 80), behavior: glide() }); };
+  featTabs.forEach(b => b.addEventListener('click', () => { if (openFeat(b.dataset.feat)) bringStage(); }));
+  const tabs = document.querySelector('.can');
+  if (tabs) tabs.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return;
+    e.preventDefault(); showFeat(featAt + step, { focus: true });
+  });
   featBox.addEventListener('click', (e) => {
-    if (e.target === featBox || e.target.closest('[data-feat-close]')) return closeFeat();   // the dark around it, or the cross
-    const step = e.target.closest('[data-feat-step]'); if (step) return showFeat(featAt + Number(step.dataset.featStep));
     const use = e.target.closest('[data-feat-use]'); if (!use) return;
-    closeFeat(); featFrom = null;
     if (location.hash === '#manage') location.hash = '#make';
     const chip = use.dataset.optOn && document.querySelector(`#make .chip[data-opt="${use.dataset.optOn}"]`);
     if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
@@ -1331,8 +1336,6 @@ if (featBox) {
     (land.hidden ? $('mk-url') : land).scrollIntoView({ behavior: glide(), block: 'center' });
     setTimeout(() => { const f = $('mk-url'); if (f) f.focus({ preventScroll: true }); }, 450);
   });
-  featBox.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') showFeat(featAt + 1); else if (e.key === 'ArrowLeft') showFeat(featAt - 1); });
-  featBox.addEventListener('close', () => { if (featFrom) featFrom.focus({ preventScroll: true }); featFrom = null; });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -1381,7 +1384,7 @@ route();
   try {
     if (!window.IntersectionObserver || (window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'))) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const els = [...document.querySelectorAll('#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan')];
+    const els = [...document.querySelectorAll('#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .feat-wrap, .case, .plan')];
     const io = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('rv-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
     els.forEach((e) => { const r = e.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) return; e.classList.add('rv-wait'); io.observe(e); });
     document.documentElement.classList.add('rv-js');

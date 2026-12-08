@@ -12,7 +12,7 @@
  *   · the bar says Features, Pricing, My links, and each goes somewhere that exists
  *   · the headline and the field are on the first screen; nothing scrolls sideways
  *   · the zebra and the demo's QR are drawn; the demo shows three addresses
- *   · each feature tile opens its own sheet, whole and on screen; its button switches the add-on on in the maker
+ *   · each feature name shows its feature in the one stage, in place; its button switches the add-on on in the maker
  *   · scrolling down, nothing that has come into view stays hidden (the motion is an extra)
  *   · with "reduce motion" on, and again with scripts off, everything is there without scrolling
  *   · no script error, no failed request, nothing blocked by the page's policy
@@ -29,7 +29,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* What rises into view. Keep in step with the motion block in src/kortex.html. */
-const MOVING = '#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan';
+const MOVING = '#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .feat-wrap, .case, .plan';
 const VIEWS = [
   { name: 'phone-320', width: 320, height: 640, mobile: true },
   { name: 'phone-390', width: 390, height: 844, mobile: true },
@@ -114,29 +114,39 @@ try {
     check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
     await t.shot(`${w}--0`);
 
-    // A feature tile opens one feature in a sheet that fits the screen; its button takes you to the maker with that add-on on.
+    // A feature's name shows that feature in the one stage, in place: nothing opens over the page. Its button takes you to the maker with that add-on on.
     const sheet = await t.run(`
-      const tiles = [...document.querySelectorAll('.can-row[data-feat]')]; const box = document.getElementById('feat'); const out = { tiles: tiles.length, bad: [] };
-      for (const tile of tiles) {
-        tile.click(); await new Promise((r) => setTimeout(r, 520));
+      const tabs = [...document.querySelectorAll('.can-row[data-feat]')]; const box = document.getElementById('feat'); const out = { tabs: tabs.length, bad: [], first: (box.querySelector('[data-feat-card]:not([hidden])') || {dataset:{}}).dataset.featCard, heights: new Set() };
+      for (const tab of tabs) {
+        tab.scrollIntoView({ block: 'center' }); const y0 = scrollY; const tr = tab.getBoundingClientRect();
+        if (tr.left < 0 || tr.right > innerWidth + 1 || tab.offsetHeight < 44) out.bad.push(tab.dataset.feat + ' (name off screen or small)');
+        await new Promise((r) => setTimeout(r, 120)); tab.click(); await new Promise((r) => setTimeout(r, 800));
         const card = box.querySelector('[data-feat-card]:not([hidden])'); const r = box.getBoundingClientRect();
         const shown = box.querySelectorAll('[data-feat-card]:not([hidden])').length;
         const wide = [...box.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < r.left - 1 || q.right > r.right + 1); });
-        if (!box.open || shown !== 1 || !card || card.dataset.featCard !== tile.dataset.feat || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || box.scrollHeight > box.clientHeight + 1 || wide
-          || card.querySelectorAll('.feat-act .btn').length !== 2 || !card.querySelector('h3').innerText.trim())
-          out.bad.push(tile.dataset.feat + (wide ? ' (spills)' : box.scrollHeight > box.clientHeight + 1 ? ' (scrolls)' : ''));
-        box.close();
+        const picked = tabs.filter((x) => x.getAttribute('aria-selected') === 'true');
+        if (shown !== 1 || !card || card.dataset.featCard !== tab.dataset.feat || picked.length !== 1 || picked[0] !== tab || r.left < 0 || r.right > innerWidth + 1 || wide || document.querySelector('dialog[open]')
+          || !card.querySelector('.feat-act .btn') || !card.querySelector('.feat-act [data-example-code]') || !card.querySelector('h3').innerText.trim() || r.top > innerHeight * 0.6)
+          out.bad.push(tab.dataset.feat + (wide ? ' (spills)' : r.top > innerHeight * 0.6 ? ' (stage out of view)' : ''));
+        out.heights.add(Math.round(r.height));
       }
+      out.heights = [...out.heights];
       document.querySelector('.can-row[data-feat="night"]').click(); await new Promise((r) => setTimeout(r, 400));
+      document.getElementById('features').scrollIntoView();
       return out;`);
-    check(w, `each of the nine tiles opens its own sheet, whole and on screen`, sheet.tiles === 9 && sheet.bad.length === 0, sheet.bad.join(', '));
+    check(w, `the first feature is showing before any press`, sheet.first === 'goes', String(sheet.first));
+    check(w, `each of the nine names shows its own feature in the stage, in place`, sheet.tabs === 9 && sheet.bad.length === 0, sheet.bad.join(', '));
+    check(w, `the stage keeps one height, so nothing below it jumps`, sheet.heights.length === 1, sheet.heights.join('/'));
     await t.shot(`${w}--sheet`);
     const used = await t.run(`
       document.querySelector('#feat [data-feat-card="night"] [data-feat-use]').click(); await new Promise((r) => setTimeout(r, 1200));
       const chip = document.querySelector('#make .chip[data-opt="night"]'); const box = document.getElementById('mk-opt-night').getBoundingClientRect();
-      const res = { closed: !document.getElementById('feat').open, on: chip.getAttribute('aria-expanded') === 'true', nightShown: !document.getElementById('mk-opt-night').hidden, makerInView: box.height > 0 && box.top < innerHeight - 60 && box.bottom > 60 };
+      const res = { on: chip.getAttribute('aria-expanded') === 'true', nightShown: !document.getElementById('mk-opt-night').hidden, makerInView: box.height > 0 && box.top < innerHeight - 60 && box.bottom > 60 };
       document.querySelector('[data-opt-off="night"]').click(); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); return res;`);
-    check(w, 'the sheet\'s "Add it to a link" closes it and switches the add-on on in the maker', used.closed && used.on && used.nightShown && used.makerInView, JSON.stringify(used));
+    check(w, 'the feature\'s button switches the add-on on in the maker', used.on && used.nightShown && used.makerInView, JSON.stringify(used));
+    // The zebra stands still: scrolling must not move or fade it.
+    const zeb = await t.run(`const z = document.querySelector('.zeb'); scrollTo(0, 200); await new Promise((r) => setTimeout(r, 300)); const cs = getComputedStyle(z); const res = { transform: cs.transform, opacity: cs.opacity }; scrollTo(0, 0); return res;`);
+    check(w, 'the zebra does not slide or fade on scroll', zeb.transform === 'none' && zeb.opacity === '1', JSON.stringify(zeb));
 
     // Down the page a screen at a time: whatever is mostly in view must be drawn.
     const stops = await t.run(`const out = []; const step = Math.round(innerHeight * 0.8); let i = 0;
