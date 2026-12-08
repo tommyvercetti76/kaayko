@@ -123,7 +123,10 @@ async function openTab(port, viewName) {
 }
 
 const steps = [];
-async function step(tab, name, js, { shot = false } = {}) {
+let failures = 0;
+/* `allow`: noise this step is MEANT to cause (a 409 when the room is full), so it is not a failure.
+   `expect`: (result) => '' when the step did what it should, or a few words on what was wrong. */
+async function step(tab, name, js, { shot = false, allow = null, expect = null } = {}) {
   const n = tab.mark(); const rec = { step: name, on: tab.view };
   try {
     const v = await tab.evaluate(`(async () => { const h = window.__h; ${js} })()`);
@@ -135,8 +138,12 @@ async function step(tab, name, js, { shot = false } = {}) {
   try { const csp = await tab.evaluate('(() => { const c = [...new Set(window.__csp || [])]; window.__csp = []; return c; })()'); if (csp.length) rec.blockedByPolicy = csp; } catch (_) {}
   if (shot) { try { rec.shot = await tab.shot(`${STAGE}--${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`); } catch (_) {} }
   const clean = scrub(rec); steps.push(clean);
-  const flag = clean.error || (clean.log && clean.log.some(l => /exception|console\.error|http [45]|failed/.test(l))) || clean.blockedByPolicy ? 'XX' : 'ok';
-  console.log(`${flag}  ${name} [${tab.view}]${clean.error ? '  ERROR ' + clean.error : ''}`);
+  const bad = (clean.log || []).filter(l => /exception|console\.error|http [45]|failed/i.test(l) && !(allow && allow.test(l)));
+  let wrong = ''; if (expect && !clean.error) { try { wrong = expect(clean.result) || ''; } catch (e) { wrong = 'expect threw: ' + e.message; } }
+  if (wrong) clean.wrong = wrong;
+  const flag = clean.error || bad.length || clean.blockedByPolicy || wrong ? 'XX' : 'ok';
+  if (flag === 'XX') failures++;
+  console.log(`${flag}  ${name} [${tab.view}]${clean.error ? '  ERROR ' + clean.error : ''}${wrong ? '  WRONG: ' + wrong : ''}`);
   if (clean.result !== undefined && clean.result !== null) console.log('      ' + JSON.stringify(clean.result).slice(0, 900));
   (clean.log || []).slice(0, 6).forEach(l => console.log('      · ' + l));
   (clean.blockedByPolicy || []).forEach(l => console.log('      · POLICY ' + l));
@@ -369,18 +376,18 @@ try {
     const g = await openTab(b.port, 'iphone'); await g.goto(url, 5000); await newGuest(g);
     await step(g, 'guest 1: the page, and In with no name', `${say} const fields = [...document.querySelectorAll('#rsvp input')].filter(h.vis).map(e => e.id); document.querySelector('#rsvp-in').click(); await h.wait(1500); ${state}
       return { fields, buttons: h.visTexts('#rsvp button'), nothingSent: !st.mine, askedFor: document.querySelector('#rsvp-name').placeholder, says: say(), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
-    await step(g, 'guest 1: In as two, with markup and an emoji in the name', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '2', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true });
+    await step(g, 'guest 1: In as two, with markup and an emoji in the name', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '2', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true, expect: (r) => r.mine && r.mine.guests === 2 && r.revealShown && /Change my answer/.test(r.says) && /<img/.test(r.says) ? '' : 'not shown as in for two, with the name as text' });
     await g.goto(url, 5000);
-    await step(g, 'guest 1 comes back: the answer and the address are still there', `${say} await h.wait(1500); ${state} return { ...${facts}, nameField: document.querySelector('#rsvp-name').value, partyField: (document.querySelector('#rsvp-guests') || {}).value };`);
-    await step(g, 'guest 1 asks for three when only two fit', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '3', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`);
+    await step(g, 'guest 1 comes back: the answer and the address are still there', `${say} await h.wait(1500); ${state} return { ...${facts}, nameField: document.querySelector('#rsvp-name').value, partyField: (document.querySelector('#rsvp-guests') || {}).value };`, { expect: (r) => r.mine && r.revealShown && /^You're in/.test(r.says) ? '' : 'the answer was not there on return' });
+    await step(g, 'guest 1 asks for three when only two fit', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '3', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { allow: /http 409 .*\/rsvp|status of 409/, expect: (r) => /^It's full\. Your answer has not changed\./.test(r.says) && r.mine && r.mine.guests === 2 && r.revealShown ? '' : 'a refused change lost or changed the standing answer' });
 
     await newGuest(g);
-    await step(g, 'guest 2: it is full', `${say} await h.wait(1200); const before = document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220); ${fill('Second Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { pageSaidFullBeforeTrying: /full/i.test(before), ...${facts} };`, { shot: true });
-    await step(g, 'guest 2: says Out instead', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
-    await step(g, 'guest 2: presses In five times at once while full, then removes the answer', `${say} for (let i = 0; i < 5; i++) document.querySelector('#rsvp-in').click(); await h.wait(5000); ${state} const after = ${facts}; const rm = [...document.querySelectorAll('#rsvp-msg button')].find(x => /remove/i.test(x.textContent)); if (rm) { rm.click(); await h.wait(4000); } const st2 = await (await fetch('/${code}/rsvp?visitor=' + encodeURIComponent(localStorage.getItem('kaaylink_visitor') || ''))).json(); return { after, removeOffered: !!rm, saysAfterRemove: say(), mineAfterRemove: st2.mine || null };`);
+    await step(g, 'guest 2: it is full', `${say} await h.wait(1200); const before = document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220); ${fill('Second Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { pageSaidFullBeforeTrying: /full/i.test(before), ...${facts} };`, { shot: true, allow: /http 409 .*\/rsvp|status of 409/, expect: (r) => r.pageSaidFullBeforeTrying && r.mine === null && /full/i.test(r.says) ? '' : 'a full invitation took an answer, or did not say it was full' });
+    await step(g, 'guest 2: says Out instead', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`, { expect: (r) => r.mine && r.mine.choice === 'out' ? '' : 'Out was not taken while full' });
+    await step(g, 'guest 2: presses In five times at once while full, then removes the answer', `${say} for (let i = 0; i < 5; i++) document.querySelector('#rsvp-in').click(); await h.wait(5000); ${state} const after = ${facts}; const rm = [...document.querySelectorAll('#rsvp-msg button')].find(x => /remove/i.test(x.textContent)); if (rm) { rm.click(); await h.wait(4000); } const st2 = await (await fetch('/${code}/rsvp?visitor=' + encodeURIComponent(localStorage.getItem('kaaylink_visitor') || ''))).json(); return { after, removeOffered: !!rm, saysAfterRemove: say(), mineAfterRemove: st2.mine || null };`, { allow: /http 409 .*\/rsvp|status of 409/, expect: (r) => r.after.mine && r.after.mine.choice === 'out' && r.mineAfterRemove === null ? '' : 'five presses changed the answer, or Remove did not remove' });
 
     await newGuest(g);
-    await step(g, 'guest 3: Out with no name at all', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
+    await step(g, 'guest 3: Out with no name at all', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`, { expect: (r) => r.mine && r.mine.choice === 'out' && r.mine.name === null ? '' : 'Out without a name was not taken' });
 
     // The host's page.
     const hst = await openTab(b.port, 'desktop'); await hst.goto(S.hostUrl, 6000);
@@ -390,28 +397,28 @@ try {
     await hostDo(hst, 'the host lets each one in from now on', `document.querySelector('input[name=mode][value=approve]').click(); document.querySelector('form.mode button[type=submit]').click();`);
 
     await newGuest(g);
-    await step(g, 'guest 4: In while the host lets each one in (room first: guest 1 leaves)', `${say} await h.wait(500); ${fill('Fourth Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`);
+    await step(g, 'guest 4: In while the host lets each one in (room first: guest 1 leaves)', `${say} await h.wait(500); ${fill('Fourth Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { allow: /http 409 .*\/rsvp|status of 409/, expect: (r) => r.mine === null ? '' : 'got in while it was full' });
     await hostDo(hst, 'the host removes guest 1 (the markup name)', `const row = [...document.querySelectorAll('.rows .row')].find(r => /Zo/.test(r.innerText)); if (!row) return { noRow: true }; row.querySelector('form[action$="/host/remove"] button').click();`);
-    await step(g, 'guest 4: In again, now there is room', `${say} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true });
+    await step(g, 'guest 4: In again, now there is room', `${say} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true, expect: (r) => r.mine && r.mine.pending === true && !r.revealShown ? '' : 'a guest waiting for the host was shown as in, or saw the address' });
     await hst.goto(`https://${new URL(url).host}/${code}/host`, 5000);
     await hostDo(hst, 'the host lets guest 4 in', `const f = document.querySelector('form[action$="/host/approve"] button'); if (!f) return { nobodyWaiting: true }; f.click();`);
     await g.goto(url, 5000);
-    await step(g, 'guest 4 comes back after being let in', `${say} await h.wait(1500); ${state} return ${facts};`);
+    await step(g, 'guest 4 comes back after being let in', `${say} await h.wait(1500); ${state} return ${facts};`, { expect: (r) => r.mine && !r.mine.pending && r.revealShown ? '' : 'let in by the host, but the page does not show it' });
 
     await hostDo(hst, 'the host sets a passcode', `document.querySelector('input[name=mode][value=code]').click(); document.querySelector('#passcode').value = 'zebra-2026'; document.querySelector('form.mode button[type=submit]').click();`);
     await newGuest(g);
     await step(g, 'guest 5: no passcode, then a wrong one, then the right one', `${say} const field = h.vis('#rsvp-pass'); ${fill('Fifth Guest', '1', '')} document.querySelector('#rsvp-in').click(); await h.wait(4000); const none = say();
       ${fill('Fifth Guest', '1', 'wrong-one')} document.querySelector('#rsvp-in').click(); await h.wait(4000); const wrong = say();
-      ${fill('Fifth Guest', '1', 'zebra-2026')} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { passcodeFieldShown: field, withNone: none, withWrong: wrong, ...${facts} };`);
+      ${fill('Fifth Guest', '1', 'zebra-2026')} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { passcodeFieldShown: field, withNone: none, withWrong: wrong, ...${facts} };`, { allow: /http 403 .*\/rsvp|status of 403/, expect: (r) => r.passcodeFieldShown && /not right/.test(r.withNone) && /not right/.test(r.withWrong) && r.mine && r.mine.choice === 'in' ? '' : 'the passcode did not gate the answer as it should' });
 
     await hostDo(hst, 'the host closes it', `document.querySelector('form[action$="/host/close"] button').click();`);
-    await step(g, 'guest 5, page still open, changes to Out after it closed', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
+    await step(g, 'guest 5, page still open, changes to Out after it closed', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`, { allow: /http 410 .*\/rsvp|status of 410/, expect: (r) => r.mine && r.mine.choice === 'in' && /over/i.test(r.says) ? '' : 'an answer changed after the host closed it' });
     await g.goto(url, 5000);
-    await step(g, 'the guest page while closed', `return { status: ${'0'}, text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220), formShown: !!document.querySelector('#rsvp'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(g, 'the guest page while closed', `return { status: ${'0'}, text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220), formShown: !!document.querySelector('#rsvp'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true, expect: (r) => !r.formShown && /over/i.test(r.text) ? '' : 'a closed invitation still shows its form' });
     await hostDo(hst, 'the host opens it again', `document.querySelector('form[action$="/host/reopen"] button').click();`);
     await hostDo(hst, 'the host signs out', `[...document.querySelectorAll('form[action$="/host/signout"] button')].pop().click();`);
     await hst.goto(`https://${new URL(url).host}/${code}/host`, 5000);
-    await step(hst, 'the host page without the host link', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200), listShown: !!document.querySelector('.rows, .stats') };`);
+    await step(hst, 'the host page without the host link', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200), listShown: !!document.querySelector('.rows, .stats') };`, { expect: (r) => !r.listShown ? '' : 'the list showed after signing out' });
     await visit(b.port, 'desktop', 'a made-up host key', `https://${new URL(url).host}/${code}/host/${"A".repeat(43)}`, `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160), listShown: !!document.querySelector('.rows, .stats') };`, { shot: false });
     g.close(); hst.close(); o.close();
   }
@@ -485,7 +492,7 @@ try {
     await step(t, 'delete everything (key typed to confirm)', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(600); } const label = h.text('#ws-delete'); setTimeout(() => h.click('#ws-delete'), 60); return { label };`);
     await sleep(12000);
     await step(t, 'after deleting: a fresh page', `return { keyFieldBack: h.vis('#mg-code'), workspaceHidden: document.querySelector('#workspace').hidden, storedSession: localStorage.getItem('kortex_guest_session'), storedKey: sessionStorage.getItem('kortex_guest_code') };`);
-    await step(t, 'the key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`);
+    await step(t, 'the key after deletion', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.key || 'x')} }) }); return { status: s.status };`, { allow: /http 401 .*\/kortex\/guest\/session|status of 401/, expect: (r) => r.status === 401 ? '' : 'a deleted key still opens something' });
     if (S.shortA) await visit(b.port, 'iphone', 'the deleted link, scanned', S.shortA + '?s=qr', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
     if (S.shortI) await visit(b.port, 'iphone', 'the deleted invitation, opened', S.shortI, `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160) };`);
     t.close();
@@ -496,3 +503,5 @@ const dl = readdirSync(join(OUT, 'downloads')).map(f => `${f} (${statSync(join(O
 writeFileSync(join(OUT, `${STAGE}.json`), JSON.stringify({ stage: STAGE, base: BASE, steps, downloads: dl }, null, 2));
 console.log('downloads:', dl.join(', ') || 'none');
 console.log('wrote', join(OUT, `${STAGE}.json`));
+console.log(failures ? `\n${failures} step(s) FAILED in ${STAGE}` : `\nall steps passed in ${STAGE}`);
+process.exitCode = failures ? 1 : 0;

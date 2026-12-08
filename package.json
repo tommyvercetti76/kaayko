@@ -8,6 +8,7 @@
     "verify": "npm run check && npm test",
     "stamp": "node scripts/stamp-version.js",
     "front-check": "node scripts/kaaylink-check/front.mjs",
+    "invite-check": "d=$(mktemp -d) && for s in create invite invite-hard cleanup; do node scripts/kaaylink-check/flow.mjs $d $s || f=1; done; rm -rf $d; exit ${f:-0}",
     "browser-check": "node scripts/browser-check.mjs"
   }
 }
