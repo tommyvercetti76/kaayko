@@ -297,9 +297,9 @@ let kind = 'link';        // 'link' (a QR or link you can change) | 'invite' | '
 let mode = 'dynamic';
 let lastResult = null;
 const KIND_NOTES = {
-  link: 'Change where it goes at any time, even after it is printed, and see every scan.',
-  invite: 'A page of its own with In and Out, and a guest list only you can open.',
-  plain: 'The address itself as a QR. Nothing is stored, so it can never be changed and its scans are not counted. For anything you print, use QR or link.'
+  link: '',
+  invite: 'A page with In and Out, and a guest list only you can open.',
+  plain: 'The address itself as a QR. It can never be changed and its scans are not counted.'
 };
 function setKind(next) {
   kind = next; mode = next === 'plain' ? 'static' : 'dynamic';

@@ -85,7 +85,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="/css/kortex-views.css?v=20261207a">
+  <link rel="stylesheet" href="/css/kortex-views.css?v=20261207b">
   <style>
 /* ================================================================
    kaay.link — the front page, My links and one link's page (v3, 26 Nov 2026)
@@ -506,6 +506,64 @@ details.fold > .fold-in { padding:4px 14px 16px }
   .seg-btn { font-size:.86rem; letter-spacing:.03em; padding:6px 4px }
 }
 @media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }
+
+/* ── the front page, 7 Dec 2026: one line, one field, features as tiles. Fewer words, the same doors. ── */
+#visitor { background:radial-gradient(900px 420px at 50% -80px, rgba(205,171,107,.13), transparent 70%) }
+.hero { display:block; padding-top:36px }
+.hero-say { position:static; padding:0; max-width:760px; margin:0 auto 24px; text-align:center }
+.hero h1 { font-size:clamp(2.1rem,8.4vw,3.5rem); line-height:1.04; letter-spacing:-.015em; text-wrap:balance }
+.hero-say .lead { margin-top:12px; font-size:1.12rem; color:var(--gold-bright) }
+.maker { max-width:680px; margin:0 auto; border-radius:18px; border-color:var(--line-soft); box-shadow:0 30px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(205,171,107,.06) }
+.maker .seg { display:flex; width:max-content; max-width:100%; margin:0 auto 18px; padding:4px; gap:2px; border-radius:999px; border-color:var(--line-soft) }
+.maker .seg-btn { min-height:40px; padding:0 16px; border:0; border-radius:999px; white-space:nowrap }
+.maker .seg-btn.active, .maker .seg-btn[aria-pressed="true"] { background:var(--gold); color:var(--gold-ink); box-shadow:none }
+.maker .seg-btn:focus-visible { outline-offset:2px }
+.kind-note { min-height:0; margin:-6px 0 14px; text-align:center }
+.kind-note:empty { display:none }
+#make-form > .field-label.say { margin-bottom:8px; font-size:1.06rem }
+.go-row, .go-row .field { margin:0 }
+.go-row { flex-direction:row; align-items:stretch; gap:6px; padding:6px; background:var(--field); border:1px solid var(--gold-line); border-radius:14px; transition:border-color .15s, box-shadow .15s }
+.go-row:focus-within { border-color:var(--gold); box-shadow:0 0 0 4px rgba(205,171,107,.16) }
+.go-row .field-input { border:0; background:transparent; min-height:48px; font-size:1.12rem; padding:8px 10px }
+.go-row .field-input:focus, .go-row .field-input:focus-visible { outline:0; box-shadow:none }
+.go-row .btn { width:auto; border-radius:10px; padding:10px 18px }
+.opts { border-top:0; margin-top:16px; padding-top:0; gap:8px 10px }
+.opts-say { font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim) }
+.chips { gap:8px }
+.chip { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; color:var(--fg); font-weight:500; text-decoration:none }
+.chip::before { color:var(--gold); margin-right:2px }
+.chip:hover { border-color:var(--gold-line); color:#fff }
+.chip[aria-expanded="true"] { border-color:var(--gold); background:rgba(205,171,107,.10) }
+.maker-foot { margin-top:14px; text-align:center; font-style:normal; font-size:.86rem }
+.sec > h2 { text-align:center }
+.sec > .lead { text-align:center; font-size:1rem; color:var(--dim) }
+.hero-say .lead, .sec > .lead { max-width:none }
+#pricing > .small { text-align:center }
+.can { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; border-top:0 }
+.can li { border-bottom:0; display:flex }
+.can-row { position:relative; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:10px; min-height:0; padding:16px 14px; border:1px solid var(--line-soft); border-radius:14px; background:var(--plate); transition:border-color .15s, transform .15s, background .15s }
+.can-row:hover { background:var(--plate-2); border-color:var(--gold-line); transform:translateY(-2px) }
+.can-ico { width:24px; height:24px; flex:none; fill:none; stroke:var(--gold-bright); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+.can-name { font-size:1.06rem; line-height:1.2; color:#fff }
+.can-name span { display:block; margin-top:3px; font-size:.9rem; line-height:1.3; color:var(--dim) }
+.can-go { position:absolute; top:10px; right:12px; font-size:1.2rem; color:var(--gold-line) }
+.can-row:hover .can-go { color:var(--gold-bright) }
+.case-pic { border-radius:12px }
+.plan { border-radius:16px; border-color:var(--line-soft) }
+#pricing .plan:nth-child(2) { border-color:var(--gold-line) }
+@media (min-width:720px) {
+  .hero { padding-top:64px } .hero-say { margin-bottom:32px }
+  .maker { padding:28px }
+  .go-row .btn { padding:10px 26px }
+  .can { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; column-gap:14px } .can-row { padding:20px 18px }
+  .case-say { justify-items:center; text-align:center }
+}
+@media (max-width:719px) {
+  .go-row .btn { width:auto; padding:10px 14px; font-size:.98rem }
+  .go-row .field-input { font-size:1.06rem; padding:8px 6px 8px 8px; min-width:0 }
+}
+@media (max-width:380px) { .maker .seg-btn { padding:0 10px } }
+@media (prefers-reduced-motion:reduce) { .can-row, .go-row { transition:none } .can-row:hover { transform:none } }
   </style>
 </head>
 
@@ -529,8 +587,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 <main id="visitor">
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
-      <h1>Links, QR codes and invitations you can change after you share them.</h1>
-      <p class="lead">Free, with no account. Your first one comes with a key to come back with.</p>
+      <h1>A QR code you can change after it&rsquo;s printed.</h1>
+      <p class="lead">Free. No account.</p>
     </div>
 
     <div class="plate maker" id="maker">
@@ -539,20 +597,19 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <button type="button" class="seg-btn" id="kind-invite" aria-pressed="false">Invitation</button>
         <button type="button" class="seg-btn" id="kind-plain" aria-pressed="false">Plain QR</button>
       </div>
-      <p class="kind-note" id="mode-note">Change where it goes at any time, even after it is printed, and see every scan.</p>
+      <p class="kind-note" id="mode-note"></p>
 
       <form id="make-form" autocomplete="off" novalidate>
+        <label class="field-label say" for="mk-url">Where should it go?</label>
         <div class="go-row">
           <div class="field">
-            <label class="field-label say" for="mk-url">Where should it go?</label>
-            <input class="field-input" type="url" id="mk-url" inputmode="url" placeholder="https://your-site.com/menu" required>
+            <input class="field-input" type="url" id="mk-url" inputmode="url" placeholder="your-site.com/menu" required>
           </div>
           <button type="submit" class="btn" id="mk-submit">Make my QR</button>
         </div>
-        <p class="field-help">Any web address: your site, a menu that is online, a social page.</p>
 
         <div class="opts" id="mk-opts">
-          <span class="opts-say" id="mk-opts-label">Add now, or later:</span>
+          <span class="opts-say" id="mk-opts-label">Add</span>
           <div class="chips" role="group" aria-labelledby="mk-opts-label">
             <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night">At night</button>
             <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit">Stops on its own</button>
@@ -604,7 +661,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
-        <p class="hint maker-foot" id="mk-foot">Checked for safety as you make it, and it works at once. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
+        <p class="hint maker-foot" id="mk-foot">Safety-checked as you make it. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
       </form>
 
       <form id="invite-form" autocomplete="off" novalidate hidden>
@@ -663,7 +720,6 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <input type="text" id="iv-website" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <div class="alert" id="iv-alert" role="alert"></div>
         <button type="submit" class="btn wide" id="iv-submit">Make my invitation</button>
-        <p class="hint maker-foot">You get a page with In and Out, and a guest list only you can open.</p>
       </form>
 
       <!-- what you made -->
@@ -736,17 +792,17 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
   <section class="wrap sec" id="features" aria-labelledby="features-h">
     <h2 id="features-h">What every link can do</h2>
-    <p class="lead">Press one to see it on a real link.</p>
+    <p class="lead">Tap one to see it on a real link.</p>
     <ul class="can">
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><span class="can-name">Goes to <span>a new address, any time, even after printing</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><span class="can-name">Scans <span>by day, time of day, phone and country</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><span class="can-name">At night <span>a different address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><span class="can-name">Stops on its own <span>after some scans, or on a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><span class="can-name">A question first <span>one question, the answers listed</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><span class="can-name">Test a scan <span>where it lands, before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to <span>change it any time</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans <span>who, when and where</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night <span>another address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own <span>after some scans, or a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first <span>asked before it opens</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan <span>try it before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
     </ul>
     <div id="feature-slot" aria-live="polite"></div>
   </section>
@@ -754,13 +810,12 @@ details.fold > .fold-in { padding:4px 14px 16px }
   <section class="wrap sec" id="examples" aria-labelledby="examples-h">
     <span id="cases"></span>
     <h2 id="examples-h">Three real ones</h2>
-    <p class="lead">Real links. Their scans are simulated.</p>
+    <p class="lead">Real links, simulated scans.</p>
     <div class="cases">
       <article class="case">
         <span class="case-pic"><img src="/assets/cards/lake-mcdonald-postcard.jpg?v=25" alt="A postcard of Lake McDonald with a QR code" width="1200" height="800" loading="lazy"></span>
         <div class="case-say">
           <h3>A postcard for one lake</h3>
-          <p>A scan opens that lake&rsquo;s paddle score for today.</p>
           <button type="button" class="btn second small" data-example="KX-DEMO-LAKE">Open its page</button>
         </div>
       </article>
@@ -768,7 +823,6 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <span class="case-pic"><img src="/assets/cards/moms-shop-card.jpg?v=25" alt="A market-stall card with a QR code for 20% off" width="1200" height="800" loading="lazy"></span>
         <div class="case-say">
           <h3>A card for a market stall</h3>
-          <p>20% off for friends, and a count of every scan.</p>
           <button type="button" class="btn second small" data-example="KX-DEMO-SHELF">Open its page</button>
         </div>
       </article>
@@ -776,7 +830,6 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <span class="case-pic"><img src="/assets/cards/music-gathering-card.jpg?v=25" alt="A poster for an evening of music with a QR code" width="1200" height="800" loading="lazy"></span>
         <div class="case-say">
           <h3>A poster that asks a question</h3>
-          <p>&ldquo;Are you coming?&rdquo;, before the page opens.</p>
           <button type="button" class="btn second small" data-example="KX-DEMO-BAITHAK">Open its page</button>
         </div>
       </article>
@@ -791,10 +844,10 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <div class="plan-name">Free</div>
         <div class="plan-price">$0 <small>no account</small></div>
         <ul class="plan-list">
-          <li>25 links you can change</li>
-          <li>7 days of scan detail, totals for good</li>
-          <li>Live for a year from each time you open it</li>
-          <li>A short &ldquo;Made with kaay.link&rdquo; page before the redirect</li>
+          <li>25 links</li>
+          <li>7 days of scan detail</li>
+          <li>Kept a year after you last open it</li>
+          <li>A short kaay.link page before the redirect</li>
         </ul>
         <a href="#make" class="btn second">Make a QR</a>
       </div>
@@ -804,7 +857,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <ul class="plan-list">
           <li>500 links</li>
           <li>30 days of scan detail</li>
-          <li>No kaay.link page before the redirect</li>
+          <li>No kaay.link page</li>
           <li>Team sign-in and the API</li>
         </ul>
         <a class="btn second" href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1">Start Pro</a>
@@ -815,20 +868,20 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <ul class="plan-list">
           <li>2,500 links</li>
           <li>Everything in Pro</li>
-          <li>Five times the API quota</li>
+          <li>5&times; the API quota</li>
           <li>Help within 4 hours</li>
         </ul>
         <a class="btn second" href="https://kaayko.com/kortex/signin?plan=business&amp;claim=1">Start Business</a>
       </div>
     </div>
-    <p class="small plain" style="margin-top:14px">US dollars, by card, cancel any time. A security review first? <a href="mailto:kortex@kaayko.com?subject=kaay.link%20for%20our%20organisation">Write to us</a>.</p>
+    <p class="small plain" style="margin-top:14px">US dollars. Cancel any time. Security review first? <a href="mailto:kortex@kaayko.com?subject=kaay.link%20for%20our%20organisation">Write to us</a>.</p>
   </section>
 
   <section class="wrap sec" id="connect" aria-labelledby="teams-h">
     <h2 id="teams-h">Teams</h2>
     <div class="teams">
       <div>
-        <p class="lead" style="margin-bottom:14px">A team has its own sign-in. Free links open under <a class="link" href="#manage">My links</a>, with their key.</p>
+        <p class="lead" style="margin-bottom:14px">A team has its own sign-in.</p>
         <a class="btn second" id="team-signin" href="https://kaayko.com/kortex/signin">Team sign-in</a>
       </div>
       <details class="fold" id="team-ask">
@@ -972,8 +1025,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261207a"></script>
-<script src="/js/kortex-app.js?v=20261207a"></script>
-<script src="/js/kaaylink-invite.js?v=20261207a"></script>
+<script src="/js/kortex-views.js?v=20261207b"></script>
+<script src="/js/kortex-app.js?v=20261207b"></script>
+<script src="/js/kaaylink-invite.js?v=20261207b"></script>
 </body>
 </html>
