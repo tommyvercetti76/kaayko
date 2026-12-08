@@ -41,24 +41,30 @@
       if (r.url) line.append(r.text ? ' · ' : '', el('u', { textContent: /maps/i.test(r.url) ? 'Open in Maps' : 'Open' }));
       return r.url ? el('a', { className: 'rsvp__addr', href: r.url, target: '_blank', rel: 'noopener' }, title, line) : el('div', { className: 'rsvp__addr' }, title, line);
     }
+    /* An answered invitation shows the answer in place of the form: what you said, who for, and (after a yes) what
+       the host shows. "Change my answer" brings the form back with what you gave. */
     function show(state, quiet) {
       const mine = state.mine;
+      form.classList.toggle('is-answered', !!mine);
       if (!mine) { msg.hidden = true; return; }
       const who = mine.name ? `, ${mine.name}` : '';
       const kids = [];
+      const head = (t) => el('p', { className: 'ticket__state', textContent: t });
+      const meta = (...parts) => { const p = el('p', { className: 'ticket__meta' }); parts.filter(Boolean).forEach((x, i) => p.append(i ? ' · ' : '', x)); return p.childNodes.length ? p : null; };
+      const party = mine.guests > 1 ? `${mine.guests} people` : '';
       if (mine.choice === data.yes) {
-        const p = el('p');
-        if (mine.pending) p.textContent = `Got it${who}. The host lets each guest in; check back here.`;
+        if (mine.pending) kids.push(head(`Got it${who}.`), meta(party, 'The host lets each guest in. Check back here.'));
         else {
-          p.append(`You're in${who}.`);
           const n = state.counts ? state.counts[data.yes] : null;
-          if (n != null) p.append(n <= 1 ? ' First one in.' : ' ', n > 1 ? el('b', { textContent: String(n) }) : '', n > 1 ? ' in so far.' : '');
+          const tally = n == null ? '' : n <= 1 ? 'First one in.' : el('span', null, el('b', { textContent: String(n) }), ' in so far.');
+          kids.push(head(`You're in${who}.`), meta(party, tally), revealNode(state.reveal));
         }
-        kids.push(p, revealNode(state.reveal));
-      } else kids.push(el('p', { textContent: `Noted${who}. Changed your mind? Tap I'm in.` }));
+      } else kids.push(head(`Noted${who}.`), meta("You said you can't make it."));
+      const change = el('button', { type: 'button', className: 'textlink', textContent: 'Change my answer' });
+      change.addEventListener('click', () => { form.classList.remove('is-answered'); msg.hidden = true; nameEl.focus(); });
       const undo = el('button', { type: 'button', className: 'textlink', textContent: 'Remove my answer' });
       undo.addEventListener('click', remove);
-      kids.push(undo);
+      kids.push(el('div', { className: 'ticket__acts' }, change, undo));
       say('', ...kids);
       if (!quiet) msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
@@ -81,7 +87,7 @@
     }
     async function answer(choice) {
       const name = nameEl.value.trim();
-      if (choice === data.yes && !name) { nameEl.focus(); nameEl.placeholder = 'Name first'; return; }
+      if (choice === data.yes && !name) { nameEl.focus(); nameEl.placeholder = 'Name first'; say('is-error', el('p', { textContent: 'Add your name, then tap again.' })); return; }
       const days = [...form.querySelectorAll('input[name="days"]:checked')].map(i => i.value);
       const guests = $('rsvp-guests') ? $('rsvp-guests').value : undefined;
       const passcode = $('rsvp-pass') ? $('rsvp-pass').value.trim() : undefined;
@@ -102,10 +108,14 @@
       try {
         const { ok, d } = await call('DELETE', { visitor });
         if (!ok) return fail(d.error || "Couldn't remove it. Try again.");
-        store.del(KEY); last = null;
+        store.del(KEY); last = null; form.classList.remove('is-answered');
         say('', el('p', { textContent: 'Removed. Nothing of yours is kept.' }));
       } catch { fail("Couldn't remove it. Try again."); }
     }
+    form.querySelectorAll('.step__b').forEach((b) => b.addEventListener('click', () => {
+      const n = $('rsvp-guests'); const v = Math.min(Number(n.max) || 20, Math.max(Number(n.min) || 1, (parseInt(n.value, 10) || 1) + Number(b.dataset.step)));
+      n.value = String(v);
+    }));
     form.addEventListener('submit', (e) => { e.preventDefault(); answer(data.yes); });
     $('rsvp-out').addEventListener('click', () => answer(data.no));
 
