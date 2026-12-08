@@ -12,6 +12,7 @@
  *   · the bar says Features, Pricing, My links, and each goes somewhere that exists
  *   · the headline and the field are on the first screen; nothing scrolls sideways
  *   · the zebra and the demo's QR are drawn; the demo shows three addresses
+ *   · each feature tile opens its own sheet, whole and on screen; its button switches the add-on on in the maker
  *   · scrolling down, nothing that has come into view stays hidden (the motion is an extra)
  *   · with "reduce motion" on, and again with scripts off, everything is there without scrolling
  *   · no script error, no failed request, nothing blocked by the page's policy
@@ -92,8 +93,9 @@ try {
         fieldBottom: document.querySelector('#mk-url').getBoundingClientRect().bottom, screen: innerHeight,
         side: document.documentElement.scrollWidth - innerWidth,
         zebra: !!zebra && zebra.complete && zebra.naturalWidth > 0,
+        zebras: new Set([...document.querySelectorAll('img[src*="/assets/kaaylink/zebra"]')].map((i) => i.className || i.parentElement.className)).size,
         qr: !!document.querySelector('.how-qr svg path'), addresses: document.querySelectorAll('.how-dest li').length,
-        features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('.case').length, plans: document.querySelectorAll('.plan').length,
+        features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('.case').length, plans: document.querySelectorAll('.plan').length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
         brokenImages: [...document.images].filter((i) => i.complete && !i.naturalWidth && i.loading !== 'lazy').map((i) => i.src.slice(-50)),
         timelines: CSS.supports('animation-timeline: view()'),
       };`);
@@ -106,10 +108,35 @@ try {
     check(w, 'the field is on the first screen', first.fieldBottom <= first.screen, `bottom ${Math.round(first.fieldBottom)} of ${first.screen}`);
     check(w, 'nothing scrolls sideways', first.side <= 1, `${first.side}px`);
     check(w, 'the zebra is drawn', first.zebra);
+    check(w, 'the zebra is in at least five places', first.zebras >= 5, `${first.zebras}`);
     check(w, 'the demo has a QR and three addresses', first.qr && first.addresses === 3, `${first.addresses}`);
-    check(w, 'nine features, three examples, three plans', first.features === 9 && first.examples === 3 && first.plans === 3, `${first.features}/${first.examples}/${first.plans}`);
+    check(w, 'nine features, three samples, two plans (Free and Enterprise)', first.features === 9 && first.examples === 3 && first.plans === 2 && first.planNames === 'Free|Enterprise', `${first.features}/${first.examples}/${first.plans}`);
     check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
     await t.shot(`${w}--0`);
+
+    // A feature tile opens one feature in a sheet that fits the screen; its button takes you to the maker with that add-on on.
+    const sheet = await t.run(`
+      const tiles = [...document.querySelectorAll('.can-row[data-feat]')]; const box = document.getElementById('feat'); const out = { tiles: tiles.length, bad: [] };
+      for (const tile of tiles) {
+        tile.click(); await new Promise((r) => setTimeout(r, 520));
+        const card = box.querySelector('[data-feat-card]:not([hidden])'); const r = box.getBoundingClientRect();
+        const shown = box.querySelectorAll('[data-feat-card]:not([hidden])').length;
+        const wide = [...box.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < r.left - 1 || q.right > r.right + 1); });
+        if (!box.open || shown !== 1 || !card || card.dataset.featCard !== tile.dataset.feat || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || box.scrollHeight > box.clientHeight + 1 || wide
+          || card.querySelectorAll('.feat-act .btn').length !== 2 || !card.querySelector('h3').innerText.trim())
+          out.bad.push(tile.dataset.feat + (wide ? ' (spills)' : box.scrollHeight > box.clientHeight + 1 ? ' (scrolls)' : ''));
+        box.close();
+      }
+      document.querySelector('.can-row[data-feat="night"]').click(); await new Promise((r) => setTimeout(r, 400));
+      return out;`);
+    check(w, `each of the nine tiles opens its own sheet, whole and on screen`, sheet.tiles === 9 && sheet.bad.length === 0, sheet.bad.join(', '));
+    await t.shot(`${w}--sheet`);
+    const used = await t.run(`
+      document.querySelector('#feat [data-feat-card="night"] [data-feat-use]').click(); await new Promise((r) => setTimeout(r, 1200));
+      const chip = document.querySelector('#make .chip[data-opt="night"]'); const box = document.getElementById('mk-opt-night').getBoundingClientRect();
+      const res = { closed: !document.getElementById('feat').open, on: chip.getAttribute('aria-expanded') === 'true', nightShown: !document.getElementById('mk-opt-night').hidden, makerInView: box.height > 0 && box.top < innerHeight - 60 && box.bottom > 60 };
+      document.querySelector('[data-opt-off="night"]').click(); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); return res;`);
+    check(w, 'the sheet\'s "Add it to a link" closes it and switches the add-on on in the maker', used.closed && used.on && used.nightShown && used.makerInView, JSON.stringify(used));
 
     // Down the page a screen at a time: whatever is mostly in view must be drawn.
     const stops = await t.run(`const out = []; const step = Math.round(innerHeight * 0.8); let i = 0;
@@ -118,6 +145,21 @@ try {
     const stuck = stops.filter((s) => s.hidden.length);
     check(w, `scrolling down (${stops.length} stops): nothing in view stays hidden`, stuck.length === 0, stuck.slice(0, 2).map((s) => `at ${s.y}: ${s.hidden.slice(0, 3).join(' | ')}`).join('; '));
     if (OUT) { for (const [i, f] of [0.2, 0.4, 0.6, 0.8].entries()) { await t.run(`scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ${f}); await new Promise((r) => setTimeout(r, 900));`); await t.shot(`${w}--${i + 1}`); } }
+    // Enterprise: "Make an inquiry" opens the form in place, with no plan to pick; the footer has ground and a zebra.
+    const ent = await t.run(`
+      const d = document.getElementById('team-ask'); d.querySelector('summary').click(); await new Promise((r) => setTimeout(r, 300));
+      d.scrollIntoView({ block: 'start' }); scrollBy(0, -80); await new Promise((r) => setTimeout(r, 900));
+      const f = document.getElementById('request-form').getBoundingClientRect();
+      return { open: d.open, fields: ['rq-name', 'rq-email', 'rq-org', 'rq-use-case'].every((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 0; }), noPlan: !document.getElementById('rq-plan'),
+        fits: f.left >= 0 && f.right <= innerWidth + 1, send: (document.querySelector('#request-form button[type=submit]') || {}).innerText };`);
+    check(w, 'Make an inquiry opens the form in place, with no plan to pick', ent.open && ent.fields && ent.noPlan && ent.fits && /inquiry/i.test(ent.send || ''), JSON.stringify(ent));
+    await t.shot(`${w}--inquiry`);
+    const foot = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 1000));
+      const z = document.querySelector('.foot-zeb'), g = document.querySelector('.foot-ground').getBoundingClientRect(), zr = z.getBoundingClientRect();
+      const links = [...document.querySelectorAll('.foot nav a')];
+      return { zebra: z.complete && z.naturalWidth > 0 && zr.right <= innerWidth + 1 && zr.left >= 0, stands: Math.abs(zr.bottom - g.top) <= 4, links: links.length, linksFit: links.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), side: document.documentElement.scrollWidth - innerWidth };`);
+    check(w, 'the footer: a zebra standing on its line, seven links, nothing off the side', foot.zebra && foot.stands && foot.links === 7 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
+    await t.shot(`${w}--foot`);
     const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform };`);
     if (first.timelines) check(w, 'the progress line follows the scroll', bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
     // The API answers 403 "Automated requests are not allowed" to a headless browser asking what a free

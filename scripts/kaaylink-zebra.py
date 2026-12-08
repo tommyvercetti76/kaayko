@@ -24,7 +24,15 @@ l=np.clip((lum-25)/(215-25),0,1)
 def duo(lo,hi):
     rgb=np.array(lo,float)+(np.array(hi,float)-np.array(lo,float))*l[...,None]
     return Image.fromarray(np.dstack([rgb,alpha]).astype('uint8'),'RGBA').crop(bb)
-night=duo([30,42,92],[240,232,214]); ink=duo([14,14,16],[252,251,234])
+ink=duo([14,14,16],[252,251,234])
+# kaay.link's zebra is BLACK AND WHITE (Rohan, 8 Dec 2026: "should be black and white but has blue tint").
+# True black vanishes on the page's dark ground, so the cut-out carries a thin white rim.
+def rimmed(rim=4):
+    hi=np.array([252,252,252],float); rgb=np.array([8,8,10],float)+(hi-np.array([8,8,10],float))*l[...,None]
+    big=np.asarray(Image.fromarray((ndi.binary_dilation(fg,iterations=rim)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.9)))
+    m=(alpha/255.0)[...,None]; rgb=rgb*m+hi*(1-m)
+    return Image.fromarray(np.dstack([rgb,big]).astype('uint8'),'RGBA').crop(bb)
+night=rimmed()
 
 # ---- outputs into the kaayko repo ----
 import pathlib, sys
@@ -38,6 +46,6 @@ n=night.resize((880,round(night.height*880/night.width)),Image.LANCZOS); n.save(
 s=372; bust=night.crop((night.width-s-2,0,night.width-2,s)); bust.resize((160,160),Image.LANCZOS).save(D/'zebra-head.webp','WEBP',quality=88,method=6)
 def icon(px,pad,r):
     S=px*4; m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rounded_rectangle((0,0,S-1,S-1),radius=int(S*r),fill=255)
-    base=Image.new('RGBA',(S,S),(10,17,48,255)); b=bust.resize((int(S*(1-2*pad)),)*2,Image.LANCZOS); base.alpha_composite(b,(int(S*pad),int(S*pad)))
+    base=Image.new('RGBA',(S,S),(8,8,10,255)); b=bust.resize((int(S*(1-2*pad)),)*2,Image.LANCZOS); base.alpha_composite(b,(int(S*pad),int(S*pad)))
     ic=Image.new('RGBA',(S,S),(0,0,0,0)); ic.paste(base,(0,0),m); return ic.resize((px,px),Image.LANCZOS)
 icon(180,.12,0).convert('RGB').save(D/'icon-180.png'); icon(32,.04,.22).save(D/'icon-32.png'); icon(16,0,.22).save(D/'icon-16.png')

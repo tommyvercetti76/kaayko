@@ -81,10 +81,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"></noscript>
 
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=1">
-  <link rel="icon" type="image/png" sizes="16x16" href="/assets/kaaylink/icon-16.png?v=1">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/kaaylink/icon-180.png?v=1">
-  <link rel="preload" as="image" type="image/webp" href="/assets/kaaylink/zebra.webp?v=1">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/kaaylink/icon-16.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/kaaylink/icon-180.png?v=2">
+  <link rel="preload" as="image" type="image/webp" href="/assets/kaaylink/zebra.webp?v=2">
 
   <link rel="stylesheet" href="/css/kortex-views.css?v=20261209a">
   <style>
@@ -585,7 +585,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .zeb { position:relative; width:clamp(128px,34vw,208px); aspect-ratio:880/775; margin:0 auto 12px; -webkit-tap-highlight-color:transparent }
 .zeb img { display:block; width:100%; height:100% }
 .zeb-scan { position:absolute; inset:0; overflow:hidden; pointer-events:none;
-  -webkit-mask:url(/assets/kaaylink/zebra.webp?v=1) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=1) center/100% 100% no-repeat }
+  -webkit-mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat }
 .zeb-scan::before { content:""; position:absolute; top:-10%; bottom:-10%; left:0; width:34%; transform:translateX(-120%) skewX(-10deg);
   background:linear-gradient(90deg, transparent, rgba(230,205,146,.6) 35%, #f6e3b0 50%, rgba(230,205,146,.6) 65%, transparent);
   animation:zeb-scan 1.5s cubic-bezier(.45,0,.25,1) .45s 1 both }
@@ -593,7 +593,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 @keyframes zeb-scan { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
 @keyframes zeb-scan-again { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
 .ps-none { display:flex; align-items:center; gap:12px }
-.ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=1) center/contain no-repeat }
+.ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=2) center/contain no-repeat }
 .foot-zeb { display:block; width:64px; height:auto; margin:0 0 6px; opacity:.9; transform:scaleX(-1) }
 @media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:none } }
 /* ── motion, 9 Dec 2026: the page answers the scroll. Every rule here is an extra: with no support, with reduced
@@ -637,12 +637,11 @@ details.fold > .fold-in { padding:4px 14px 16px }
   @media (prefers-reduced-motion:no-preference) {
     .top::after { animation:kl-progress linear both; animation-timeline:scroll(root block) }
     .zeb { animation:kl-walk linear both; animation-timeline:scroll(root block); animation-range:0 420px }
-    #visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan, #pricing > .small, #connect > :not(h2) {
+    #visitor .sec > h2, #visitor .sec > .lead, .how-demo, .how-steps > li, .can > li, .case, .plan, #pricing > .small {
       animation:kl-rise linear both; animation-timeline:view(); animation-range:entry 0% entry 55% }
     .can > li:nth-child(2n), .how-steps > li:nth-child(2), .plan:nth-child(2) { animation-range:entry 8% entry 63% }
     .can > li:nth-child(3n), .how-steps > li:nth-child(3), .plan:nth-child(3) { animation-range:entry 16% entry 70% }
     .how-print { animation:kl-settle linear both; animation-timeline:view(); animation-range:entry 0% cover 45% }
-    .case-pic img { animation:kl-pan linear both; animation-timeline:view(); animation-range:entry 0% exit 100% }
   }
 }
 @keyframes kl-progress { from { transform:scaleX(0) } to { transform:scaleX(1) } }
@@ -650,7 +649,121 @@ details.fold > .fold-in { padding:4px 14px 16px }
 @keyframes kl-rise { from { opacity:0; transform:translateY(34px) scale(.985) } to { opacity:1; transform:none } }
 @keyframes kl-settle { from { transform:rotate(-9deg) translateY(18px) scale(.92) } to { transform:rotate(-2deg) } }
 @keyframes kl-pan { from { transform:scale(1.14) translateY(-4%) } to { transform:scale(1) translateY(0) } }
-@media (prefers-reduced-motion:reduce) { .can-row, .go-row { transition:none } .can-row:hover { transform:none } }
+/* ── the feature sheet, 8 Dec 2026: a tile opens ONE feature, drawn, with one thing to do. (It used to drop a whole
+   2,000px owner page under the tiles, whose every button answered "this is a sample".) A sheet from the bottom on
+   a phone, a card in the middle on a desk. The sample link is still one press away: "Open a sample". ── */
+.how-qr svg, .v-qr svg { fill:var(--q-fg,#0a1130) }
+.feat { position:fixed; inset:auto 0 0 0; width:100%; max-width:none; max-height:88dvh; margin:0; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); overflow:auto; overscroll-behavior:contain;
+  border:0; border-top:1px solid var(--line); border-radius:22px 22px 0 0; background:#0d142b; color:var(--fg); box-shadow:0 -30px 80px -20px rgba(0,0,0,.8) }
+.feat::backdrop { background:rgba(3,5,12,.66); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px) }
+.feat-top { display:flex; align-items:center; gap:10px; margin-bottom:10px }
+.feat-zeb { width:40px; height:40px; flex:none }
+.feat-top .label { flex:1; color:var(--dim) }
+.feat-x { flex:none; width:44px; height:44px; margin-right:-8px; border:0; border-radius:50%; background:none; color:var(--muted); font-size:1.7rem; line-height:1; cursor:pointer }
+.feat-x:hover { background:rgba(237,232,223,.08); color:#fff }
+.feat-card h3 { font-family:var(--serif); font-weight:600; font-size:1.7rem; line-height:1.1; color:#fff }
+.feat-line { margin-top:6px; color:var(--muted); line-height:1.4; max-width:34em }
+.feat-vis { display:flex; align-items:center; justify-content:center; gap:16px; min-height:176px; margin:16px 0; padding:20px 14px; border-radius:16px; background:var(--field); border:1px solid var(--line-soft) }
+.feat-act { display:grid; gap:10px }
+.feat-act .btn { width:100% }
+.feat-nav { display:flex; justify-content:space-between; margin-top:8px }
+.v-qr { display:block; flex:none; width:92px; height:92px; border-radius:8px; overflow:hidden; box-shadow:0 0 0 1px rgba(255,255,255,.12) }
+.v-qr svg { display:block; width:100%; height:100%; shape-rendering:crispEdges }
+.v-qrs { display:flex; gap:12px } .v-qrs .v-qr { width:78px; height:78px }
+.v-arrow { flex:none; width:22px; height:2px; background:var(--gold); position:relative }
+.v-arrow::after { content:""; position:absolute; right:0; top:-4px; width:9px; height:9px; border-top:2px solid var(--gold); border-right:2px solid var(--gold); transform:rotate(45deg) }
+.v-stack, .v-rows { display:grid; gap:8px; min-width:0 } .v-rows { width:100%; max-width:330px }
+.v-addr { display:block; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#0b1022; font-family:var(--mono); font-size:.8rem; color:var(--fg); overflow-wrap:anywhere }
+.v-addr.is-old { color:var(--faint); text-decoration:line-through }
+.v-addr.is-live, .v-row.is-on .v-addr { border-color:var(--gold); background:rgba(205,171,107,.12) }
+.v-row { display:flex; align-items:center; gap:10px; min-width:0 } .v-row .v-addr { flex:1 }
+.v-row b, .v-tags b { flex:none; font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
+.v-row > b:first-child { min-width:5.6em }
+.v-bars { display:flex; align-items:flex-end; gap:7px; height:110px } .v-bars.is-small { height:54px; justify-content:center }
+.v-bars i { display:block; width:18px; height:var(--h); border-radius:4px 4px 0 0; background:linear-gradient(180deg,var(--gold-bright),rgba(205,171,107,.35)); transform-origin:50% 100% }
+.v-tags { display:grid; gap:6px } .v-tags b { padding:4px 10px; border:1px solid var(--line); border-radius:999px; text-align:center }
+.v-meter { display:block; height:8px; border-radius:999px; background:rgba(237,232,223,.12); overflow:hidden } .v-meter i { display:block; height:100%; background:var(--gold); transform-origin:0 50% }
+.v-ask { display:grid; gap:12px; justify-items:center; padding:16px 18px; border-radius:14px; background:#f4f0e6; color:#17120a; min-width:220px }
+.v-ask b { font-family:var(--serif); font-weight:600; font-size:1.2rem }
+.v-ask span { display:flex; gap:8px } .v-ask i { font-style:normal; padding:6px 14px; border-radius:999px; border:1px solid rgba(23,18,10,.3); font-size:.94rem } .v-ask i:first-child { background:#17120a; color:#f4f0e6; border-color:#17120a }
+@media (max-width:360px) { .feat { padding:10px 14px 14px } .feat-card h3 { font-size:1.45rem } .feat-vis { min-height:0; margin:12px 0; padding:14px 10px; gap:10px } .v-qr { width:70px; height:70px } .v-bars { height:84px } .v-bars.is-small { height:40px } .feat-nav { margin-top:2px } }
+@media (min-width:720px) {
+  .feat { inset:0; margin:auto; width:560px; height:fit-content; max-height:86vh; padding:18px 26px 22px; border:1px solid var(--line); border-radius:22px; box-shadow:0 40px 120px -30px #000 }
+  .feat-act { grid-template-columns:1fr 1fr }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .feat[open] { animation:feat-up .34s cubic-bezier(.2,.8,.2,1) both } .feat[open]::backdrop { animation:feat-fade .3s ease both }
+  .feat-card:not([hidden]) { animation:feat-in .3s ease both }
+  .feat-card:not([hidden]) .v-bars i { animation:v-grow .5s cubic-bezier(.2,.8,.2,1) both } .v-bars i:nth-child(2n) { animation-delay:.06s } .v-bars i:nth-child(3n) { animation-delay:.12s }
+  .feat-card:not([hidden]) .v-meter i { animation:v-fill .9s cubic-bezier(.3,.7,.2,1) both }
+}
+@keyframes feat-up { from { transform:translateY(40px) } to { transform:none } }
+@keyframes feat-fade { from { opacity:0 } to { opacity:1 } }
+@keyframes feat-in { from { transform:translateX(12px) } to { transform:none } }
+@keyframes v-grow { from { transform:scaleY(0) } to { transform:scaleY(1) } }
+@keyframes v-fill { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+
+/* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
+.btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
+.btn:hover:not(:disabled) { background:linear-gradient(180deg,#f3e3b8,#d9ba7c); border-color:transparent }
+.btn:active:not(:disabled) { transform:translateY(1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.3) }
+.btn:disabled { opacity:.4; box-shadow:none }
+.btn.second { background:rgba(237,232,223,.06); border-color:var(--line); color:var(--fg); box-shadow:none }
+.btn.second:hover:not(:disabled) { background:rgba(237,232,223,.12); border-color:rgba(237,232,223,.36) }
+.btn.small { min-height:44px; padding:0 16px }
+.btn.danger { background:none; border-color:var(--danger-line); box-shadow:none }
+.btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
+.go-row .btn { padding-top:0; padding-bottom:0 }
+.example-bar { border-color:var(--line); border-radius:14px; background:rgba(13,20,43,.92); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px) }
+.example-bar p { display:flex; align-items:center; gap:10px }
+.example-bar p::before { content:""; flex:none; width:30px; height:30px; background:url(/assets/kaaylink/zebra-head.webp?v=2) center/contain no-repeat }
+/* a sample link is for looking: what would change it is not drawn */
+.is-sample .btn.danger, .is-sample button[type="submit"], .is-sample [data-off-in-sample] { display:none }
+/* the zebra again, between the sections */
+.sec-zeb { display:block; width:92px; height:auto; margin:56px auto -28px; opacity:.95 } .sec-zeb.flip { transform:scaleX(-1) }
+/* ── 8 Dec 2026, second pass (Rohan): samples are plain QR tags, because kaay.link makes the code, not the artwork;
+   two tiers, Free and Enterprise, with the team inquiry inside Enterprise; a footer with ground under the zebra. ── */
+.cases { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:760px; margin:0 auto }
+.case { display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; grid-template-columns:none }
+.case h3 { font-size:1.06rem; line-height:1.2; color:#fff; margin-top:10px }
+.case p { font-size:.86rem; line-height:1.3; color:var(--dim) }
+.tag { display:grid; gap:8px; justify-items:center; width:100%; max-width:178px; padding:12px 12px 10px; border:0; border-radius:12px; background:#f4f0e6; color:#17120a; cursor:pointer;
+  box-shadow:0 24px 50px -24px rgba(0,0,0,.9); transition:transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s }
+.case:nth-child(1) .tag { transform:rotate(-2deg) } .case:nth-child(3) .tag { transform:rotate(2deg) }
+.case .tag:hover, .case .tag:focus-visible { transform:translateY(-4px) rotate(0); box-shadow:0 30px 60px -22px rgba(205,171,107,.45) }
+.tag-qr { display:block; width:100%; aspect-ratio:1; border-radius:4px; overflow:hidden }
+.tag-qr svg { display:block; width:100%; height:100%; shape-rendering:crispEdges }
+.tag-addr { font-family:var(--mono); font-size:.68rem; line-height:1.2; overflow-wrap:anywhere }
+@media (min-width:720px) { .cases { gap:28px } .tag { padding:16px 16px 12px } .tag-addr { font-size:.8rem } }
+.plans { grid-template-columns:1fr; max-width:820px; margin:0 auto }
+@media (min-width:820px) { .plans { grid-template-columns:1fr 1fr; align-items:start } }
+.plan { padding:26px 24px }
+.plan .btn { margin-top:6px; width:100% }
+.plan-ent { border-color:var(--gold-line); background:linear-gradient(180deg,rgba(205,171,107,.09),var(--plate) 46%) }
+details.fold.ent-ask { border:0; background:none; margin-top:6px }
+details.fold.ent-ask > summary { list-style:none; width:100%; cursor:pointer; justify-content:center; min-height:46px; padding:0 20px; color:var(--fg); font-weight:400 }
+details.fold.ent-ask > summary::-webkit-details-marker { display:none }
+details.fold.ent-ask > summary::after { content:none }
+details.fold.ent-ask > summary span { text-decoration:none; color:inherit }
+details.fold.ent-ask[open] > summary { display:none }
+details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
+.ent-in { margin-top:12px; text-align:center }
+.foot { margin-top:120px; padding:0 0 36px; border-top:0; position:relative }
+.foot-ground { position:relative; height:14px; margin-bottom:34px;
+  background:repeating-linear-gradient(90deg,#ede8df 0 3px,transparent 3px 7px,#ede8df 7px 9px,transparent 9px 16px,#ede8df 16px 22px,transparent 22px 26px,#ede8df 26px 27px,transparent 27px 33px); opacity:.9 }
+.foot-zeb { position:absolute; right:max(16px,calc(50% - 520px)); bottom:100%; width:clamp(96px,22vw,150px); height:auto; margin:0 0 -2px; opacity:1; transform:none }
+.foot-in { display:grid; gap:26px }
+.foot-brand { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap }
+.foot-mark { font-family:var(--display); font-size:clamp(2.4rem,11vw,4.4rem); letter-spacing:.08em; line-height:.9; color:#fff }
+.foot nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px 14px; margin:0 }
+.foot nav div { display:grid; align-content:start; justify-items:start }
+.foot nav .label { margin-bottom:2px; color:var(--dim) }
+.foot nav a { text-decoration:none; min-height:36px; color:var(--muted) }
+.foot nav a:hover { color:#fff; text-decoration:underline; text-underline-offset:3px }
+.foot-by { color:var(--dim) } .foot-by a { color:inherit }
+@media (max-width:420px) { .foot nav { grid-template-columns:1fr 1fr } }
+@media (prefers-reduced-motion:reduce) { .can-row, .go-row, .tag { transition:none } .can-row:hover { transform:none } }
   </style>
 </head>
 
@@ -661,7 +774,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 <!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
 <header class="top">
   <div class="wrap top-in">
-    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><img class="top-zeb" src="/assets/kaaylink/zebra-head.webp?v=1" alt="" width="30" height="30" decoding="async">KAAY.LINK</a>
+    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><img class="top-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async">KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
       <a href="#features" data-nav="features">Features</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
@@ -674,7 +787,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 <main id="visitor">
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
-      <div class="zeb"><img src="/assets/kaaylink/zebra.webp?v=1" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
+      <div class="zeb"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
       <h1>A QR code you can change after it&rsquo;s printed.</h1>
       <p class="lead">Free. No account.</p>
     </div>
@@ -880,10 +993,9 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
   <section class="wrap sec how" id="how" aria-labelledby="how-h">
     <h2 id="how-h">Print it once. Point it anywhere.</h2>
-    <p class="lead">The code never changes. Where it goes is yours to change.</p>
     <div class="how-demo">
       <figure class="how-print">
-        <span class="how-qr"><svg viewBox="-2 -2 29 29" role="img" aria-label="A QR code"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path fill="#0a1130" d="M0 0h7v1h-7zM9 0h2v1h-2zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h5v1h-5zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h3v1h-3zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h5v1h-5zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h3v1h-3zM12 8h3v1h-3zM17 8h2v1h-2zM21 8h3v1h-3zM2 9h1v1h-1zM9 9h4v1h-4zM14 9h2v1h-2zM19 9h5v1h-5zM1 10h2v1h-2zM5 10h5v1h-5zM11 10h2v1h-2zM14 10h3v1h-3zM18 10h4v1h-4zM23 10h2v1h-2zM2 11h1v1h-1zM4 11h2v1h-2zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM15 13h2v1h-2zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h4v1h-4zM13 14h3v1h-3zM18 14h4v1h-4zM23 14h2v1h-2zM0 15h1v1h-1zM4 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h3v1h-3zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM5 16h2v1h-2zM9 16h1v1h-1zM12 16h3v1h-3zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h2v1h-2zM12 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM14 19h3v1h-3zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h2v1h-2zM15 20h6v1h-6zM22 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM12 21h3v1h-3zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h2v1h-2zM16 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM16 23h1v1h-1zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h3v1h-3zM15 24h2v1h-2zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg><span class="how-beam" aria-hidden="true"></span></span>
+        <span class="how-qr"><svg viewBox="-2 -2 29 29" role="img" aria-label="A QR code"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path id="qr-demo" d="M0 0h7v1h-7zM9 0h2v1h-2zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h5v1h-5zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h3v1h-3zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h5v1h-5zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h3v1h-3zM12 8h3v1h-3zM17 8h2v1h-2zM21 8h3v1h-3zM2 9h1v1h-1zM9 9h4v1h-4zM14 9h2v1h-2zM19 9h5v1h-5zM1 10h2v1h-2zM5 10h5v1h-5zM11 10h2v1h-2zM14 10h3v1h-3zM18 10h4v1h-4zM23 10h2v1h-2zM2 11h1v1h-1zM4 11h2v1h-2zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM15 13h2v1h-2zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h4v1h-4zM13 14h3v1h-3zM18 14h4v1h-4zM23 14h2v1h-2zM0 15h1v1h-1zM4 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h3v1h-3zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM5 16h2v1h-2zM9 16h1v1h-1zM12 16h3v1h-3zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h2v1h-2zM12 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM14 19h3v1h-3zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h2v1h-2zM15 20h6v1h-6zM22 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM12 21h3v1h-3zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h2v1h-2zM16 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM16 23h1v1h-1zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h3v1h-3zM15 24h2v1h-2zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg><span class="how-beam" aria-hidden="true"></span></span>
         <figcaption>kaay.link/menu</figcaption>
       </figure>
       <span class="how-arrow" aria-hidden="true"><svg viewBox="0 0 48 24"><path d="M2 12h42M36 4l8 8-8 8"/></svg></span>
@@ -905,101 +1017,139 @@ details.fold > .fold-in { padding:4px 14px 16px }
 
   <section class="wrap sec" id="features" aria-labelledby="features-h">
     <h2 id="features-h">Features</h2>
-    <p class="lead">Tap one to see it on a real link.</p>
     <ul class="can">
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to <span>change it any time</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-tent" data-row="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans <span>who, when and where</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night <span>another address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-ambazari" data-row="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own <span>after some scans, or a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-baithak" data-row="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first <span>asked before it opens</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-kutz" data-row="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="mum-shop-20" data-row="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-store" data-row="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan <span>try it before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
-      <li><button type="button" class="can-row" data-example-code="kx-lakecard" data-row="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to <span>change it any time</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans <span>who, when and where</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night <span>another address after hours</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own <span>after some scans, or a date</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first <span>asked before it opens</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android <span>each to its own address</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code <span>your colours, PNG or SVG</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan <span>try it before you print</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
+      <li><button type="button" class="can-row" data-feat="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers <span>on a read-only page</span></span><span class="can-go" aria-hidden="true">&rsaquo;</span></button></li>
     </ul>
+    <dialog class="feat" id="feat" aria-labelledby="feat-h">
+      <div class="feat-top"><img class="feat-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async"><span class="label" id="feat-h">Feature <span id="feat-n">1</span> of 9</span><button type="button" class="feat-x" data-feat-close aria-label="Close">&times;</button></div>
+      <article class="feat-card" data-feat-card="goes" hidden>
+        <h3>Goes to</h3>
+        <p class="feat-line">Change the address any time. The printed code stays the same.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-arrow"></span><span class="v-stack"><span class="v-addr is-old">your-site.com/lunch</span><span class="v-addr is-live">your-site.com/dinner</span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a QR I can change</button><button type="button" class="btn second" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="scans" hidden>
+        <h3>Scans</h3>
+        <p class="feat-line">Each scan is counted, with its day, hour, city and kind of phone.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:96%"></i><i style="--h:80%"></i></span><span class="v-tags"><b>Day</b><b>Hour</b><b>City</b><b>Phone</b></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link that counts</button><button type="button" class="btn second" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="night" hidden>
+        <h3>At night</h3>
+        <p class="feat-line">Between the hours you set, a scan goes to a second address.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Day</b><span class="v-addr">your-site.com/menu</span></span><span class="v-row is-on"><b>6 pm – 6 am</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="night">Set night hours</button><button type="button" class="btn second" data-example-code="kx-store" data-row="night">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="limit" hidden>
+        <h3>Stops on its own</h3>
+        <p class="feat-line">After a number of scans, or at the end of a day. Then it sends people where you say.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-meter"><i></i></span><span class="v-row"><b>100 of 100</b><span class="v-addr">your-site.com/sold-out</span></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="limit">Set where it stops</button><button type="button" class="btn second" data-example-code="kx-ambazari" data-row="limit">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="ask" hidden>
+        <h3>A question first</h3>
+        <p class="feat-line">Ask one question before the page opens. People can skip it.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-ask"><b>Are you coming?</b><span><i>Yes</i><i>Maybe</i><i>No</i></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="ask">Write my question</button><button type="button" class="btn second" data-example-code="kx-baithak" data-row="ask">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="phones" hidden>
+        <h3>iPhone and Android</h3>
+        <p class="feat-line">For an app: each phone goes to its own store.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>iPhone</b><span class="v-addr">apps.apple.com/…</span></span><span class="v-row"><b>Android</b><span class="v-addr">play.google.com/…</span></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="phones">Set the two stores</button><button type="button" class="btn second" data-example-code="kx-kutz" data-row="phones">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="qr" hidden>
+        <h3>QR code</h3>
+        <p class="feat-line">Your colours. PNG for screens, SVG for print.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-qrs"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#f4ead2;--q-fg:#5b3a12"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#0a1130;--q-fg:#e6cd92"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="btn second" data-example-code="mum-shop-20" data-row="qr">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="test" hidden>
+        <h3>Test a scan</h3>
+        <p class="feat-line">Pick an hour and a phone. See where that scan would land.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Saturday 9 pm</b><b>iPhone</b></span><span class="v-row is-on"><b>Lands on</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link, then test it</button><button type="button" class="btn second" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
+      </article>
+      <article class="feat-card" data-feat-card="share" hidden>
+        <h3>Show someone the numbers</h3>
+        <p class="feat-line">A read-only page of the scans. No key needed to open it.</p>
+        <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row is-on"><b>Share</b><span class="v-addr">kaay.link/r/…</span></span><span class="v-bars is-small"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:90%"></i><i style="--h:72%"></i></span></span></div>
+        <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link to share</button><button type="button" class="btn second" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
+      </article>
+      <div class="feat-nav"><button type="button" class="link" data-feat-step="-1">&lsaquo; Previous</button><button type="button" class="link" data-feat-step="1">Next &rsaquo;</button></div>
+    </dialog>
     <div id="feature-slot" aria-live="polite"></div>
   </section>
 
+  <img class="sec-zeb" src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async">
   <section class="wrap sec" id="examples" aria-labelledby="examples-h">
     <span id="cases"></span>
-    <h2 id="examples-h">Three real ones</h2>
-    <p class="lead">Real links, simulated scans.</p>
+    <h2 id="examples-h">Three sample links</h2>
+    <p class="lead">Tap a code. The scans in them are simulated.</p>
     <div class="cases">
       <article class="case">
-        <span class="case-pic"><img src="/assets/cards/lake-mcdonald-postcard.jpg?v=25" alt="A postcard of Lake McDonald with a QR code" width="1200" height="800" loading="lazy"></span>
-        <div class="case-say">
-          <h3>A postcard for one lake</h3>
-          <button type="button" class="btn second small" data-example="KX-DEMO-LAKE">Open its page</button>
-        </div>
+        <button type="button" class="tag" data-example="KX-DEMO-LAKE" aria-label="A sign by a lake: open the sample link">
+          <span class="tag-qr"><svg viewBox="-2 -2 33 33" aria-hidden="true"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><path fill="#0a1130" d="M0 0h7v1h-7zM8 0h8v1h-8zM17 0h2v1h-2zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM12 1h4v1h-4zM18 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM13 2h2v1h-2zM19 2h2v1h-2zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM14 3h2v1h-2zM17 3h1v1h-1zM19 3h2v1h-2zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM11 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM18 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h6v1h-6zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM9 7h1v1h-1zM11 7h2v1h-2zM14 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM3 8h6v1h-6zM10 8h2v1h-2zM13 8h5v1h-5zM21 8h1v1h-1zM24 8h1v1h-1zM26 8h3v1h-3zM1 9h3v1h-3zM5 9h1v1h-1zM8 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM18 9h3v1h-3zM24 9h1v1h-1zM26 9h2v1h-2zM1 10h6v1h-6zM8 10h1v1h-1zM10 10h3v1h-3zM14 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM4 11h2v1h-2zM11 11h1v1h-1zM14 11h2v1h-2zM17 11h1v1h-1zM23 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM0 12h7v1h-7zM8 12h2v1h-2zM13 12h2v1h-2zM22 12h1v1h-1zM28 12h1v1h-1zM2 13h2v1h-2zM8 13h1v1h-1zM18 13h1v1h-1zM22 13h7v1h-7zM2 14h2v1h-2zM5 14h2v1h-2zM9 14h3v1h-3zM14 14h2v1h-2zM17 14h4v1h-4zM23 14h2v1h-2zM26 14h1v1h-1zM28 14h1v1h-1zM0 15h4v1h-4zM5 15h1v1h-1zM8 15h2v1h-2zM13 15h2v1h-2zM16 15h1v1h-1zM19 15h2v1h-2zM22 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM2 16h2v1h-2zM5 16h3v1h-3zM10 16h2v1h-2zM15 16h1v1h-1zM19 16h2v1h-2zM23 16h1v1h-1zM25 16h1v1h-1zM0 17h1v1h-1zM2 17h3v1h-3zM7 17h1v1h-1zM17 17h4v1h-4zM24 17h1v1h-1zM26 17h2v1h-2zM0 18h2v1h-2zM3 18h2v1h-2zM6 18h1v1h-1zM10 18h1v1h-1zM13 18h2v1h-2zM16 18h4v1h-4zM21 18h1v1h-1zM24 18h2v1h-2zM28 18h1v1h-1zM0 19h2v1h-2zM3 19h1v1h-1zM8 19h1v1h-1zM10 19h4v1h-4zM15 19h2v1h-2zM21 19h1v1h-1zM24 19h3v1h-3zM0 20h2v1h-2zM5 20h3v1h-3zM9 20h2v1h-2zM13 20h1v1h-1zM17 20h1v1h-1zM20 20h8v1h-8zM8 21h1v1h-1zM10 21h4v1h-4zM16 21h1v1h-1zM20 21h1v1h-1zM24 21h2v1h-2zM0 22h7v1h-7zM8 22h1v1h-1zM12 22h2v1h-2zM15 22h2v1h-2zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h3v1h-3zM13 23h1v1h-1zM16 23h3v1h-3zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h3v1h-3zM13 24h1v1h-1zM15 24h2v1h-2zM19 24h7v1h-7zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h2v1h-2zM12 25h3v1h-3zM16 25h1v1h-1zM18 25h1v1h-1zM21 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM10 26h3v1h-3zM16 26h1v1h-1zM19 26h3v1h-3zM23 26h2v1h-2zM26 26h3v1h-3zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h1v1h-1zM14 27h2v1h-2zM18 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM25 27h2v1h-2zM28 27h1v1h-1zM0 28h7v1h-7zM8 28h5v1h-5zM14 28h1v1h-1zM17 28h7v1h-7z"/></svg></span>
+          <span class="tag-addr">kaay.link/kx-lakecard</span>
+        </button>
+        <h3>A sign by a lake</h3>
+        <p>Goes to today&rsquo;s forecast.</p>
       </article>
       <article class="case">
-        <span class="case-pic"><img src="/assets/cards/moms-shop-card.jpg?v=25" alt="A market-stall card with a QR code for 20% off" width="1200" height="800" loading="lazy"></span>
-        <div class="case-say">
-          <h3>A card for a market stall</h3>
-          <button type="button" class="btn second small" data-example="KX-DEMO-SHELF">Open its page</button>
-        </div>
+        <button type="button" class="tag" data-example="KX-DEMO-SHELF" aria-label="A shop counter: open the sample link">
+          <span class="tag-qr"><svg viewBox="-2 -2 33 33" aria-hidden="true"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><path fill="#0a1130" d="M0 0h7v1h-7zM8 0h2v1h-2zM15 0h2v1h-2zM19 0h2v1h-2zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h3v1h-3zM14 1h2v1h-2zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h3v1h-3zM18 2h3v1h-3zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM16 3h2v1h-2zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM19 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h3v1h-3zM13 7h2v1h-2zM17 7h1v1h-1zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h1v1h-1zM13 8h2v1h-2zM16 8h3v1h-3zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM0 9h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM15 9h8v1h-8zM24 9h1v1h-1zM28 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h4v1h-4zM14 10h2v1h-2zM18 10h1v1h-1zM21 10h2v1h-2zM26 10h2v1h-2zM0 11h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM11 11h5v1h-5zM18 11h3v1h-3zM24 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1zM16 12h2v1h-2zM20 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM2 13h1v1h-1zM4 13h1v1h-1zM9 13h5v1h-5zM17 13h3v1h-3zM22 13h1v1h-1zM26 13h3v1h-3zM1 14h1v1h-1zM3 14h4v1h-4zM8 14h5v1h-5zM14 14h1v1h-1zM19 14h3v1h-3zM23 14h1v1h-1zM26 14h3v1h-3zM0 15h2v1h-2zM4 15h1v1h-1zM7 15h3v1h-3zM13 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM20 15h2v1h-2zM24 15h1v1h-1zM27 15h1v1h-1zM1 16h1v1h-1zM6 16h2v1h-2zM9 16h1v1h-1zM12 16h1v1h-1zM19 16h3v1h-3zM23 16h3v1h-3zM27 16h1v1h-1zM1 17h1v1h-1zM5 17h1v1h-1zM8 17h3v1h-3zM12 17h2v1h-2zM17 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM25 17h3v1h-3zM0 18h1v1h-1zM2 18h1v1h-1zM6 18h2v1h-2zM9 18h1v1h-1zM12 18h1v1h-1zM20 18h5v1h-5zM26 18h1v1h-1zM3 19h1v1h-1zM5 19h1v1h-1zM7 19h2v1h-2zM11 19h1v1h-1zM15 19h5v1h-5zM21 19h1v1h-1zM23 19h1v1h-1zM26 19h1v1h-1zM1 20h4v1h-4zM6 20h3v1h-3zM10 20h4v1h-4zM15 20h1v1h-1zM17 20h1v1h-1zM20 20h7v1h-7zM8 21h4v1h-4zM13 21h3v1h-3zM20 21h1v1h-1zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h1v1h-1zM10 22h4v1h-4zM16 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h1v1h-1zM16 23h1v1h-1zM19 23h2v1h-2zM24 23h2v1h-2zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h1v1h-1zM14 24h2v1h-2zM17 24h2v1h-2zM20 24h5v1h-5zM26 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM13 25h2v1h-2zM16 25h4v1h-4zM21 25h1v1h-1zM23 25h3v1h-3zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h2v1h-2zM11 26h2v1h-2zM14 26h3v1h-3zM19 26h2v1h-2zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h3v1h-3zM13 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h2v1h-2zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM11 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM19 28h2v1h-2zM22 28h3v1h-3zM27 28h1v1h-1z"/></svg></span>
+          <span class="tag-addr">kaay.link/mum-shop-20</span>
+        </button>
+        <h3>A shop counter</h3>
+        <p>Stops after a set number of scans.</p>
       </article>
       <article class="case">
-        <span class="case-pic"><img src="/assets/cards/music-gathering-card.jpg?v=25" alt="A poster for an evening of music with a QR code" width="1200" height="800" loading="lazy"></span>
-        <div class="case-say">
-          <h3>A poster that asks a question</h3>
-          <button type="button" class="btn second small" data-example="KX-DEMO-BAITHAK">Open its page</button>
-        </div>
+        <button type="button" class="tag" data-example="KX-DEMO-BAITHAK" aria-label="An event poster: open the sample link">
+          <span class="tag-qr"><svg viewBox="-2 -2 33 33" aria-hidden="true"><rect x="-2" y="-2" width="33" height="33" fill="#fff"/><path fill="#0a1130" d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h3v1h-3zM15 0h4v1h-4zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM12 1h1v1h-1zM16 1h1v1h-1zM18 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h2v1h-2zM15 2h2v1h-2zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h2v1h-2zM12 3h1v1h-1zM16 3h2v1h-2zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h2v1h-2zM14 4h3v1h-3zM18 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM15 5h4v1h-4zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h2v1h-2zM19 7h1v1h-1zM0 8h1v1h-1zM3 8h6v1h-6zM11 8h3v1h-3zM17 8h1v1h-1zM21 8h1v1h-1zM24 8h1v1h-1zM26 8h3v1h-3zM0 9h1v1h-1zM3 9h2v1h-2zM8 9h6v1h-6zM16 9h1v1h-1zM19 9h2v1h-2zM24 9h1v1h-1zM26 9h2v1h-2zM2 10h3v1h-3zM6 10h2v1h-2zM9 10h1v1h-1zM11 10h3v1h-3zM15 10h3v1h-3zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM1 11h2v1h-2zM8 11h3v1h-3zM13 11h1v1h-1zM16 11h3v1h-3zM23 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM2 12h1v1h-1zM5 12h2v1h-2zM9 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM15 12h2v1h-2zM22 12h1v1h-1zM28 12h1v1h-1zM0 13h4v1h-4zM5 13h1v1h-1zM8 13h2v1h-2zM11 13h4v1h-4zM16 13h3v1h-3zM22 13h7v1h-7zM0 14h1v1h-1zM6 14h4v1h-4zM12 14h2v1h-2zM16 14h1v1h-1zM18 14h3v1h-3zM23 14h2v1h-2zM26 14h1v1h-1zM28 14h1v1h-1zM1 15h2v1h-2zM5 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM15 15h1v1h-1zM18 15h3v1h-3zM22 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM3 16h2v1h-2zM6 16h2v1h-2zM12 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM19 16h2v1h-2zM23 16h1v1h-1zM25 16h1v1h-1zM0 17h2v1h-2zM3 17h3v1h-3zM12 17h3v1h-3zM16 17h5v1h-5zM24 17h1v1h-1zM26 17h2v1h-2zM0 18h4v1h-4zM5 18h4v1h-4zM11 18h1v1h-1zM15 18h1v1h-1zM17 18h3v1h-3zM21 18h1v1h-1zM24 18h2v1h-2zM28 18h1v1h-1zM0 19h3v1h-3zM5 19h1v1h-1zM9 19h1v1h-1zM11 19h2v1h-2zM14 19h1v1h-1zM21 19h1v1h-1zM24 19h3v1h-3zM0 20h2v1h-2zM3 20h1v1h-1zM6 20h3v1h-3zM11 20h1v1h-1zM13 20h5v1h-5zM20 20h8v1h-8zM8 21h3v1h-3zM14 21h1v1h-1zM17 21h2v1h-2zM20 21h1v1h-1zM24 21h2v1h-2zM0 22h7v1h-7zM8 22h5v1h-5zM14 22h1v1h-1zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM12 23h1v1h-1zM14 23h2v1h-2zM17 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h3v1h-3zM17 24h9v1h-9zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h2v1h-2zM11 25h1v1h-1zM17 25h2v1h-2zM21 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM10 26h1v1h-1zM12 26h2v1h-2zM15 26h1v1h-1zM17 26h1v1h-1zM19 26h3v1h-3zM23 26h2v1h-2zM26 26h3v1h-3zM0 27h1v1h-1zM6 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM16 27h3v1h-3zM21 27h1v1h-1zM23 27h1v1h-1zM25 27h2v1h-2zM28 27h1v1h-1zM0 28h7v1h-7zM8 28h5v1h-5zM15 28h1v1h-1zM17 28h1v1h-1zM19 28h5v1h-5z"/></svg></span>
+          <span class="tag-addr">kaay.link/kx-baithak</span>
+        </button>
+        <h3>An event poster</h3>
+        <p>Asks &ldquo;Are you coming?&rdquo; first.</p>
       </article>
     </div>
     <div id="example-slot" aria-live="polite"></div>
   </section>
 
+  <img class="sec-zeb flip" src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async">
   <section class="wrap sec" id="pricing" aria-labelledby="pricing-h">
     <h2 id="pricing-h">Pricing</h2>
     <div class="plans">
       <div class="plate plan">
         <div class="plan-name">Free</div>
-        <div class="plan-price">$0 <small>no account</small></div>
+        <div class="plan-price">$0 <small>no account, no card</small></div>
         <ul class="plan-list">
           <li>25 links</li>
           <li>7 days of scan detail</li>
           <li>Kept a year after you last open it</li>
           <li>A short kaay.link page before the redirect</li>
         </ul>
-        <a href="#make" class="btn second">Make a QR</a>
+        <a href="#make" class="btn">Make your first QR</a>
       </div>
-      <div class="plate plan">
-        <div class="plan-name">Pro</div>
-        <div class="plan-price">$29 <small>a month</small></div>
+      <div class="plate plan plan-ent" id="connect">
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-price">Custom <small>priced to your volume</small></div>
         <ul class="plan-list">
-          <li>500 links</li>
-          <li>30 days of scan detail</li>
-          <li>No kaay.link page</li>
+          <li>Links and scan history sized to you</li>
+          <li>No kaay.link page before the redirect</li>
           <li>Team sign-in and the API</li>
+          <li>A security review, if you need one first</li>
         </ul>
-        <a class="btn second" href="https://kaayko.com/kortex/signin?plan=pro&amp;claim=1">Start Pro</a>
-      </div>
-      <div class="plate plan">
-        <div class="plan-name">Business</div>
-        <div class="plan-price">$99 <small>a month</small></div>
-        <ul class="plan-list">
-          <li>2,500 links</li>
-          <li>Everything in Pro</li>
-          <li>5&times; the API quota</li>
-          <li>Help within 4 hours</li>
-        </ul>
-        <a class="btn second" href="https://kaayko.com/kortex/signin?plan=business&amp;claim=1">Start Business</a>
-      </div>
-    </div>
-    <p class="small plain" style="margin-top:14px">US dollars. Cancel any time. Security review first? <a href="mailto:kortex@kaayko.com?subject=kaay.link%20for%20our%20organisation">Write to us</a>.</p>
-  </section>
-
-  <section class="wrap sec" id="connect" aria-labelledby="teams-h">
-    <h2 id="teams-h">Teams</h2>
-    <div class="teams">
-      <div>
-        <p class="lead" style="margin-bottom:14px">A team has its own sign-in.</p>
-        <a class="btn second" id="team-signin" href="https://kaayko.com/kortex/signin">Team sign-in</a>
-      </div>
-      <details class="fold" id="team-ask">
-        <summary><span>Ask us to set a team up</span></summary>
-        <div class="fold-in">
+        <details class="fold ent-ask" id="team-ask">
+          <summary class="btn second"><span>Make an inquiry</span></summary>
+          <div class="fold-in">
           <form id="request-form">
             <div class="field-row stack">
               <div class="field"><label class="field-label" for="rq-name">Name</label><input class="field-input" type="text" id="rq-name" required autocomplete="name"></div>
@@ -1007,8 +1157,6 @@ details.fold > .fold-in { padding:4px 14px 16px }
             </div>
             <div class="field-row stack">
               <div class="field"><label class="field-label" for="rq-org">Organisation</label><input class="field-input" type="text" id="rq-org" required autocomplete="organization"></div>
-              <div class="field"><label class="field-label" for="rq-plan">Plan</label>
-                <select class="field-select" id="rq-plan"><option value="Pro">Pro</option><option value="Business">Business</option><option value="Not sure yet">Not sure yet</option></select></div>
             </div>
             <div class="field"><label class="field-label" for="rq-use-case">Used for</label>
               <select class="field-select" id="rq-use-case">
@@ -1024,12 +1172,14 @@ details.fold > .fold-in { padding:4px 14px 16px }
                 <option value="Other">Something else</option>
               </select></div>
             <div id="rq-alert" class="alert" role="alert"></div>
-            <button type="submit" class="btn">Send the request</button>
-            <p class="hint" style="margin-top:10px">We reply within two working days. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
-            <div id="rq-ok" class="form-success" role="status">Request received. We&rsquo;ll email <strong id="rq-ok-email"></strong> to set things up.</div>
+            <button type="submit" class="btn">Send inquiry</button>
+            <p class="hint" style="margin-top:10px">A person replies within two working days. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
+            <div id="rq-ok" class="form-success" role="status">Inquiry received. We&rsquo;ll write to <strong id="rq-ok-email"></strong>.</div>
           </form>
-        </div>
-      </details>
+          </div>
+        </details>
+        <p class="small plain ent-in">Already a team? <a id="team-signin" href="https://kaayko.com/kortex/signin">Sign in</a></p>
+      </div>
     </div>
   </section>
 </main>
@@ -1094,7 +1244,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
         <div class="ws-block" id="ws-key-block">
           <h3>Your key</h3>
           <p class="note" id="ws-lifetime"></p>
-          <p class="small plain" style="margin-top:10px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#pricing">See Pro</a>. Your links and your key come with you.</p>
+          <p class="small plain" style="margin-top:10px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#connect">Ask about Enterprise</a>. Your links and your key come with you.</p>
           <div class="btn-row"><button type="button" class="btn second small" id="ws-forget">Sign out</button><span class="note">On this device only. Your links stay live.</span></div>
         </div>
         <div class="ws-block danger-zone" id="ws-newkey">
@@ -1123,17 +1273,25 @@ details.fold > .fold-in { padding:4px 14px 16px }
 </main>
 
 <footer class="foot">
-  <div class="wrap">
+  <div class="foot-ground" aria-hidden="true"><img class="foot-zeb" src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></div>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <span class="foot-mark">KAAY.LINK</span>
+      <a class="btn small" href="#make">Make a QR</a>
+    </div>
     <nav aria-label="Footer">
-      <a href="https://kaayko.com/kortex/support">Get help</a>
-      <a href="https://kaayko.com/kortex/report">Report a link</a>
-      <a href="https://kaayko.com/kortex/security">Security and status</a>
-      <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
-      <a href="https://kaayko.com/privacy">Privacy</a>
-      <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
+      <div><span class="label">Help</span>
+        <a href="https://kaayko.com/kortex/support">Get help</a>
+        <a href="https://kaayko.com/kortex/report">Report a link</a>
+        <a href="https://kaayko.com/kortex/security">Security and status</a></div>
+      <div><span class="label">Teams</span>
+        <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
+        <a href="#connect">Enterprise inquiry</a></div>
+      <div><span class="label">Legal</span>
+        <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
+        <a href="https://kaayko.com/privacy">Privacy</a></div>
     </nav>
-    <img class="foot-zeb" src="/assets/kaaylink/zebra.webp?v=1" alt="" width="880" height="775" loading="lazy" decoding="async">
-    <p>&copy; <span id="year">2026</span> Kaayko. kaay.link is made by <a class="link" href="https://kaayko.com">Kaayko</a>.</p>
+    <p class="foot-by">&copy; <span id="year">2026</span> <a href="https://kaayko.com">Kaayko</a></p>
   </div>
 </footer>
 

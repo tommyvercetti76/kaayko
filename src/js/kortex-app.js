@@ -943,6 +943,7 @@ async function openDetail(code) {
   const link = data.link, a = data.analytics;
   const reveal = shareReveal && shareReveal.code === code ? shareReveal : null; shareReveal = null;
   const c = { code, link, a, data, days: a.window.retentionDays, readOnly: !!sample, reveal, live: !(link.status === 'held' || link.status === 'blocked'), isInvite: !!link.invite };
+  $('detail').classList.toggle('is-sample', c.readOnly);   // a sample is for looking: the sheet hides what would change it
   const rows = ROWS.filter(r => !r.for || (r.for === 'invite') === c.isInvite);
   // A link's rows in three sets: the ones used every week, then the rules a scan follows, then sharing and records.
   // An invitation has five rows and needs no headings.
@@ -1268,7 +1269,7 @@ async function openExample(which, { row = null, slotId = 'example-slot' } = {}) 
   const seq = ++exampleSeq; exampleLoading = true;
   const stale = () => seq !== exampleSeq;
   const slot = $(slotId);
-  slot.innerHTML = '<p class="note">Opening a real one…</p>'; slot.scrollIntoView({ behavior: glide(), block: 'nearest' });
+  slot.innerHTML = '<p class="note">Opening…</p>'; slot.scrollIntoView({ behavior: glide(), block: 'nearest' });
   const failed = (data) => { exampleLoading = false; const again = 'Could not open it just now. Try again in a minute.'; slot.innerHTML = `<p class="alert error show">${escapeHtml(data && data.code === 'GUEST_SESSION_REQUIRED' ? again : friendly(data, again))}</p>`; };
   if (!demoToken || demoToken.exp < Date.now()) {
     const { ok, data } = await guestApi('/demo', { session: '' });
@@ -1286,7 +1287,7 @@ async function openExample(which, { row = null, slotId = 'example-slot' } = {}) 
   document.documentElement.classList.add('ex-open');
   wsLinks = (ws.data.links || []).filter(l => l.code === code); wsStale = true;
   detailHome();
-  slot.innerHTML = '<div class="example-bar"><p><b>A real link, read-only.</b> Its owner&rsquo;s page: nothing here can be changed.</p><button type="button" class="btn second small" data-close-example>Close it</button></div>';
+  slot.innerHTML = '<div class="example-bar"><p><b>Sample link.</b> Read-only.</p><button type="button" class="btn second small" data-close-example>Close</button></div>';
   slot.appendChild($('detail'));
   slot.querySelector('[data-close-example]').addEventListener('click', () => { const back = slot.parentElement; closeExample(); back.scrollIntoView({ behavior: glide() }); });
   await openDetail(code);
@@ -1312,7 +1313,40 @@ function closeExample(message) {
   if (ownerWasOn) { pendingOpen = pendingOpen || ownerWasOn; ownerWasOn = null; }
 }
 document.querySelectorAll('[data-example]').forEach(b => b.addEventListener('click', () => openExample(b.dataset.example)));
-document.querySelectorAll('[data-example-code]').forEach(b => b.addEventListener('click', () => openExample(b.dataset.exampleCode, { row: b.dataset.row, slotId: 'feature-slot' })));
+document.querySelectorAll('[data-example-code]').forEach(b => b.addEventListener('click', () => { closeFeat(); openExample(b.dataset.exampleCode, { row: b.dataset.row, slotId: 'feature-slot' }); }));
+
+/* The feature sheet: a tile opens one feature. Arrow keys and Previous / Next walk the nine. */
+const featBox = $('feat'), featCards = featBox ? [...featBox.querySelectorAll('[data-feat-card]')] : [];
+let featAt = 0, featFrom = null;
+function showFeat(i) {
+  featAt = (i + featCards.length) % featCards.length;
+  featCards.forEach((c, n) => { c.hidden = n !== featAt; });
+  $('feat-n').textContent = String(featAt + 1);
+}
+function openFeat(name, from) {
+  const i = featCards.findIndex(c => c.dataset.featCard === name); if (i < 0 || !featBox.showModal) return false;
+  featFrom = from || null; showFeat(i);
+  if (!featBox.open) featBox.showModal();
+  return true;
+}
+function closeFeat() { if (featBox && featBox.open) featBox.close(); }
+if (featBox) {
+  document.querySelectorAll('[data-feat]').forEach(b => b.addEventListener('click', () => openFeat(b.dataset.feat, b)));
+  featBox.addEventListener('click', (e) => {
+    if (e.target === featBox || e.target.closest('[data-feat-close]')) return closeFeat();   // the dark around it, or the cross
+    const step = e.target.closest('[data-feat-step]'); if (step) return showFeat(featAt + Number(step.dataset.featStep));
+    const use = e.target.closest('[data-feat-use]'); if (!use) return;
+    closeFeat(); featFrom = null;
+    if (location.hash === '#manage') location.hash = '#make';
+    const chip = use.dataset.optOn && document.querySelector(`#make .chip[data-opt="${use.dataset.optOn}"]`);
+    if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
+    const land = (use.dataset.optOn && $(`mk-opt-${use.dataset.optOn}`)) || $('mk-url');
+    (land.hidden ? $('mk-url') : land).scrollIntoView({ behavior: glide(), block: 'center' });
+    setTimeout(() => { const f = $('mk-url'); if (f) f.focus({ preventScroll: true }); }, 450);
+  });
+  featBox.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') showFeat(featAt + 1); else if (e.key === 'ArrowLeft') showFeat(featAt - 1); });
+  featBox.addEventListener('close', () => { if (featFrom) featFrom.focus({ preventScroll: true }); featFrom = null; });
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    ASK FOR A TEAM (a request a person answers)
@@ -1326,7 +1360,7 @@ $('request-form').addEventListener('submit', async function (e) {
   try {
     const res = await fetch(`${CONFIG.API_BASE}/kortex/tenants/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, organization: org, useCase: `${$('rq-plan').value} plan — ${$('rq-use-case').value}` })
+      body: JSON.stringify({ name, email, organization: org, useCase: `Enterprise inquiry — ${$('rq-use-case').value}` })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) throw new Error(data.error || 'Something went wrong.');
@@ -1334,7 +1368,7 @@ $('request-form').addEventListener('submit', async function (e) {
     btn.textContent = 'Sent';
   } catch (err) {
     setAlert('rq-alert', 'error', err.message || 'Something went wrong. Please try again.');
-    btn.disabled = false; btn.textContent = 'Send the request';
+    btn.disabled = false; btn.textContent = 'Send inquiry';
   }
 });
 if (/^#connect/.test(location.hash)) $('team-ask').open = true;
