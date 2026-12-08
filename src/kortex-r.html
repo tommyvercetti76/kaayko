@@ -6,7 +6,7 @@
   <title>kaay.link report | Kaayko</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=1">
   <meta name="theme-color" content="#060b1e">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,7 +24,8 @@
     .nav { position:sticky; top:0; z-index:100; display:flex; justify-content:space-between; align-items:center; gap:12px; height:56px; padding:0 max(16px, calc((100vw - 880px) / 2)); background:#070b18; border-bottom:1px solid var(--line-soft) }
     .nav a { color:var(--muted); text-decoration:none; font-weight:600; min-height:44px; display:inline-flex; align-items:center; white-space:nowrap }
     .nav a:hover { color:#fff }
-    .nav .nav-back { font-family:var(--display); font-weight:400; font-size:1.4rem; letter-spacing:.12em; color:var(--fg) }
+    .nav-zeb { display:block; flex:none; width:30px; height:30px }
+    .nav .nav-back { display:inline-flex; align-items:center; gap:8px; font-family:var(--display); font-weight:400; font-size:1.4rem; letter-spacing:.12em; color:var(--fg) }
     main { max-width:880px; margin:0 auto; padding:36px 16px 56px }
     .lead { text-align:center; margin-bottom:26px }
     .eyebrow { font-family:var(--display); font-size:.86rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-bright); margin-bottom:10px }
@@ -86,7 +87,7 @@
 </head>
 <body>
 <nav class="nav" role="navigation" aria-label="Main navigation">
-  <a href="/kortex" class="nav-back">kaay.link</a>
+  <a href="/kortex" class="nav-back"><img class="nav-zeb" src="/assets/kaaylink/zebra-head.webp?v=1" alt="" width="30" height="30">kaay.link</a>
   <a href="/kortex#make">Make your own</a>
 </nav>
 <main>
