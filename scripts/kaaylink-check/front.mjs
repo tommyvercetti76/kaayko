@@ -118,9 +118,9 @@ try {
     const sheet = await t.run(`
       const tabs = [...document.querySelectorAll('.can-row[data-feat]')]; const box = document.getElementById('feat'); const out = { tabs: tabs.length, bad: [], first: (box.querySelector('[data-feat-card]:not([hidden])') || {dataset:{}}).dataset.featCard, heights: new Set() };
       for (const tab of tabs) {
-        tab.scrollIntoView({ block: 'center' }); const y0 = scrollY; const tr = tab.getBoundingClientRect();
+        tab.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 250)); const y0 = scrollY; const tr = tab.getBoundingClientRect();
         if (tr.left < 0 || tr.right > innerWidth + 1 || tab.offsetHeight < 44) out.bad.push(tab.dataset.feat + ' (name off screen or small)');
-        await new Promise((r) => setTimeout(r, 120)); tab.click(); await new Promise((r) => setTimeout(r, 800));
+        await new Promise((r) => setTimeout(r, 120)); tab.click(); await new Promise((r) => setTimeout(r, 1200));
         const card = box.querySelector('[data-feat-card]:not([hidden])'); const r = box.getBoundingClientRect();
         const shown = box.querySelectorAll('[data-feat-card]:not([hidden])').length;
         const wide = [...box.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width && (q.left < r.left - 1 || q.right > r.right + 1); });
@@ -144,6 +144,17 @@ try {
       const res = { on: chip.getAttribute('aria-expanded') === 'true', nightShown: !document.getElementById('mk-opt-night').hidden, makerInView: box.height > 0 && box.top < innerHeight - 60 && box.bottom > 60 };
       document.querySelector('[data-opt-off="night"]').click(); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); return res;`);
     check(w, 'the feature\'s button switches the add-on on in the maker', used.on && used.nightShown && used.makerInView, JSON.stringify(used));
+    // The zebra's colours follow the scroll: black and white at the top, another pair at the bottom, the same on every zebra, and the demo's QR is inked to match.
+    const tone = await t.run(`
+      const zs = [...document.querySelectorAll('.zc')]; const read = () => zs.map((z) => z.classList.contains('zc-on') ? (getComputedStyle(z).getPropertyValue('--zeb-a').trim().replace(/,/g, ', ') + '/' + getComputedStyle(z).getPropertyValue('--zeb-b').trim().replace(/,/g, ', ')) : 'not ready');
+      const layers = () => zs.filter((z) => getComputedStyle(z, '::before').content !== 'none').length;
+      scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const top = read(); const topLayers = layers();
+      scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const mid = read(); const ink = getComputedStyle(document.querySelector('.how-qr svg')).fill;
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const end = read(); const endLayers = layers(); const wrongShape = zs.filter((z) => { const m = getComputedStyle(z, '::before').maskImage || getComputedStyle(z, '::before').webkitMaskImage || ''; const src = z.querySelector('img').getAttribute('src').split('?')[0]; return !m.includes(src); }).map((z) => z.className);
+      scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500));
+      return { wrongShape, topLayers, endLayers, n: zs.length, top: [...new Set(top)], mid: [...new Set(mid)], end: [...new Set(end)], ink, back: [...new Set(read())] };`);
+    check(w, 'the zebra is black and white at the top of the page, and again after scrolling back', tone.n >= 5 && tone.topLayers === 0 && tone.endLayers === tone.n && tone.top.join() === 'rgb(0, 0, 0)/rgb(255, 255, 255)' && tone.back.join() === tone.top.join(), JSON.stringify(tone.top));
+    check(w, 'down the page every zebra takes the same new colours, cut to its own shape, and the demo QR is inked to match', tone.wrongShape.length === 0 && tone.mid.length === 1 && tone.end.length === 1 && tone.mid[0] !== tone.top[0] && tone.end[0] === 'rgb(14, 79, 62)/rgb(227, 242, 225)' && tone.mid[0].startsWith(tone.ink), JSON.stringify({ wrongShape: tone.wrongShape, mid: tone.mid, end: tone.end, ink: tone.ink }));
     // The zebra stands still: scrolling must not move or fade it.
     const zeb = await t.run(`const z = document.querySelector('.zeb'); scrollTo(0, 200); await new Promise((r) => setTimeout(r, 300)); const cs = getComputedStyle(z); const res = { transform: cs.transform, opacity: cs.opacity }; scrollTo(0, 0); return res;`);
     check(w, 'the zebra does not slide or fade on scroll', zeb.transform === 'none' && zeb.opacity === '1', JSON.stringify(zeb));
@@ -165,7 +176,7 @@ try {
     check(w, 'Make an inquiry opens the form in place, with no plan to pick', ent.open && ent.fields && ent.noPlan && ent.fits && /inquiry/i.test(ent.send || ''), JSON.stringify(ent));
     await t.shot(`${w}--inquiry`);
     const foot = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 1000));
-      const z = document.querySelector('.foot-zeb'), g = document.querySelector('.foot-ground').getBoundingClientRect(), zr = z.getBoundingClientRect();
+      const z = document.querySelector('.foot-zeb img'), g = document.querySelector('.foot-ground').getBoundingClientRect(), zr = z.getBoundingClientRect();
       const links = [...document.querySelectorAll('.foot nav a')];
       return { zebra: z.complete && z.naturalWidth > 0 && zr.right <= innerWidth + 1 && zr.left >= 0, stands: Math.abs(zr.bottom - g.top) <= 4, links: links.length, linksFit: links.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), side: document.documentElement.scrollWidth - innerWidth };`);
     check(w, 'the footer: a zebra standing on its line, seven links, nothing off the side', foot.zebra && foot.stands && foot.links === 7 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));

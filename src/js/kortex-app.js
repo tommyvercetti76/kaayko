@@ -1375,6 +1375,50 @@ if (!location.hash && guestSession()) { try { history.replaceState(history.state
 route();
 
 /* ══════════════════════════════════════════════════════════════════════
+   THE ZEBRA'S COLOURS
+   The stripes never change; the colours do, the way a printed code keeps
+   its pattern while the address behind it changes. How far down the page
+   you are picks the two colours (the "black" and the "white"), on every
+   zebra at once, and the demo's QR is inked in the same dark colour.
+   Black and white at the top. Stepped, so a scroll repaints a few small
+   pictures a few dozen times in all; nothing else on the page is touched.
+   ══════════════════════════════════════════════════════════════════════ */
+(function zebraTone() {
+  try {
+    const zebras = [...document.querySelectorAll('.zc')], inked = [...document.querySelectorAll('.how-print')];
+    if (!zebras.length) return;
+    // colour is laid only over a picture that has arrived and been decoded
+    zebras.forEach(z => { const img = z.querySelector('img'); if (!img) return;
+      const on = () => { const go = () => z.classList.add('zc-on'); (img.decode ? img.decode().then(go, go) : go()); };
+      if (img.complete && img.naturalWidth) on(); else img.addEventListener('load', on, { once: true }); });
+    //            where   the black becomes   the white becomes
+    const STOPS = [[0,    [0, 0, 0],          [255, 255, 255]],
+                   [0.08, [0, 0, 0],          [255, 255, 255]],
+                   [0.38, [10, 17, 48],       [236, 216, 164]],     // ink on gold, the page's own two colours
+                   [0.70, [125, 31, 26],      [246, 236, 214]],     // oxblood on cream
+                   [1,    [14, 79, 62],       [227, 242, 225]]];    // forest on mint
+    const STEPS = 48;
+    const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+    let last = -1, queued = false;
+    function paint() {
+      queued = false;
+      const room = document.documentElement.scrollHeight - innerHeight;
+      const step = room > 40 ? Math.round(Math.min(1, Math.max(0, scrollY / room)) * STEPS) : 0;
+      if (step === last) return; last = step;
+      const p = step / STEPS; let i = 1; while (i < STOPS.length - 1 && p > STOPS[i][0]) i++;
+      const lo = STOPS[i - 1], hi = STOPS[i], t = hi[0] === lo[0] ? 0 : (p - lo[0]) / (hi[0] - lo[0]);
+      const a = mix(lo[1], hi[1], t), b = mix(lo[2], hi[2], t);
+      zebras.forEach(z => { z.style.setProperty('--zeb-a', a); z.style.setProperty('--zeb-b', b); });
+      inked.forEach(q => q.style.setProperty('--q-fg', step ? a : ''));
+      document.documentElement.dataset.zeb = String(step);
+    }
+    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask, { passive: true });
+    paint();
+  } catch (_) { /* colour is an extra */ }
+})();
+
+/* ══════════════════════════════════════════════════════════════════════
    MOTION, for a browser with no CSS scroll timelines (the page's own sheet
    does it without a script where they exist). Things rise as they come into
    view. Nothing is hidden unless this ran, an observer exists and the reader

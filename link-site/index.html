@@ -730,6 +730,26 @@ details.fold > .fold-in { padding:4px 14px 16px }
   .feat-act .btn { flex:none }
 }
 
+/* ── the zebra changes colour, 9 Dec 2026 (Rohan: "if a QR can change, the zebra can change colours as you scroll").
+   The stripes are the print: they never change. The colours are where it points: they do. Black and white at the top
+   of the page, then ink on gold, oxblood and forest as you go down, on every zebra at once, and the demo's QR takes the same
+   ink. Two flat layers cut to the zebra's shape do it: one turns the black into --zeb-a (screen), one turns the white
+   into --zeb-b (multiply). kortex-app.js sets the two colours from how far down the page you are, in steps, so a slow
+   phone repaints a few small pictures a few dozen times, not every frame. With scripts off it stays black and white. ── */
+.zc { position:relative; isolation:isolate } .zc.feat-zeb, .zc.foot-zeb { position:absolute }
+span.zc { display:block }
+.zc > img { display:block; width:100%; height:auto }
+/* The two layers are drawn only over a picture that has loaded (.zc-on) and only away from the top of the page:
+   over a picture still on its way they showed alone, as a solid zebra-shaped blot (seen in iPhone Safari). */
+.zc.zc-on::before, .zc.zc-on::after { content:""; position:absolute; inset:0; pointer-events:none;
+  -webkit-mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat }
+.zc-head.zc-on::before, .zc-head.zc-on::after { -webkit-mask-image:url(/assets/kaaylink/zebra-head.webp?v=2); mask-image:url(/assets/kaaylink/zebra-head.webp?v=2) }
+.zc.zc-on::before { z-index:1; background:var(--zeb-a,#000); mix-blend-mode:screen }
+.zc.zc-on::after { z-index:2; background:var(--zeb-b,#fff); mix-blend-mode:multiply }
+html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
+.zeb-scan { z-index:3 }
+.how-print figcaption { color:var(--q-fg,#17120a) }
+
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
 .btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
@@ -812,7 +832,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
 <header class="top">
   <div class="wrap top-in">
-    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><img class="top-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async">KAAY.LINK</a>
+    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><span class="zc zc-head top-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async"></span>KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
       <a href="#features" data-nav="features">Features</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
@@ -825,7 +845,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <main id="visitor">
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
-      <div class="zeb"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
+      <div class="zeb zc"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
       <h1>A QR code you can change after it&rsquo;s printed.</h1>
       <p class="lead">Free. No account.</p>
     </div>
@@ -1047,7 +1067,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-share" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers</span></button></li>
       </ul>
       <div class="feat" id="feat" role="tabpanel" aria-labelledby="feat-tab-goes">
-        <img class="feat-zeb" src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async">
+        <span class="zc zc-head feat-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async"></span>
         <article class="feat-card" data-feat-card="goes">
           <h3>Goes to</h3>
           <p class="feat-line">Change the address any time. The printed code stays the same.</p>
@@ -1114,7 +1134,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   </section>
 
 
-  <img class="sec-zeb flip" src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async">
+  <span class="zc sec-zeb flip" aria-hidden="true"><img src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></span>
   <section class="wrap sec" id="pricing" aria-labelledby="pricing-h">
     <h2 id="pricing-h">Pricing</h2>
     <div class="plans">
@@ -1264,7 +1284,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 </main>
 
 <footer class="foot">
-  <div class="foot-ground" aria-hidden="true"><img class="foot-zeb" src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></div>
+  <div class="foot-ground" aria-hidden="true"><span class="zc foot-zeb"><img src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></span></div>
   <div class="wrap foot-in">
     <div class="foot-brand">
       <span class="foot-mark">KAAY.LINK</span>
@@ -1286,7 +1306,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209d"></script>
+<script src="/js/kortex-app.js?v=20261209f"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>
