@@ -28,6 +28,11 @@ const FILES = [
   'apple-touch-icon.png',
   'assets/kortex-og-image.png',
   'assets/kortex-twitter-card.png',
+  'assets/kaaylink/zebra.webp',
+  'assets/kaaylink/zebra-head.webp',
+  'assets/kaaylink/icon-16.png',
+  'assets/kaaylink/icon-32.png',
+  'assets/kaaylink/icon-180.png',
 ];
 
 let copied = 0;

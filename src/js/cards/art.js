@@ -8,7 +8,7 @@ const URLS = Object.freeze({
   "alumni": "/assets/cards/art/alumni.webp?v=5f1b1f30af",
   "forge": "/assets/cards/art/forge.webp?v=a8e891079b",
   "kaayko": "/assets/cards/art/kaayko.webp?v=63667b2ae6",
-  "kortex": "/assets/cards/art/kortex.webp?v=69de4faf4c",
+  "kortex": "/assets/cards/art/kortex.webp?v=aa6c7bf6b0",
   "paddlingout": "/assets/cards/art/paddlingout.webp?v=d429d6e4f8",
   "stories": "/assets/cards/art/stories.webp?v=189709c945"
 });

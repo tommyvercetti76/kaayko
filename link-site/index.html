@@ -81,9 +81,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"></noscript>
 
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=1">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/kaaylink/icon-16.png?v=1">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/kaaylink/icon-180.png?v=1">
+  <link rel="preload" as="image" type="image/webp" href="/assets/kaaylink/zebra.webp?v=1">
 
   <link rel="stylesheet" href="/css/kortex-views.css?v=20261208b">
   <style>
@@ -573,6 +574,25 @@ details.fold > .fold-in { padding:4px 14px 16px }
   .go-row .field-input { font-size:1.06rem; padding:8px 6px 8px 8px; min-width:0 }
 }
 @media (max-width:380px) { .maker .seg-btn { padding:0 10px } }
+/* ── the zebra, 8 Dec 2026: kaay.link's mascot (Forge, plains-zebra seed 13000; scripts/kaaylink-zebra.py).
+   Stripes are a barcode, so a gold line scans it once as the page opens and again when it is pressed.
+   It is a picture, never a control: nothing depends on it and it stays still for reduced motion. ── */
+.top-brand { gap:8px }
+.top-zeb { width:30px; height:30px; flex:none; display:block }
+.zeb { position:relative; width:clamp(128px,34vw,208px); aspect-ratio:880/775; margin:0 auto 12px; -webkit-tap-highlight-color:transparent }
+.zeb img { display:block; width:100%; height:100% }
+.zeb-scan { position:absolute; inset:0; overflow:hidden; pointer-events:none;
+  -webkit-mask:url(/assets/kaaylink/zebra.webp?v=1) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=1) center/100% 100% no-repeat }
+.zeb-scan::before { content:""; position:absolute; top:-10%; bottom:-10%; left:0; width:34%; transform:translateX(-120%) skewX(-10deg);
+  background:linear-gradient(90deg, transparent, rgba(230,205,146,.6) 35%, #f6e3b0 50%, rgba(230,205,146,.6) 65%, transparent);
+  animation:zeb-scan 1.5s cubic-bezier(.45,0,.25,1) .45s 1 both }
+.zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:zeb-scan-again 1.2s cubic-bezier(.45,0,.25,1) 1 both }
+@keyframes zeb-scan { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
+@keyframes zeb-scan-again { from { transform:translateX(-120%) skewX(-10deg) } to { transform:translateX(420%) skewX(-10deg) } }
+.ps-none { display:flex; align-items:center; gap:12px }
+.ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=1) center/contain no-repeat }
+.foot-zeb { display:block; width:64px; height:auto; margin:0 0 6px; opacity:.9; transform:scaleX(-1) }
+@media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before { animation:none } }
 @media (prefers-reduced-motion:reduce) { .can-row, .go-row { transition:none } .can-row:hover { transform:none } }
   </style>
 </head>
@@ -584,7 +604,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 <!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
 <header class="top">
   <div class="wrap top-in">
-    <a class="top-brand" href="#make" aria-label="kaay.link, the front page">KAAY.LINK</a>
+    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><img class="top-zeb" src="/assets/kaaylink/zebra-head.webp?v=1" alt="" width="30" height="30" decoding="async">KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
       <a href="#examples" data-nav="examples">Examples</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
@@ -597,6 +617,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 <main id="visitor">
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
+      <div class="zeb"><img src="/assets/kaaylink/zebra.webp?v=1" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
       <h1>A QR code you can change after it&rsquo;s printed.</h1>
       <p class="lead">Free. No account.</p>
     </div>
@@ -1029,6 +1050,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
       <a href="https://kaayko.com/privacy">Privacy</a>
       <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
     </nav>
+    <img class="foot-zeb" src="/assets/kaaylink/zebra.webp?v=1" alt="" width="880" height="775" loading="lazy" decoding="async">
     <p>&copy; <span id="year">2026</span> Kaayko. kaay.link is made by <a class="link" href="https://kaayko.com">Kaayko</a>.</p>
   </div>
 </footer>

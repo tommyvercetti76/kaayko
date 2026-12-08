@@ -98,6 +98,7 @@ audit/
 link-site/js/
 link-site/css/
 link-site/assets/kortex-*.png
+link-site/assets/kaaylink/
 link-site/*.png
 
 # Debug logs — every one, at every depth.
