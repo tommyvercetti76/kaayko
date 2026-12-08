@@ -229,6 +229,9 @@ function markCodeSaved() {
   const c = rawCode(); if (c && c.code && c.saved === false) rememberCode(c.code, c.workspaceId, true);
   resultButtons();
 }
+/* Copying or starting a download stops the tab from nagging, but neither proves the key is somewhere safe: the
+   clipboard forgets and a download can be lost. So the page says what happened, not "saved". */
+const KEPT_NOTE = { copy: 'Copied. Paste it somewhere you keep things: the clipboard forgets.', card: 'Download started. Keep the picture private, away from the QR.', fail: 'The picture could not be made. Copy the key instead.' };
 /* One filled button at a time on the result: keeping the key while it is unkept, then the way on. */
 function resultButtons() { const b = $('rs-open'); if (b) b.classList.toggle('second', !codeSaved); }
 window.addEventListener('beforeunload', (e) => { if (!codeSaved) { e.preventDefault(); e.returnValue = ''; } });
@@ -237,7 +240,7 @@ window.addEventListener('beforeunload', (e) => { if (!codeSaved) { e.preventDefa
    where to use it. Separate from the QR download, so the secret never ends
    up on the poster. */
 async function keyCard(code, link, ws) {
-  if (!code) return;
+  if (!code) return false;
   try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load('600 32px "Cormorant Garamond"'), document.fonts.load('500 32px "Cormorant Garamond"'), document.fonts.load('40px "Bebas Neue"')]); } catch {}
   const W = 1200, H = 760, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), serif = '"Cormorant Garamond", Georgia, serif';
@@ -255,7 +258,7 @@ async function keyCard(code, link, ws) {
   x.fillText('Private. Whoever holds this key can change where your QR goes.', W / 2, 570);
   x.fillStyle = 'rgba(237,232,223,0.6)'; x.font = `500 26px ${serif}`;
   x.fillText('Saved ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 665);
-  c.toBlob(b => download(`kaaylink-key-${String(code).split('-')[1] || 'card'}.png`, b), 'image/png');
+  return new Promise(done => { try { c.toBlob(b => { if (!b) return done(false); download(`kaaylink-key-${String(code).split('-')[1] || 'card'}.png`, b); done(true); }, 'image/png'); } catch { done(false); } });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -557,9 +560,9 @@ $('rs-dl-svg').addEventListener('click', () => {
   const qr = lastResult.kind === 'static' ? lastResult.qr : buildStaticQr(scanTarget(lastResult.link.shortUrl));
   download(lastResult.kind === 'static' ? 'kaaylink-qr.svg' : `kaaylink-${lastResult.link.code}.svg`, new Blob([qrSvg(qr)], { type: 'image/svg+xml' }));
 });
-$('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) markCodeSaved(); });
-$('rs-keycard').addEventListener('click', () => { keyCard($('rs-code').textContent, lastResult && lastResult.link, lastResult && lastResult.workspace); markCodeSaved(); });
-$('rs-confirm-copy').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-confirm-copy'))) markCodeSaved(); });
+$('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
+$('rs-keycard').addEventListener('click', async () => { const made = await keyCard($('rs-code').textContent, lastResult && lastResult.link, lastResult && lastResult.workspace); if (made) markCodeSaved(); setStatus('rs-status', made ? KEPT_NOTE.card : KEPT_NOTE.fail, made ? 'ok' : 'err'); });
+$('rs-confirm-copy').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-confirm-copy'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
 $('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); });
 $('rs-another').addEventListener('click', () => {
   // Not letting anyone walk away from a key they have not kept.
@@ -592,14 +595,14 @@ $('rs-email-form').addEventListener('submit', async (e) => {
   const { ok, data } = await ownerApi('/email', { method: 'POST', body: { email: address } });   // the owner's session, even with an example open below
   btn.disabled = false;
   if (!ok) { setStatus('rs-status', friendly(data, 'Could not send the email.'), 'err'); return; }
-  // Attaching an email issues a fresh key (the old one is never stored). It counts as kept only once the email has
-  // really gone: until then the key on screen is the only copy of the new one.
+  // Attaching an email issues a fresh key (the old one is never stored). "sent" means handed to the mail service,
+  // not received, so the key on screen stays guarded until the person copies or saves it.
   $('rs-code').textContent = data.accessCode; if (lastResult) lastResult.accessCode = data.accessCode;
   saveGuestSession(data.session, data.workspace);
   const sent = data.emailDelivery === 'sent';
-  if (sent) { rememberCode(data.accessCode, data.workspace && data.workspace.id, true); markCodeSaved(); } else keyShown(data.accessCode, data.workspace && data.workspace.id);
+  keyShown(data.accessCode, data.workspace && data.workspace.id);
   $('rs-email-form').hidden = true; $('rs-email-toggle').hidden = true;
-  setStatus('rs-status', sent ? `Sent to ${address}. The key shown here is new and replaces the earlier one.`
+  setStatus('rs-status', sent ? `Sent to ${address}. The key shown here is new and replaces the earlier one: keep it until the email arrives.`
     : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. The key shown here is new: keep it until the email arrives.`
     : `The email to ${address} could not be sent. The key shown here is new and replaces the earlier one: copy it or save it now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
 });
@@ -636,8 +639,9 @@ $('recover-form').addEventListener('submit', async (e) => {
   const rbtn = e.submitter || $('recover-form').querySelector('button[type="submit"]'); if (rbtn) rbtn.disabled = true;
   const { ok, data } = await guestApi('/recover', { method: 'POST', body: { email: address }, session: '' });
   if (rbtn) rbtn.disabled = false;
-  if (!ok) { setAlert('rc-alert', 'error', friendly(data, 'Could not send a new key.')); return; }
-  setAlert('rc-alert', 'success', data.emailConfigured === false ? 'Request received. Email delivery is being set up, so this may take a little while.' : (data.message || 'If that address is attached to a key, a new key is on its way.'));
+  if (!ok) { setAlert('rc-alert', 'error', friendly(data, 'We could not reach kaay.link, so no key was sent. Your current key still works.')); return; }
+  if (data.emailConfigured === false) { setAlert('rc-alert', 'error', 'Email is not working right now, so no key was sent. Your current key still works. Try again later.'); return; }
+  setAlert('rc-alert', 'success', 'If that address is attached to a key, a new key is on its way. Your old key keeps working until you use the new one.');
 });
 
 /* Read the owner's links again without touching what is on screen. */
@@ -693,6 +697,7 @@ function renderWorkspace(ws, revived) {
   $('ws-lifetime').textContent = `Your links are live until ${fmtDate(ws.expiresAt)}; each time you open them with your key, that becomes ${span} from then. `
     + (ws.hasEmail ? `A new key can be emailed to ${ws.email}.` : 'No email is attached, so a lost key cannot be replaced.');
   $('ws-email').textContent = ws.hasEmail ? 'Email me a new key' : 'Attach my email';
+  $('ws-email-help').textContent = (ws.hasEmail ? 'Makes a new key and emails it.' : 'Attaching an email makes a new key and emails it.') + ' The key you hold now stops working; the new one is also shown here. After that, a lost key can be replaced by email.';
   const kc = knownCode();
   if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', codeSaved ? 'Still in this tab until you close it.' : 'Not kept yet, and it is in this tab only. Copy it or save it as a picture: it cannot be shown again.', false);
   if (!kc) $('ws-code-card').hidden = true;
@@ -1212,8 +1217,7 @@ $('ws-email-form').addEventListener('submit', async (e) => {
   renderWorkspace(wsMeta);
   $('ws-email-form').hidden = true; $('ws-email').setAttribute('aria-expanded', 'false');
   const sent = data.emailDelivery === 'sent';
-  if (sent) markCodeSaved();
-  setStatus('ws-email-status', sent ? `Sent to ${address}. Your earlier key no longer works.`
+  setStatus('ws-email-status', sent ? `Sent to ${address}. Your earlier key no longer works: keep the one shown above until the email arrives.`
     : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. Your earlier key no longer works: keep the one shown above until the email arrives.`
     : `The email to ${address} could not be sent. Your earlier key no longer works: copy or save the one shown above now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
 });
@@ -1222,9 +1226,9 @@ function showWsCode(code, label, note, scroll = true) {
   card.hidden = false; $('ws-code').textContent = code; $('ws-code-label').textContent = label; $('ws-code-note').textContent = note;
   if (scroll) { card.scrollIntoView({ behavior: glide(), block: 'nearest' }); card.focus({ preventScroll: true }); }
 }
-$('ws-copy-code').addEventListener('click', async () => { if (await copyText($('ws-code').textContent, $('ws-copy-code'))) markCodeSaved(); });
+$('ws-copy-code').addEventListener('click', async () => { if (await copyText($('ws-code').textContent, $('ws-copy-code'))) { markCodeSaved(); $('ws-code-note').textContent = KEPT_NOTE.copy; } });
 $('ws-export').addEventListener('click', () => guestDownload('/workspace/export.csv', 'kaaylink-links.csv', $('ws-export')));
-$('ws-keycard').addEventListener('click', () => { keyCard($('ws-code').textContent, null, wsMeta); markCodeSaved(); });
+$('ws-keycard').addEventListener('click', async () => { const made = await keyCard($('ws-code').textContent, null, wsMeta); if (made) markCodeSaved(); $('ws-code-note').textContent = made ? KEPT_NOTE.card : KEPT_NOTE.fail; });
 $('ws-rotate').addEventListener('click', async () => {
   if (!confirm('Get a new key? Your current key stops working the moment the new one appears, and the new one is shown once.')) return;
   if ($('ws-rotate').disabled) return; $('ws-rotate').disabled = true;

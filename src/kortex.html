@@ -322,7 +322,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .rs-next .label { margin-right:2px; white-space:nowrap }
 .confirm { border-left:3px solid var(--gold); padding:10px 14px; background:var(--plate-2); border-radius:0 var(--r) var(--r) 0 }
 .confirm .btn-row { margin-top:8px }
-.inline-form { display:flex; gap:10px; align-items:flex-end }
+.inline-form { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end }
 .inline-form .field { flex:1 1 auto; margin:0 }
 
 /* ── My links ── */
@@ -948,8 +948,9 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
               <button type="button" class="btn second small" id="rs-email-toggle" aria-expanded="false" aria-controls="rs-email-form">Email it to me</button>
             </div>
             <form class="inline-form" id="rs-email-form" hidden>
-              <div class="field"><label class="field-label" for="rs-email">Your email</label><input class="field-input" type="email" id="rs-email" autocomplete="email" placeholder="you@example.com"></div>
-              <button type="submit" class="btn small" id="rs-email-btn">Send</button>
+              <div class="field"><label class="field-label" for="rs-email">Your email</label><input class="field-input" type="email" id="rs-email" autocomplete="email" aria-describedby="rs-email-help" placeholder="you@example.com"></div>
+              <button type="submit" class="btn small" id="rs-email-btn">Send a new key</button>
+              <p class="field-help" id="rs-email-help" style="flex-basis:100%;margin:0">This makes a new key and emails it. The key above stops working; the new one is shown here too.</p>
             </form>
             <p class="status" id="rs-status"></p>
           </div>
@@ -1207,7 +1208,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <div class="field"><label class="field-label" for="rc-email">Your email</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
           <button type="submit" class="btn second">Send a new key</button>
         </div>
-        <p class="field-help">The email you attached to your key. We send a new key there and retire the old one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
+        <p class="field-help">The email you attached to your key. We send a new key there. Your old key keeps working until you use the new one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
         <div id="rc-alert" class="alert" role="alert"></div>
       </form>
       <p class="small plain" style="margin-top:16px">No key yet? <a href="#make">Make your first link</a>; the key comes with it. On a team? <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a>.</p>
@@ -1255,10 +1256,10 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
             <button type="button" class="btn danger small" id="ws-email" aria-expanded="false" aria-controls="ws-email-form" hidden>Attach my email</button>
           </div>
           <form class="inline-form" id="ws-email-form" hidden style="margin-top:12px; max-width:520px">
-            <div class="field"><label class="field-label" for="ws-email-input">Your email</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" placeholder="you@example.com"></div>
-            <button type="submit" class="btn small">Send</button>
+            <div class="field"><label class="field-label" for="ws-email-input">Your email</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" aria-describedby="ws-email-help" placeholder="you@example.com"></div>
+            <button type="submit" class="btn small">Send a new key</button>
           </form>
-          <p class="field-help" id="ws-email-help">With an email attached, a lost key can be replaced: the new key is sent there.</p>
+          <p class="field-help" id="ws-email-help">Attaching an email makes a new key and emails it. The key you hold now stops working; the new one is also shown here. After that, a lost key can be replaced by email.</p>
           <p class="status" id="ws-email-status" hidden></p>
         </div>
         <div class="ws-block danger-zone" id="ws-danger">
@@ -1298,7 +1299,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209a"></script>
+<script src="/js/kortex-app.js?v=20261209b"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>
