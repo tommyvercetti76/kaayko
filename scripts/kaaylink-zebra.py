@@ -25,7 +25,6 @@ def duo(lo,hi):
     rgb=np.array(lo,float)+(np.array(hi,float)-np.array(lo,float))*l[...,None]
     return Image.fromarray(np.dstack([rgb,alpha]).astype('uint8'),'RGBA').crop(bb)
 night=duo([30,42,92],[240,232,214]); ink=duo([14,14,16],[252,251,234])
-night.save('zebra_night.png'); ink.save('zebra_ink.png')
 
 # ---- outputs into the kaayko repo ----
 import pathlib, sys
