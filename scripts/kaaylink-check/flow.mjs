@@ -6,6 +6,7 @@
  *   node scripts/kaaylink-check/flow.mjs <out-dir> <stage> [base-url]
  *
  * Stages, in order: create, rows, scans, after-scans, invite, workspace, cleanup.
+ * `invite-hard` (after create and invite) is a guest and a host doing the awkward things: full, passcode, let in, close.
  * `numbers` (after create and invite) scans past the cap and reads Scans, the shared page and All my links together.
  * `create` makes ONE real free workspace on production
  * with a test link pointing at example.com; `invite` adds a test invitation;
@@ -347,6 +348,72 @@ try {
     await step(t, 'back to all my links', `document.querySelector('#detail [data-back]').click(); await h.wait(2500); const f = document.querySelector('#ws-overview'); return { listShown: h.vis('#ws-chrome'), links: h.visTexts('#links-list .link-row'), newTitleInTheList: /\\(moved\\)/.test(document.querySelector('#links-list').innerText), allTogetherOffered: f && !f.hidden, line: h.text('#ws-meta') };`, { shot: true });
     await step(t, 'All my links together', `const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.until(() => document.querySelector('#ov-views-host .ps'), 20000); await h.wait(500); return { numbers: h.visTexts('#ov-views-host .ps-nums div'), links: h.visTexts('#ov-views-host .ps-open'), questions: h.visTexts('#ov-views-host h4'), oldSwitch: h.visTexts('#ws-overview .views-nav button') };`);
     t.close();
+  }
+
+  /* ───────── invite-hard: everything a guest and a host can do to one invitation, the awkward ways ─────────
+     Run after `create` and `invite`. Uses about eight answers from this network. Each "new guest" is the same
+     Chrome with the phone's token and remembered name cleared, which is what a second phone is to the link. */
+  if (STAGE === 'invite-hard') {
+    const code = S.codeI, url = S.shortI;
+    const say = `const say = () => { const m = document.querySelector('#rsvp-msg'); return m && !m.hidden ? m.innerText.trim().replace(/\\s+/g, ' ') : null; };`;
+    const fill = (name, guests, pass) => `{ const n = document.querySelector('#rsvp-name'); n.value = ${J(name)}; n.dispatchEvent(new Event('input', { bubbles: true })); const g = document.querySelector('#rsvp-guests'); if (g && ${J(guests)} != null) { g.value = ${J(guests)}; g.dispatchEvent(new Event('input', { bubbles: true })); } const pc = document.querySelector('#rsvp-pass'); if (pc && ${J(pass)} != null) { pc.value = ${J(pass)}; pc.dispatchEvent(new Event('input', { bubbles: true })); } }`;
+    const state = `const st = await (await fetch('/${code}/rsvp?visitor=' + encodeURIComponent(localStorage.getItem('kaaylink_visitor') || ''))).json();`;
+    const facts = `{ says: say(), mine: st.mine || null, counts: st.counts || null, full: st.full, closed: st.closed, revealShown: !!document.querySelector('#rsvp-msg .rsvp__addr'), reveal: st.reveal ? (st.reveal.text || st.reveal.title || '').slice(0, 40) : null }`;
+    const newGuest = async (t) => { await t.evaluate(`(() => { localStorage.removeItem('kaaylink_visitor'); localStorage.removeItem('kaaylink_rsvp_${code}'); })()`); await t.goto(url, 5000); };
+    const hostDo = async (t, name, js) => { await step(t, name + ' (press)', js + ' return null;'); await sleep(5000); return step(t, name, `return { note: h.text('.note'), stats: [...document.querySelectorAll('.stats > div')].map(d => d.innerText.trim().replace(/\\s+/g, ' ')), everyone: [...document.querySelectorAll('.rows .row .who')].map(r => r.innerText.trim().replace(/\\s+/g, ' ')), taking: h.text('.sec:last-of-type p'), mode: (document.querySelector('input[name=mode]:checked') || {}).value, markupInNames: !!document.querySelector('.rows img, .rows script'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`); };
+
+    // The owner gives it room for four people. One guest (two people) is already in from `invite`.
+    const o = await openTab(b.port, 'desktop'); await o.goto(BASE);
+    await step(o, 'the owner sets room for four', openKey2() + openLink2(code) + `await h.row('invite'); h.set('#ie-capacity', '4'); const said = await h.press('#detail [data-save="invite"]', 'dt-status-invite'); const l = wsLinks.find(x => x.code === ${J(code)}) || {}; return { said, room: l.ask && l.ask.capacity, plusOnes: l.ask && l.ask.guests, access: l.ask && l.ask.access };`);
+
+    const g = await openTab(b.port, 'iphone'); await g.goto(url, 5000); await newGuest(g);
+    await step(g, 'guest 1: the page, and In with no name', `${say} const fields = [...document.querySelectorAll('#rsvp input')].filter(h.vis).map(e => e.id); document.querySelector('#rsvp-in').click(); await h.wait(1500); ${state}
+      return { fields, buttons: h.visTexts('#rsvp button'), nothingSent: !st.mine, askedFor: document.querySelector('#rsvp-name').placeholder, says: say(), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
+    await step(g, 'guest 1: In as two, with markup and an emoji in the name', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '2', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true });
+    await g.goto(url, 5000);
+    await step(g, 'guest 1 comes back: the answer and the address are still there', `${say} await h.wait(1500); ${state} return { ...${facts}, nameField: document.querySelector('#rsvp-name').value, partyField: (document.querySelector('#rsvp-guests') || {}).value };`);
+    await step(g, 'guest 1 asks for three when only two fit', `${say} ${fill('<img src=x onerror=alert(1)> Zoë 🎉', '3', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`);
+
+    await newGuest(g);
+    await step(g, 'guest 2: it is full', `${say} await h.wait(1200); const before = document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220); ${fill('Second Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { pageSaidFullBeforeTrying: /full/i.test(before), ...${facts} };`, { shot: true });
+    await step(g, 'guest 2: says Out instead', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
+    await step(g, 'guest 2: presses In five times at once while full, then removes the answer', `${say} for (let i = 0; i < 5; i++) document.querySelector('#rsvp-in').click(); await h.wait(5000); ${state} const after = ${facts}; const rm = [...document.querySelectorAll('#rsvp-msg button')].find(x => /remove/i.test(x.textContent)); if (rm) { rm.click(); await h.wait(4000); } const st2 = await (await fetch('/${code}/rsvp?visitor=' + encodeURIComponent(localStorage.getItem('kaaylink_visitor') || ''))).json(); return { after, removeOffered: !!rm, saysAfterRemove: say(), mineAfterRemove: st2.mine || null };`);
+
+    await newGuest(g);
+    await step(g, 'guest 3: Out with no name at all', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
+
+    // The host's page.
+    const hst = await openTab(b.port, 'desktop'); await hst.goto(S.hostUrl, 6000);
+    await step(hst, 'the host page', `return { addressBarHasNoKey: !/[?#]/.test(location.href.replace(/#$/, '')), title: h.text('h1'), stats: [...document.querySelectorAll('.stats > div')].map(d => d.innerText.trim().replace(/\\s+/g, ' ')), everyone: [...document.querySelectorAll('.rows .row .who')].map(r => r.innerText.trim().replace(/\\s+/g, ' ')), markupInNames: !!document.querySelector('.rows img, .rows script'), controls: h.visTexts('main button, main a.btn'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await step(hst, 'the list as a file', `const r = await fetch('/${code}/host/guests.csv'); const text = await r.text(); return { status: r.status, type: r.headers.get('content-type'), lines: text.trim().split('\\n').length, head: text.split('\\n')[0].slice(0, 160), aCellStartsWithFormula: text.split('\\n').slice(1).some(l => /(^|,)"?[=+@-]/.test(l)) };`);
+    await hostDo(hst, 'the host removes guest 3', `const row = [...document.querySelectorAll('.rows .row')].find(r => /No name given/.test(r.innerText)); if (!row) return { noRow: true }; row.querySelector('form[action$="/host/remove"] button').click();`);
+    await hostDo(hst, 'the host lets each one in from now on', `document.querySelector('input[name=mode][value=approve]').click(); document.querySelector('form.mode button[type=submit]').click();`);
+
+    await newGuest(g);
+    await step(g, 'guest 4: In while the host lets each one in (room first: guest 1 leaves)', `${say} await h.wait(500); ${fill('Fourth Guest', '1', null)} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`);
+    await hostDo(hst, 'the host removes guest 1 (the markup name)', `const row = [...document.querySelectorAll('.rows .row')].find(r => /Zo/.test(r.innerText)); if (!row) return { noRow: true }; row.querySelector('form[action$="/host/remove"] button').click();`);
+    await step(g, 'guest 4: In again, now there is room', `${say} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return ${facts};`, { shot: true });
+    await hst.goto(`https://${new URL(url).host}/${code}/host`, 5000);
+    await hostDo(hst, 'the host lets guest 4 in', `const f = document.querySelector('form[action$="/host/approve"] button'); if (!f) return { nobodyWaiting: true }; f.click();`);
+    await g.goto(url, 5000);
+    await step(g, 'guest 4 comes back after being let in', `${say} await h.wait(1500); ${state} return ${facts};`);
+
+    await hostDo(hst, 'the host sets a passcode', `document.querySelector('input[name=mode][value=code]').click(); document.querySelector('#passcode').value = 'zebra-2026'; document.querySelector('form.mode button[type=submit]').click();`);
+    await newGuest(g);
+    await step(g, 'guest 5: no passcode, then a wrong one, then the right one', `${say} const field = h.vis('#rsvp-pass'); ${fill('Fifth Guest', '1', '')} document.querySelector('#rsvp-in').click(); await h.wait(4000); const none = say();
+      ${fill('Fifth Guest', '1', 'wrong-one')} document.querySelector('#rsvp-in').click(); await h.wait(4000); const wrong = say();
+      ${fill('Fifth Guest', '1', 'zebra-2026')} document.querySelector('#rsvp-in').click(); await h.wait(4500); ${state} return { passcodeFieldShown: field, withNone: none, withWrong: wrong, ...${facts} };`);
+
+    await hostDo(hst, 'the host closes it', `document.querySelector('form[action$="/host/close"] button').click();`);
+    await step(g, 'guest 5, page still open, changes to Out after it closed', `${say} document.querySelector('#rsvp-out').click(); await h.wait(4500); ${state} return ${facts};`);
+    await g.goto(url, 5000);
+    await step(g, 'the guest page while closed', `return { status: ${'0'}, text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 220), formShown: !!document.querySelector('#rsvp'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+    await hostDo(hst, 'the host opens it again', `document.querySelector('form[action$="/host/reopen"] button').click();`);
+    await hostDo(hst, 'the host signs out', `[...document.querySelectorAll('form[action$="/host/signout"] button')].pop().click();`);
+    await hst.goto(`https://${new URL(url).host}/${code}/host`, 5000);
+    await step(hst, 'the host page without the host link', `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200), listShown: !!document.querySelector('.rows, .stats') };`);
+    await visit(b.port, 'desktop', 'a made-up host key', `https://${new URL(url).host}/${code}/host/${"A".repeat(43)}`, `return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 160), listShown: !!document.querySelector('.rows, .stats') };`, { shot: false });
+    g.close(); hst.close(); o.close();
   }
 
   /* ───────── workspace: the owner's own controls, on a phone ───────── */

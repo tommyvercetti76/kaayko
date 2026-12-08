@@ -62,7 +62,15 @@
       say('', ...kids);
       if (!quiet) msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-    const fail = (text) => say('is-error', el('p', { textContent: text }));
+    // What the link last said about this phone's answer. A refusal ("It's full.", a wrong passcode) must not
+    // take it off the screen: a guest who is in for two and asks for three is still in for two, address and all.
+    let last = null;
+    const fail = (text) => {
+      if (last && last.mine) { show(last, true); msg.prepend(el('p', { className: 'rsvp__err', textContent: `${text} Your answer has not changed.` })); msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      else say('is-error', el('p', { textContent: text }));
+    };
+    const outBtn = $('rsvp-out');
+    const busy = (on) => { inBtn.disabled = on; if (outBtn) outBtn.disabled = on; };
 
     async function call(method, body) {
       const r = await fetch(method === 'GET' && visitor ? `${API}?visitor=${encodeURIComponent(visitor)}` : API, {
@@ -77,7 +85,7 @@
       const days = [...form.querySelectorAll('input[name="days"]:checked')].map(i => i.value);
       const guests = $('rsvp-guests') ? $('rsvp-guests').value : undefined;
       const passcode = $('rsvp-pass') ? $('rsvp-pass').value.trim() : undefined;
-      inBtn.disabled = true;
+      busy(true);
       try {
         const { ok, d } = await call('POST', { choice, name, days, guests, passcode, visitor });
         if (!ok) return fail(d.error || "Didn't send. Try again.");
@@ -85,15 +93,16 @@
         const was = remembered && remembered.name && d.replaced && remembered.name !== (d.name || name) ? remembered.name : null;
         store.set(KEY, JSON.stringify({ name: d.name || name }));
         if (remembered) remembered.name = d.name || name;
+        last = d;
         show(d, false);
         if (was) msg.append(el('p', { className: 'label', textContent: `This replaced ${was}'s answer from this phone. Answering for someone else? Use their phone.` }));
-      } catch { fail("Didn't send. Try again."); } finally { inBtn.disabled = false; }
+      } catch { fail("Didn't send. Try again."); } finally { busy(false); }
     }
     async function remove() {
       try {
         const { ok, d } = await call('DELETE', { visitor });
         if (!ok) return fail(d.error || "Couldn't remove it. Try again.");
-        store.del(KEY);
+        store.del(KEY); last = null;
         say('', el('p', { textContent: 'Removed. Nothing of yours is kept.' }));
       } catch { fail("Couldn't remove it. Try again."); }
     }
@@ -104,6 +113,7 @@
     if (remembered && remembered.name) nameEl.value = remembered.name;
     call('GET').then(({ ok, d }) => {
       if (!ok) return;
+      last = d;
       if (d.mine) {
         if (d.mine.name && !nameEl.value) nameEl.value = d.mine.name;
         if (Array.isArray(d.mine.days) && d.mine.days.length) form.querySelectorAll('input[name="days"]').forEach(i => { i.checked = d.mine.days.includes(i.value); });

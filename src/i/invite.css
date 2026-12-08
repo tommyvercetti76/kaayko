@@ -87,6 +87,7 @@ h1 { font-size: clamp(56px, 15vw, 148px); line-height: .9; margin: 10px 0 14px; 
 .rsvp__reply p { font-size: 17px; }
 .rsvp__reply p b { font-weight: 600; }
 .rsvp__reply.is-error p { color: var(--a2); }
+.rsvp__reply p.rsvp__err { color: var(--a2); }
 .rsvp__addr { display: block; margin-top: 4px; text-decoration: none; color: var(--ink); }
 .rsvp__addr strong { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 6vw, 40px); line-height: 1; letter-spacing: .03em; }
 .rsvp__addr .label { display: block; margin-top: 6px; }
