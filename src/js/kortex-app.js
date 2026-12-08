@@ -783,7 +783,7 @@ const ROWS = [
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
     body: (c) => `<p class="hint">Every scan goes here from the moment you save. The QR itself does not change.</p>${field('dt-url', 'Address', 'type="url" inputmode="url"', destOf(c.link))}<div class="btn-row"><button type="button" class="btn small" data-save="goes">Save</button></div>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
-    value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days · ${life} in all · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
+    value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days${life > n ? ` · ${life} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
     body: (c) => `<div id="dt-scans"></div>
       ${(c.a.recentScans || []).length ? `<div class="mini-list"><h4>The last few</h4><ul>${c.a.recentScans.slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(scanDevice(s))}</span><b>${escapeHtml(window.KortexViews.placeName(s.country))}</b></li>`).join('')}</ul></div>` : ''}
       <p class="hint" style="margin:12px 0">Each scan is kept for ${c.days} days; the total is kept for good. The CSV has every scan, one per line.</p>

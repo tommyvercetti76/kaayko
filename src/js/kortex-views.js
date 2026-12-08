@@ -684,7 +684,9 @@ function variationOf(link) {
     const people = (u.reliable || u.coveragePct >= 90) && u.distinctVisitors ? u.distinctVisitors : 0;
     const nums = [`<div><b>${num(n)}</b><span>${n === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div>`];
     if (people) nums.push(`<div><b>${num(people)}</b><span>${people === 1 ? 'person' : 'people'}, roughly</span></div>`);
-    if (lifetime) nums.push(`<div><b>${num(lifetime)}</b><span>since it was made</span></div>`);
+    // The kept total counts scans that reached the link's own address; scans sent to the backup are not in it.
+    // A total smaller than the week beside it reads as a mistake, so it is shown only when it is the larger number.
+    if (lifetime > n) nums.push(`<div><b>${num(lifetime)}</b><span>since it was made</span></div>`);
 
     const tr = insights.trend && !insights.trend.insufficient && insights.trend.detail;
     const perDay = v => num(Math.round(v));
@@ -701,7 +703,9 @@ function variationOf(link) {
     const qr = pts.filter(p => p.source === 'qr').length, taps = pts.filter(p => p.source === 'link').length;
     const rp = insights.repeatPattern && !insights.repeatPattern.insufficient && insights.repeatPattern.detail;
     const back = people && rp && rp.people ? [{ label: 'Scanned once', n: rp.once || 0 }, { label: 'Twice', n: rp.twice || 0 }, { label: 'Three times or more', n: rp.more || 0 }] : [];
-    const sent = schedule ? [{ label: 'The day address', n: pts.filter(p => !p.win).length }, { label: 'The night address', n: pts.filter(p => p.win).length }] : [];
+    // A scan sent to the backup address got neither: it is counted under "Did everyone get through?".
+    const own = pts.filter(p => p.outcome !== 'fallback');
+    const sent = schedule ? [{ label: 'The day address', n: own.filter(p => !p.win).length }, { label: 'The night address', n: own.filter(p => p.win).length }] : [];
     const refs = foldRows(tallyOf(pts.filter(p => p.ref && p.ref !== 'direct' && p.source !== 'qr'), 'ref'), 4, k => `${k} other sites`);
     const dows = dayChart && dayChart.days.length > 8 ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, i) => ({ label, n: pts.filter(p => localDow(p.ms) === i).length })) : [];
 
@@ -715,7 +719,7 @@ function variationOf(link) {
       <div class="ps-nums">${nums.join('')}</div>
       ${trend ? `<p class="ps-trend">${trend}</p>` : ''}
       ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><div class="ki-grid">${look.map(f => insightCard(f, !readOnly)).join('')}</div></section>` : ''}
-      ${dayChart ? `<section class="ps-days"><h4>Day by day${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
+      ${dayChart && dayChart.days.length > 1 ? `<section class="ps-days"><h4>Day by day${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
       <div class="ps-grid">
         ${commonAsks(pts)}
         ${askHtml('Do people come back?', back, { keep: true })}
@@ -743,7 +747,7 @@ function variationOf(link) {
     const pts = ((data && data.points) || []).map(p => ptOf(p, true));
     const total = links.reduce((s, l) => s + (l.events || 0), 0), lost = links.reduce((s, l) => s + (l.lost || 0), 0), life = links.reduce((s, l) => s + (l.lifetime || 0), 0);
     const nums = [`<div><b>${num(total)}</b><span>${total === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div>`, `<div><b>${num(links.length)}</b><span>${links.length === 1 ? 'link' : 'links'}</span></div>`];
-    if (life) nums.push(`<div><b>${num(life)}</b><span>since they were made</span></div>`);
+    if (life > total) nums.push(`<div><b>${num(life)}</b><span>since they were made</span></div>`);
     const byScans = [...links].sort((x, y) => (y.events || 0) - (x.events || 0) || (y.lifetime || 0) - (x.lifetime || 0));
     const max = Math.max(1, ...byScans.map(l => l.events || 0));
     const stateOf = l => l.status === 'blocked' ? 'stopped' : l.status === 'held' ? 'being checked' : !l.enabled ? 'paused' : '';
@@ -759,7 +763,7 @@ function variationOf(link) {
       ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><ul class="ps-todo">${look.map(l => `<li><span><b>${esc(l.title || l.code)}</b> ${esc(plainText(l.topIssue.headline))}</span><button type="button" class="ki-cta" data-fix="${esc(l.code)}">${esc(l.topIssue.action.label)}</button></li>`).join('')}</ul></section>` : ''}
       <section class="ps-ask ps-links"><h4>Link by link <small>busiest first; press one to open it</small></h4><ul>${byScans.map(linkRow).join('')}</ul></section>
       ${data && data.droppedLinks ? `<p class="ps-trend">${num(data.droppedLinks)} more ${data.droppedLinks === 1 ? 'link is' : 'links are'} not counted here.</p>` : ''}
-      ${dayChart ? `<section class="ps-days"><h4>Day by day, all together${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
+      ${dayChart && dayChart.days.length > 1 ? `<section class="ps-days"><h4>Day by day, all together${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
       ${pts.length ? `<div class="ps-grid">${commonAsks(pts)}</div>` : '<p class="ps-none">No scans in this time. Scan one of your codes with your own phone to try it.</p>'}
       ${across.length ? `<section class="ps-look"><h4>Across your links</h4><div class="ki-grid">${across.map(f => insightCard(f)).join('')}</div></section>` : ''}
     </div>`;

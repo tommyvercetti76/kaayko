@@ -42,7 +42,7 @@
   }
   /* Days arrive as YYYY-MM-DD in the report's own time zone: read as calendar days, never shifted by the viewer's clock. */
   function daysHtml(timeline) {
-    if (!timeline || !timeline.length) return '';
+    if (!timeline || timeline.length < 2) return '';
     const days = timeline.map(d => { const [y, m, dd] = String(d.date).split('-').map(Number); return { d: new Date(y, m - 1, dd), n: Number(d.useful) || 0 }; });
     const max = Math.max(1, ...days.map(x => x.n)), week = days.length <= 8, dense = days.length > 10;
     const best = days.reduce((a, b) => b.n > a.n ? b : a, days[0]);
@@ -64,8 +64,7 @@
   }
   function bodyHtml(report, days) {
     const t = report.totals, split = report.qrSplit;
-    const reached = t.observed - t.lost;
-    const nums = `<div class="ps-nums"><div><b>${num(t.observed)}</b><span>${t.observed === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div><div><b>${num(reached)}</b><span>reached the page</span></div></div>`;
+    const nums = `<div class="ps-nums"><div><b>${num(t.observed)}</b><span>${t.observed === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div><div><b>${num(t.delivered)}</b><span>reached the page</span></div></div>`;
     const through = t.lost || t.rescued
       ? askHtml('Did everyone get through?', [{ label: 'Reached the page', n: t.delivered }, { label: 'Sent to the backup address', n: t.rescued }, { label: 'Did not get through', n: t.lost }].filter(r => r.n), true)
       : '';
@@ -84,7 +83,8 @@
     $('r-qr').src = link.qrUrl; $('r-qr').alt = `QR code for ${name}`;
     $('r-meta').innerHTML = `<b>${esc(stripScheme(link.shortUrl))}</b>A real code: scan it.`;
     $('r-placement').innerHTML = link.placement ? `<span class="tag">${esc(link.placement)}</span>` : '';
-    $('r-window').textContent = `Days are counted in the ${win.timeZone || tz} time zone.`;
+    // The report's days are UTC calendar days (the server buckets them so), whatever zone the window was asked in.
+    $('r-window').textContent = 'Days are counted on the UTC clock.';
     $('r-shared').textContent = `Shared ${fmtDate(report.sharedAtMs)}${report.expiresAtMs ? `; this page stops working on ${fmtDate(report.expiresAtMs)}.` : '; the owner can take it down at any time.'}`;
     $('r-body').innerHTML = report.notEnoughActivity || !totals
       ? '<div class="quiet"><p class="note"><b>Not enough scans yet.</b> The numbers show once the link has about ten scans in this time, so no single person can be picked out.</p></div>'

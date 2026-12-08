@@ -6,6 +6,7 @@
  *   node scripts/kaaylink-check/flow.mjs <out-dir> <stage> [base-url]
  *
  * Stages, in order: create, rows, scans, after-scans, invite, workspace, cleanup.
+ * `numbers` (after create and invite) scans past the cap and reads Scans, the shared page and All my links together.
  * `create` makes ONE real free workspace on production
  * with a test link pointing at example.com; `invite` adds a test invitation;
  * `cleanup` deletes the workspace again. Never leave a run without `cleanup`.
@@ -344,7 +345,7 @@ try {
     await visit(b.port, 'iphone', 'the guest page after the change', S.shortI, `await h.wait(1200); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 6000 });
     if (S.hostUrl) await visit(b.port, 'desktop', 'the host opens the guest list', S.hostUrl, `await h.wait(1500); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 320) };`, { wait: 6000 });
     await step(t, 'back to all my links', `document.querySelector('#detail [data-back]').click(); await h.wait(2500); const f = document.querySelector('#ws-overview'); return { listShown: h.vis('#ws-chrome'), links: h.visTexts('#links-list .link-row'), newTitleInTheList: /\\(moved\\)/.test(document.querySelector('#links-list').innerText), allTogetherOffered: f && !f.hidden, line: h.text('#ws-meta') };`, { shot: true });
-    await step(t, 'All my links together', `const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.wait(3000); return { note: h.text('#ov-note'), queue: h.text('#ov-queue').slice(0, 260), switch: h.visTexts('#ws-overview .views-nav button') };`);
+    await step(t, 'All my links together', `const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.until(() => document.querySelector('#ov-views-host .ps'), 20000); await h.wait(500); return { numbers: h.visTexts('#ov-views-host .ps-nums div'), links: h.visTexts('#ov-views-host .ps-open'), questions: h.visTexts('#ov-views-host h4'), oldSwitch: h.visTexts('#ws-overview .views-nav button') };`);
     t.close();
   }
 
@@ -376,6 +377,37 @@ try {
     await step(t, 'after that reload', `const out = { keyCardInView: h.vis('#ws-code-card'), note: h.text('#ws-code-note'), stillGuarded: codeSaved === false, listShown: h.vis('#ws-chrome') }; h.click('#ws-keycard'); await h.wait(1500); out.keptAfterSavingThePicture = codeSaved === true; return out;`);
     await step(t, 'the old key no longer opens it', `const s = await fetch(CONFIG.API_BASE + '/kortex/guest/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessCode: ${J(S.oldKey || 'x')} }) }); return { status: s.status };`);
     t.close();
+  }
+
+  /* ───────── numbers: enough scans to pass the cap, then the three places the numbers are read ─────────
+     Run after `create` and `invite` (two links, so "All my links together" is offered). The test link stops after
+     six scans and sends the rest to its backup address, so these scans also fill "Did everyone get through?". */
+  if (STAGE === 'numbers') {
+    const skipJs = `const skip = [...document.querySelectorAll('a, button')].find(e => /skip/i.test(e.textContent)); if (!skip) return { noSkip: true }; setTimeout(() => skip.click(), 50); return { clicked: 'skip' };`;
+    for (let i = 0; i < (process.env.KL_NO_SCANS ? 0 : 14); i++) {
+      const v = await visit(b.port, i % 3 ? 'iphone' : 'android', `scan ${i + 1}`, S.shortA + (i % 5 === 4 ? '' : '?s=qr'), skipJs, { wait: 3000, shot: false, keep: true });
+      await sleep(2500); v.tab.close();
+    }
+    await sleep(4000);
+    for (const view of ['iphone', 'desktop']) {
+      const t = await openTab(b.port, view); await t.goto(BASE);
+      await step(t, 'My links: open with the key', openKey2() + `return { opened: true, links: h.visTexts('#links-list .link-row') };`);
+      await step(t, 'one link: Scans', openLink2(S.codeA) + `const r = await h.row('scans'); await h.wait(900); r.scrollIntoView();
+        return { value: h.rowVal('scans'), numbers: h.visTexts('#dt-scans .ps-nums div'), questions: h.visTexts('#dt-scans h4'), answers: h.visTexts('#dt-scans .ps-ask li'), look: h.text('#dt-scans .ps-look'), through: h.text('#dt-scans .ps-ok'), recent: h.visTexts('#dt-row-scans .mini-list li'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+      await step(t, 'one link: Scans, further down', `const g = document.querySelector('#dt-scans .ps-grid'); if (g) g.scrollIntoView(); await h.wait(300); return null;`, { shot: true });
+      if (view === 'iphone') {
+        await step(t, 'Show someone the numbers: make the address', `await h.row('share'); const said = await h.press('#dt-share', 'dt-status-share'); const url = h.text('#dt-row-share .share-box .short-url'); return { said, shown: !!url, __secret: { shareUrl: url } };`);
+        const shareUrl = S.shareUrl ? (/^https?:/.test(S.shareUrl) ? S.shareUrl : 'https://' + S.shareUrl) : null;
+        const readPage = `await h.wait(2500); const out = { heading: h.text('h1'), numbers: h.visTexts('#r-body .ps-nums div'), questions: h.visTexts('#r-body h4'), answers: h.visTexts('#r-body .ps-ask li'), quiet: h.text('#r-body .quiet'), notes: h.visTexts('.foot-notes p'), brokenImages: [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src.slice(0, 80)), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 }; return out;`;
+        if (shareUrl) { await visit(b.port, 'iphone', 'the public page of the numbers', shareUrl, readPage, { wait: 6000 }); await visit(b.port, 'desktop', 'the public page of the numbers, wide', shareUrl, readPage, { wait: 6000 }); }
+        await step(t, 'stop sharing', `await h.row('share'); const said = await h.press('#dt-share', 'dt-status-share'); return { said, value: h.rowVal('share') };`);
+        if (shareUrl) await visit(b.port, 'iphone', 'the public page after sharing stopped', shareUrl, `await h.wait(2000); return { text: document.body.innerText.trim().replace(/\\s+/g, ' ').slice(0, 200) };`, { wait: 5000 });
+      }
+      await step(t, 'All my links together', `document.querySelector('#detail [data-back]').click(); await h.wait(2000); const f = document.querySelector('#ws-overview'); if (!f || f.hidden) return { shown: false }; f.open = true; await h.until(() => document.querySelector('#ov-views-host .ps'), 25000); await h.wait(600); f.scrollIntoView();
+        return { numbers: h.visTexts('#ov-views-host .ps-nums div'), trend: h.text('#ov-views-host .ps-trend'), look: h.text('#ov-views-host .ps-look'), links: h.visTexts('#ov-views-host .ps-open'), questions: h.visTexts('#ov-views-host h4'), answers: h.visTexts('#ov-views-host .ps-grid .ps-ask li'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`, { shot: true });
+      await step(t, 'All my links together: press a link', `const b0 = document.querySelector('#ov-views-host .ps-open'); const code = b0.dataset.code; b0.click(); await h.until(() => document.querySelector('#detail .rows'), 15000); await h.wait(400); return { pressed: code === ${J(S.codeA)} ? 'the test link' : 'the invitation', opened: document.querySelector('#detail').dataset.code === code, heading: h.text('#detail .lp-name') };`);
+      t.close();
+    }
   }
 
   /* ───────── cleanup: delete the test link, the invitation and the key ───────── */
