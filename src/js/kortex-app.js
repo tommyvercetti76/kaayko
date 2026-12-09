@@ -301,9 +301,9 @@ let mode = 'dynamic';
 let lastResult = null;
 /* The headline says what the chosen tab makes: it used to promise "a QR you can change" over Plain QR, which cannot be. */
 const KIND_HEADS = {
-  link: 'A QR code you can change after it’s printed.',
+  link: 'A QR code you can change.',
   invite: 'An invitation with a guest list.',
-  plain: 'A plain QR code. It never changes.'
+  plain: 'A QR code that never changes.'
 };
 const KIND_NOTES = {
   link: '',
@@ -331,7 +331,7 @@ function setKind(next) {
   // No tabs: Plain QR is a pill beside the four options, an invitation is the link under the field.
   const pb = $('mk-plain'); pb.classList.toggle('is-on', next === 'plain'); pb.setAttribute('aria-pressed', String(next === 'plain')); pb.querySelector('.chip-val').textContent = next === 'plain' ? 'never changes, scans not counted' : '';
   if (next === 'plain') OPTS.forEach(k => { if (optOpen(k)) setOpt(k, optOn(k), { open: false }); });
-  $('mode-note').textContent = next === 'invite' ? KIND_NOTES.invite : ''; $('after-line').hidden = next === 'invite'; const hh = $('hero-h'); if (hh) hh.textContent = KIND_HEADS[next];
+  $('mode-note').textContent = next === 'invite' ? KIND_NOTES.invite : ''; const hh = $('hero-h'); if (hh) hh.textContent = KIND_HEADS[next];
   $('make-form').hidden = next === 'invite'; $('invite-form').hidden = next !== 'invite';
   placeMakeButton();
   $('mk-foot').hidden = next === 'plain';
@@ -392,7 +392,7 @@ function paintOpts() {
     chip.classList.toggle('is-on', on);
     chip.querySelector('.chip-val').textContent = on ? o.is[k].text : '';
     chip.setAttribute('aria-label', `${chip.querySelector('.chip-name').textContent}: ${on ? 'on, ' + o.is[k].text : 'off'}`);
-    if (note) { const show = optOpen(k) && !o.is[k].ok; note.hidden = !show; note.textContent = show ? o.is[k].why : ''; }
+    if (note) { const show = optOpen(k) && !o.is[k].ok && $(`mk-opt-${k}`).dataset.touched === '1'; note.hidden = !show; note.textContent = show ? o.is[k].why : ''; }
   });
   // The options come into view with the first full address, and stay once one is in use.
   box.classList.toggle('is-plain', kind === 'plain');
@@ -409,7 +409,7 @@ document.querySelectorAll('#mk-opts .chip[data-opt]').forEach(chip => chip.addEv
 }));
 document.querySelectorAll('#mk-opts [data-opt-done]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optDone; setOpt(k, readOpts().is[k].ok, { open: false }); chipOf(k).focus({ preventScroll: true }); liveQueue(true); }));
 document.querySelectorAll('#mk-opts [data-opt-off]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optOff; setOpt(k, false); chipOf(k).focus({ preventScroll: true }); liveQueue(true); }));
-document.querySelectorAll('#mk-opts .opt input, #mk-opts .opt select').forEach(f => ['input', 'change'].forEach(ev => f.addEventListener(ev, () => { paintOpts(); liveQueue(false); })));
+document.querySelectorAll('#mk-opts .opt input, #mk-opts .opt select').forEach(f => ['input', 'change'].forEach(ev => f.addEventListener(ev, () => { f.closest('.opt').dataset.touched = '1'; paintOpts(); liveQueue(false); })));
 
 /* ── the live card. The link is made the first time the address is a full one, and every change after that (a longer
    address, an option) is saved to that same link: the QR's pattern never changes, the line under it does. A plain QR
@@ -423,12 +423,12 @@ function liveState(text, busy) { const el = $('lv-state'); if (!el) return; clea
 function lvPaint() {
   const dyn = !!(lastResult && lastResult.kind === 'dynamic' && $('maker').classList.contains('is-live'));
   $('lv-line').hidden = !dyn; if (!dyn) return;
-  const link = lastResult.link, bits = [`Goes to ${stripScheme(destOf(link))}`];
+  const link = lastResult.link, bits = [];
   const n = nightValue(link); if (n.on) bits.push(`at night ${n.text}`);
   const l = limitValue(link); if (l.on) bits.push(l.text.replace(/^S/, 's'));
   if (link.ask && !link.invite) bits.push(`asks “${link.ask.question}”`);
   const ph = phonesValue(link); if (ph.on) bits.push(ph.text.replace(/^[A-Z]/, c => c.toLowerCase()));
-  $('lv-sum').textContent = bits.join(' · ');
+  $('lv-sum').textContent = bits.join(' · ').replace(/^[a-z]/, c => c.toUpperCase()); $('lv-line').hidden = !bits.length;
 }
 async function keepLive() {
   clearTimeout(keepTimer);
@@ -613,13 +613,14 @@ function showResult(r, { live: isLive = false } = {}) {
     const newWorkspace = !!r.accessCode;
     if (newWorkspace) keyShown(r.accessCode, r.workspace && r.workspace.id);
     const code = r.accessCode || knownCode();
-    $('rs-code-card').hidden = !code || !newWorkspace;   // a key already kept is not shown again: nothing new to keep
+    const offerKey = !!code && (newWorkspace || !codeSaved);   // a key already kept is not shown again: nothing new to keep
+    $('rs-code-card').hidden = !offerKey;
     if (code) {
       $('rs-code').textContent = code;
-      $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key';
+      $('rs-code-label').textContent = 'Your key';
       $('rs-code-note').innerHTML = newWorkspace
-        ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it now or email it to yourself, and keep it away from the printed QR.'
-        : 'The same key as before: this link was added to the ones it already opens. Nothing new to keep.';
+        || offerKey ? 'Keep it. To change this QR later, press <strong>My links</strong> and paste it. Shown once.'
+        : 'The same key as before.';
     }
     // One line of housekeeping, not two paragraphs at the moment of success.
     const exp = r.workspace && r.workspace.expiresAt;
@@ -633,7 +634,7 @@ function showResult(r, { live: isLive = false } = {}) {
   resultButtons(); lvPaint(); paintOpts();
   // Beside the QR on the live card there is room for one word each; the address they act on is right above them.
   [['rs-copy-url', 'Copy', 'Copy link'], ['rs-dl-png', 'Download', 'Download QR']].forEach(([id, short, full]) => { const b = $(id); if (isLive) { delete b.dataset.label; b.textContent = short; b.setAttribute('aria-label', full); } else { b.removeAttribute('aria-label'); if (id === 'rs-dl-png') b.textContent = full; } });
-  $('rs-steps').hidden = $('rs-code-card').hidden; $('rs-email-btn').hidden = $('rs-code-card').hidden || !CAPS.email; $('rs-email-form').hidden = true;
+  $('rs-email-btn').hidden = $('rs-code-card').hidden || !CAPS.email; $('rs-email-form').hidden = true;
   if (isLive) return;   // the form is still there and still has the cursor
   $('maker').scrollIntoView({ behavior: glide(), block: 'start' });
   // The form that had the focus is gone: the result takes it, so a keyboard or a screen reader is not left on nothing.
@@ -642,7 +643,7 @@ function showResult(r, { live: isLive = false } = {}) {
 function resetMaker() {
   closeResult();
   $('mk-url').value = '';
-  OPTS.forEach(k => setOpt(k, false));
+  OPTS.forEach(k => { setOpt(k, false); delete $(`mk-opt-${k}`).dataset.touched; });
   ['mk-night-url', 'mk-max', 'mk-expires', 'mk-fallback', 'mk-ios', 'mk-android', 'mk-ask-q', 'mk-ask-o3'].forEach(id => { $(id).value = ''; });
   $('mk-ask-o1').value = 'Yes'; $('mk-ask-o2').value = 'No'; $('mk-ask-guests').checked = false;
   if (kind !== 'invite') $('mk-url').focus({ preventScroll: true });
@@ -686,11 +687,9 @@ $('rs-confirm-copy').addEventListener('click', async () => { if (await copyText(
 let afterKeyKept = null;
 function warnKey(then) { afterKeyKept = then || null; $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); }
 $('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); const go = afterKeyKept; afterKeyKept = null; if (go) go(); });
-$('rs-another').addEventListener('click', () => {
-  // Not letting anyone walk away from a key they have not kept.
-  if (!codeSaved) { warnKey(() => $('rs-another').click()); return; }
-  resetMaker(); $('make').scrollIntoView({ behavior: glide() });
-});
+function newQr() { resetMaker(); if (kind !== 'link') setKind('link'); if (location.hash !== '#make') location.hash = '#make'; $('make').scrollIntoView({ behavior: glide() }); setTimeout(() => $('mk-url').focus({ preventScroll: true }), 200); }
+$('rs-another').addEventListener('click', newQr);
+$('nav-new').addEventListener('click', (e) => { e.preventDefault(); newQr(); });
 $('rs-make-dynamic').addEventListener('click', () => {
   const url = lastResult && lastResult.kind === 'static' ? lastResult.text : '';
   closeResult(); setKind('link'); $('mk-url').value = url; $('mk-url').focus(); liveQueue(true);
@@ -795,14 +794,13 @@ window.addEventListener('popstate', (e) => {
 function renderWorkspace(ws, revived) {
   $('manage-enter').hidden = !!ws; $('workspace').hidden = !ws;
   if (!ws) { showList(); arriving = true; return; }
-  $('ws-meta').innerHTML = `<b>${ws.links}</b> of the ${ws.linkLimit} links a free key can hold${revived ? ` · <b>${plural(revived, 'link')} brought back to life</b>` : ''}`;
+  $('ws-meta').innerHTML = `<b>${ws.links}</b> of ${ws.linkLimit} links${revived ? ` · <b>${plural(revived, 'link')} brought back to life</b>` : ''}`;
   const span = ws.lifetimeDays >= 360 ? 'a year' : `${Math.round(ws.lifetimeDays / 30)} months`;
-  $('ws-lifetime').textContent = `Your links are live until ${fmtDate(ws.expiresAt)}; each time you open them with your key, that becomes ${span} from then. `
-    + (ws.hasEmail ? `A new key can be emailed to ${ws.email}.` : 'No email is attached, so a lost key cannot be replaced.');
+  $('ws-lifetime').textContent = `Live until ${fmtDate(ws.expiresAt)}.` + (ws.hasEmail ? ` Key email: ${ws.email}.` : '');
   $('ws-email').textContent = ws.hasEmail ? 'Email me a new key' : 'Attach my email';
-  $('ws-email-help').textContent = (ws.hasEmail ? 'Makes a new key and emails it.' : 'Attaching an email makes a new key and emails it.') + ' The key you hold now stops working; the new one is also shown here. After that, a lost key can be replaced by email.';
+  $('ws-email-help').textContent = 'Makes a new key and emails it. The key you hold now stops working.';
   const kc = knownCode();
-  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', codeSaved ? 'Still in this tab until you close it.' : 'Not kept yet, and it is in this tab only. Copy it or save it as a picture: it cannot be shown again.', false);
+  if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', codeSaved ? 'Still in this tab until you close it.' : 'Shown once. Copy it now.', false);
   if (!kc) $('ws-code-card').hidden = true;
   const list = $('links-list'); list.innerHTML = '';
   if (!wsLinks.length) list.innerHTML = '<p class="note">No links yet. Press Make another to make the first.</p>';
@@ -1299,7 +1297,7 @@ function bindDetail(box, c) {
 }
 
 /* ── the owner's own controls ── */
-$('ws-add').addEventListener('click', () => { if ($('result').classList.contains('show') && codeSaved) resetMaker(); if (kind !== 'link' && leaveResult()) setKind('link'); location.hash = '#make'; setTimeout(() => $('mk-url').focus({ preventScroll: true }), 200); });
+$('ws-add').addEventListener('click', newQr);
 /* Leaving for good on this device (signing out, or deleting everything): nothing of the visit may stay in the tab.
    The result panel still held the key and the host link, and the list and the last link's page were only hidden,
    so the next person at a shared computer could scroll back to them. The page starts again from nothing. */

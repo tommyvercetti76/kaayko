@@ -95,12 +95,12 @@ try {
         zebra: !!zebra && zebra.complete && zebra.naturalWidth > 0,
         zebras: new Set([...document.querySelectorAll('img[src*="/assets/kaaylink/zebra"]')].map((i) => i.className || i.parentElement.className)).size,
         optionsShowing: (() => { const o = document.getElementById('mk-opts'); return !!o && o.getBoundingClientRect().height > 0; })(), qrShowing: document.getElementById('result').classList.contains('show'),
-        examples: document.querySelectorAll('#features [data-example]').length, plans: document.querySelectorAll('.plan').length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
+        examples: document.querySelectorAll('#features [data-example]').length, pricingShown: (() => { const e = document.getElementById('pricing'); return !!e && e.getBoundingClientRect().height > 0; })(), words: document.getElementById('visitor').innerText.trim().split(/\s+/).filter(Boolean).length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
         brokenImages: [...document.images].filter((i) => i.complete && !i.naturalWidth && i.loading !== 'lazy').map((i) => i.src.slice(-50)),
         timelines: CSS.supports('animation-timeline: view()'),
       };`);
     const w = view.name;
-    check(w, 'the bar says Pricing, My links', JSON.stringify(first.nav) === JSON.stringify(['Pricing', 'My links']), JSON.stringify(first.nav));
+    check(w, 'the bar says New QR, My links', JSON.stringify(first.nav) === JSON.stringify(['New QR', 'My links']), JSON.stringify(first.nav));
     check(w, 'every bar link goes somewhere', first.deadNav.length === 0, first.deadNav.join(' '));
     check(w, 'the bar fits the screen', first.navFits);
     check(w, 'the name in the bar is whole', first.brandWhole);
@@ -108,9 +108,10 @@ try {
     check(w, 'the field is on the first screen', first.fieldBottom <= first.screen, `bottom ${Math.round(first.fieldBottom)} of ${first.screen}`);
     check(w, 'nothing scrolls sideways', first.side <= 1, `${first.side}px`);
     check(w, 'the zebra is drawn', first.zebra);
-    check(w, 'the zebra is in at least four places', first.zebras >= 4, `${first.zebras}`);
+    check(w, 'the zebra is in at least three places', first.zebras >= 3, `${first.zebras}`);
     check(w, 'before an address is typed: one field, no options, no QR', !first.optionsShowing && !first.qrShowing, JSON.stringify([first.optionsShowing, first.qrShowing]));
-    check(w, 'three samples, two plans (Free and Enterprise)', first.examples === 3 && first.plans === 2 && first.planNames === 'Free|Enterprise', `${first.examples}/${first.plans}`);
+    check(w, 'three samples; Pricing is not shown', first.examples === 3 && first.pricingShown === false, `${first.examples}/${first.pricingShown}`);
+    check(w, 'few words: the headline is six words or fewer and the first page says under 45 words in all', first.h1.trim().split(/\s+/).length <= 6 && first.words < 45, `${first.words} words`);
     check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
     await t.shot(`${w}--0`);
 
@@ -124,7 +125,6 @@ try {
       out.heads.link = h1();
       document.getElementById('to-invite').click(); await wait(250); out.heads.invite = h1(); out.inviteFields = [...document.querySelectorAll('#invite-form input, #invite-form textarea, #invite-form select')].filter(vis).filter((f) => !f.closest('details:not([open])') && !f.classList.contains('honey') && !/website/.test(f.id)).map((f) => f.id);
       document.getElementById('to-link').click(); await wait(250); out.back = vis(document.getElementById('mk-url')) && !vis(document.getElementById('iv-title'));
-      out.afterLine = vis(document.getElementById('after-line')) ? document.getElementById('after-line').innerText : '';
       out.toMaker = [...new Set([...document.querySelectorAll('a[href="#make"].btn')].map((e) => e.textContent.trim()))];
       out.small = [...document.querySelectorAll('#to-invite, .foot nav a, .maker-foot a, .ent-in a')].filter(vis).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.innerText.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().height));
       scrollTo({ top: 0, behavior: 'instant' }); await wait(300); return out;`);
@@ -153,12 +153,11 @@ try {
       return out;`);
     check(w, 'Plain QR is a pill: on, the QR is drawn as the address is typed, above the field, with no button to press', card.plainPill && card.plainOn && /never changes/.test(card.plainSays) && /never changes/i.test(card.plainHead) && card.plainOff && !card.plainHalf && card.plainDrawn && card.fieldStillThere && card.plainButtonGone && card.qrAboveField && card.plainFits && card.plainCleared, JSON.stringify(card));
     check(w, 'the four options come into view with the first full address, two by two, each at least 48px tall', !card.optsEarly && card.optsWithAddress === 4 && card.twoByTwo && card.pillHeights.every((h) => h >= 48), JSON.stringify([card.optsEarly, card.optsWithAddress, card.twoByTwo, card.pillHeights]));
-    check(w, 'a pill opens in place, shrinks back on Done and stays filled saying what it holds; Turn off empties it', card.open.panel && card.open.pillGone && card.open.others === 3 && !!card.open.note && card.done.panelGone && card.done.filled && /5 scans/.test(card.done.says) && /on, /.test(card.done.label) && card.reopened && !card.off.filled && card.off.panelGone && card.nothingMade, JSON.stringify([card.open, card.done, card.reopened, card.off, card.nothingMade]));
+    check(w, 'a pill opens in place, shrinks back on Done and stays filled saying what it holds; Turn off empties it', card.open.panel && card.open.pillGone && card.open.others === 3 && !card.open.note && card.done.panelGone && card.done.filled && /5 scans/.test(card.done.says) && /on, /.test(card.done.label) && card.reopened && !card.off.filled && card.off.panelGone && card.nothingMade, JSON.stringify([card.open, card.done, card.reopened, card.off, card.nothingMade]));
     const uses = await t.run(`return [...document.querySelectorAll('use')].filter((u) => { const id = (u.getAttribute('href') || '').slice(1); const g = id && document.getElementById(id); return !g || !g.getBBox || g.getBBox().width === 0; }).length;`);
     check(w, 'every sample QR has a drawing behind it (none is a blank white square)', uses === 0, `${uses} blank`);
     check(w, 'no tabs and no Features section: one field at rest', fix.tabs === 0 && fix.featuresHeading === 0 && fix.fieldsAtRest.join() === 'mk-url', JSON.stringify([fix.tabs, fix.featuresHeading, fix.fieldsAtRest]));
     check(w, 'an invitation is one link under the field: three fields, its own headline, and a way back', /invitation/i.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
-    check(w, 'one line under the card names what My links holds (scans, recolour, test a scan, show the numbers)', /scans/.test(fix.afterLine) && /recolour/.test(fix.afterLine) && /test a scan/.test(fix.afterLine) && /numbers/.test(fix.afterLine), fix.afterLine);
     check(w, 'one name for making: "Make my QR"', fix.toMaker.join() === 'Make my QR', JSON.stringify(fix.toMaker));
     check(w, 'the invitation link, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
     // The zebra's colours follow the scroll: black and white at the top, another pair at the bottom, the same on every zebra, and the demo's QR is inked to match.
@@ -170,7 +169,7 @@ try {
       scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const end = read(); const endLayers = layers(); const wrongShape = zs.filter((z) => { const m = getComputedStyle(z, '::before').maskImage || getComputedStyle(z, '::before').webkitMaskImage || ''; const src = z.querySelector('img').getAttribute('src').split('?')[0]; return !m.includes(src); }).map((z) => z.className);
       scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500));
       return { wrongShape, topLayers, endLayers, n: zs.length, top: [...new Set(top)], mid: [...new Set(mid)], end: [...new Set(end)], back: [...new Set(read())] };`);
-    check(w, 'the zebra is black and white at the top of the page, and again after scrolling back', tone.n >= 4 && tone.topLayers === 0 && tone.endLayers === tone.n && tone.top.join() === 'rgb(0, 0, 0)/rgb(255, 255, 255)' && tone.back.join() === tone.top.join(), JSON.stringify(tone.top));
+    check(w, 'the zebra is black and white at the top of the page, and again after scrolling back', tone.n >= 3 && tone.topLayers === 0 && tone.endLayers === tone.n && tone.top.join() === 'rgb(0, 0, 0)/rgb(255, 255, 255)' && tone.back.join() === tone.top.join(), JSON.stringify(tone.top));
     check(w, 'down the page every zebra takes the same new colours, cut to its own shape', tone.wrongShape.length === 0 && tone.mid.length === 1 && tone.end.length === 1 && tone.mid[0] !== tone.top[0] && tone.end[0] === 'rgb(14, 79, 62)/rgb(227, 242, 225)', JSON.stringify({ wrongShape: tone.wrongShape, mid: tone.mid, end: tone.end }));
     // The zebra stands still: scrolling must not move or fade it.
     const zeb = await t.run(`const z = document.querySelector('.zeb'); scrollTo(0, 200); await new Promise((r) => setTimeout(r, 300)); const cs = getComputedStyle(z); const res = { transform: cs.transform, opacity: cs.opacity }; scrollTo(0, 0); return res;`);
@@ -190,13 +189,12 @@ try {
       const f = document.getElementById('request-form').getBoundingClientRect();
       return { open: d.open, fields: ['rq-name', 'rq-email', 'rq-org', 'rq-use-case'].every((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 0; }), noPlan: !document.getElementById('rq-plan'),
         fits: f.left >= 0 && f.right <= innerWidth + 1, send: (document.querySelector('#request-form button[type=submit]') || {}).innerText };`);
-    check(w, 'Make an inquiry opens the form in place, with no plan to pick', ent.open && ent.fields && ent.noPlan && ent.fits && /inquiry/i.test(ent.send || ''), JSON.stringify(ent));
     await t.shot(`${w}--inquiry`);
     const foot = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 1000));
       const z = document.querySelector('.foot-zeb img'), g = document.querySelector('.foot-ground').getBoundingClientRect(), zr = z.getBoundingClientRect();
       const links = [...document.querySelectorAll('.foot nav a')];
       return { zebra: z.complete && z.naturalWidth > 0 && zr.right <= innerWidth + 1 && zr.left >= 0, stands: Math.abs(zr.bottom - g.top) <= 4, links: links.length, linksFit: links.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), side: document.documentElement.scrollWidth - innerWidth };`);
-    check(w, 'the footer: a zebra standing on its line, seven links, nothing off the side', foot.zebra && foot.stands && foot.links === 7 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
+    check(w, 'the footer: a zebra standing on its line, six links, nothing off the side', foot.zebra && foot.stands && foot.links === 6 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
     await t.shot(`${w}--foot`);
     const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform };`);
     if (first.timelines) check(w, 'the progress line follows the scroll', bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
@@ -217,8 +215,8 @@ try {
 
     // Scripts off: the page's words and its doors are still all there.
     const plain = await tab(view, { noScript: true });
-    const p = await plain.run(`return { h1: !!document.querySelector('h1') && document.querySelector('h1').getBoundingClientRect().height > 0, sections: ['features', 'examples', 'pricing'].filter((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 40; }).length, waiting: document.querySelectorAll('.rv-wait').length };`);
-    check(w, 'scripts off: the headline and all three sections are there', p.h1 && p.sections === 3 && p.waiting === 0, JSON.stringify(p));
+    const p = await plain.run(`return { h1: !!document.querySelector('h1') && document.querySelector('h1').getBoundingClientRect().height > 0, sections: ['features', 'examples'].filter((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 40; }).length, waiting: document.querySelectorAll('.rv-wait').length };`);
+    check(w, 'scripts off: the headline and both sections are there', p.h1 && p.sections === 2 && p.waiting === 0, JSON.stringify(p));
     plain.close();
   }
 } finally { proc.kill('SIGTERM'); await sleep(600); rmSync(profile, { recursive: true, force: true }); }

@@ -915,6 +915,18 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .maker.is-live #rs-make-dynamic { display:none !important }   /* the Plain QR pill is the switch */
 .after-line { max-width:620px; margin:18px auto 0; text-align:center; color:var(--muted); font-size:1rem; line-height:1.45 }
 #features { padding-top:8px }
+
+/* ══ fewer words, 9 Dec 2026 (Rohan: "the product is always explaining itself"). ══ */
+#mk-foot, #mk-opts > .opts-say, .maker.is-live #rs-expiry, .maker.is-live #rs-static-note { display:none !important }
+.maker.is-live .result-top { position:relative }
+@media (max-width:719px) { .maker.is-live .result-top { position:sticky } }
+.lv-state { position:absolute; top:10px; right:12px; margin:0 }
+.maker.is-live #rs-url { font-size:.86rem !important }
+@media (max-width:400px) { .maker.is-live .result-top .qr-frame { width:92px } }
+.alt-make { margin-top:12px }
+#ws-newkey, #ws-danger { border:0; padding:0; margin-top:10px; background:none }
+#ws-key-block .btn-row, #ws-newkey .btn-row, #ws-danger .btn-row { margin-top:10px }
+.top-nav #nav-new { color:var(--gold-bright) }
   </style>
 </head>
 
@@ -927,7 +939,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <div class="wrap top-in">
     <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><span class="zc zc-head top-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async"></span>KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
-      <a href="#pricing" data-nav="pricing">Pricing</a>
+      <a href="#make" data-nav="make" id="nav-new">New QR</a>
       <a href="#manage" data-nav="manage">My links</a>
     </nav>
   </div>
@@ -938,7 +950,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
       <div class="zeb zc"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
-      <h1 id="hero-h">A QR code you can change after it&rsquo;s printed.</h1>
+      <h1 id="hero-h">A QR code you can change.</h1>
       <p class="lead">Free. No account.</p>
     </div>
 
@@ -973,7 +985,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
               <div class="field"><label class="field-label" for="mk-night-start">Night starts</label><input class="field-input" type="time" id="mk-night-start" value="18:00"></div>
               <div class="field"><label class="field-label" for="mk-night-end">Night ends</label><input class="field-input" type="time" id="mk-night-end" value="06:00"></div>
             </div>
-            <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>. It can be changed on the link&rsquo;s page.</p>
+            <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>.</p>
           </div>
 
           <div class="opt" id="mk-opt-limit" role="group" aria-label="Stops on its own" hidden>
@@ -1012,12 +1024,12 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
-        <p class="alt-make"><button type="button" class="link" id="to-invite">No address? Make an invitation</button></p>
+        <p class="alt-make"><button type="button" class="link" id="to-invite">Make an invitation</button></p>
         <p class="hint maker-foot" id="mk-foot">Safety-checked as you make it. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
       </form>
 
       <form id="invite-form" autocomplete="off" novalidate hidden>
-        <p class="alt-make top"><button type="button" class="link" id="to-link">‹ A QR for a web address instead</button></p>
+        <p class="alt-make top"><button type="button" class="link" id="to-link">‹ Make a QR</button></p>
         <div class="field">
           <label class="field-label" for="iv-title">What is it?</label>
           <input class="field-input" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
@@ -1085,7 +1097,8 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <div class="btn-row">
             <button type="button" class="btn second small" id="rs-dl-png">Download QR</button>
           </div>
-          <p class="lv-line" id="lv-line" hidden><span id="lv-sum"></span><span class="lv-state" id="lv-state" role="status"></span></p>
+          <span class="lv-state" id="lv-state" role="status"></span>
+          <p class="lv-line" id="lv-line" hidden><span id="lv-sum"></span></p>
         </div>
         <div class="result-rest">
           <div class="code-card" id="rs-code-card">
@@ -1099,14 +1112,9 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
             <form class="rs-email" id="rs-email-form" hidden novalidate>
               <label class="field-label" for="rs-email-input">Your email</label>
               <div class="go-row"><div class="field"><input class="field-input" type="email" id="rs-email-input" autocomplete="email" placeholder="you@example.com"></div><button type="submit" class="btn small" id="rs-email-send">Send</button></div>
-              <p class="field-help">It makes a fresh key and emails it; the one shown here changes to match.</p>
+              <p class="field-help">Emails a fresh key. The one here changes to match.</p>
             </form>
             <p class="status" id="rs-status"></p>
-            <ol class="rs-steps" id="rs-steps" hidden>
-              <li>Copy the key or email it to yourself.</li>
-              <li>To change this QR or see its scans, come back to kaay.link and press <strong>My links</strong>.</li>
-              <li>Paste the key. That is all.</li>
-            </ol>
           </div>
           <div class="code-card" id="rs-host" hidden>
             <div class="code-label">Guest list link</div>
@@ -1130,12 +1138,11 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <div class="btn-row">
             <button type="button" class="btn" id="rs-open">Open my link</button>
             <button type="button" class="btn second" id="rs-make-dynamic">Make it changeable</button>
-            <button type="button" class="link" id="rs-another">Make another</button>
+            <button type="button" class="btn second" id="rs-another">New QR</button>
           </div>
         </div>
       </div>
     </div>
-    <p class="after-line" id="after-line">Once it is made, <a href="#manage">My links</a> is where you see its scans, recolour the QR, test a scan and show someone the numbers.</p>
   </section>
 
   <section class="wrap sec" id="features" aria-label="Samples">
@@ -1149,8 +1156,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   </section>
 
 
-  <span class="zc sec-zeb flip" aria-hidden="true"><img src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></span>
-  <section class="wrap sec" id="pricing" aria-labelledby="pricing-h">
+  <section class="wrap sec" id="pricing" aria-labelledby="pricing-h" hidden>
     <h2 id="pricing-h">Pricing</h2>
     <div class="plans">
       <div class="plate plan">
@@ -1216,8 +1222,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
     <div class="plate key-plate" id="manage-enter">
       <p class="alert success show" id="mg-said" role="status" hidden style="margin-bottom:14px"></p>
       <h2>My links</h2>
-      <p>Enter the key you were given when you made your first link.</p>
-      <form id="code-form" autocomplete="off">
+            <form id="code-form" autocomplete="off">
         <div class="go-row">
           <div class="field">
             <label class="field-label" for="mg-code">Your key</label>
@@ -1225,7 +1230,6 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           </div>
           <button type="submit" class="btn" id="mg-submit">Open</button>
         </div>
-        <p class="field-help">Capitals and dashes do not matter.</p>
         <div id="mg-alert" class="alert" role="alert"></div>
       </form>
       <p style="margin-top:14px"><button type="button" class="link" id="mg-lost" aria-expanded="false" aria-controls="recover-form" hidden>Lost your key?</button><span class="hint" id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. Your QR keeps working.</span></p>
@@ -1237,14 +1241,14 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <p class="field-help">The email you attached to your key. We send a new key there. Your old key keeps working until you use the new one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
         <div id="rc-alert" class="alert" role="alert"></div>
       </form>
-      <p class="small plain" style="margin-top:16px">No key yet? <a href="#make">Make your first link</a>; the key comes with it. On a team? <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a>.</p>
+      <p class="small plain" style="margin-top:16px"><a href="#make">Make a QR</a> &middot; <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a></p>
     </div>
 
     <div id="workspace" hidden>
       <div id="ws-chrome">
         <div class="ws-top">
           <h2>My links</h2>
-          <button type="button" class="btn" id="ws-add">Make another</button>
+          <button type="button" class="btn" id="ws-add">New QR</button>
         </div>
         <p class="ws-meta" id="ws-meta"></p>
         <div id="ws-code-top"></div>
@@ -1270,37 +1274,32 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <p class="ws-tools"><button type="button" class="link" id="ws-export">Download all links as CSV</button></p>
 
         <div class="ws-block" id="ws-key-block">
-          <h3>Your key</h3>
+          <h3>Key and account</h3>
           <div id="ws-code-low"></div>
           <p class="note" id="ws-lifetime"></p>
-          <p class="small plain" style="margin-top:10px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#connect">Ask about Enterprise</a>. Your links and your key come with you.</p>
-          <div class="btn-row"><button type="button" class="btn second small" id="ws-forget">Sign out</button><span class="note">On this device only. Your links stay live.</span></div>
+          <div class="btn-row"><button type="button" class="btn second small" id="ws-forget">Sign out</button></div>
           <div class="confirm" id="ws-out-confirm" hidden style="margin-top:12px">
             <p>Your key has not been copied or saved. Once you sign out it cannot be shown again, and without it these links can never be opened.</p>
             <div class="btn-row"><button type="button" class="btn second small" id="ws-out-no">Stay, I will copy it</button><button type="button" class="btn danger small" id="ws-out-go">Sign out anyway</button></div>
           </div>
         </div>
         <div class="ws-block danger-zone" id="ws-newkey">
-          <h3>A new key</h3>
-          <p class="note">The key you have now stops working the moment a new one is made.</p>
           <div class="btn-row">
-            <button type="button" class="btn danger small" id="ws-rotate">Get a new key</button>
-            <button type="button" class="btn danger small" id="ws-email" aria-expanded="false" aria-controls="ws-email-form" hidden>Attach my email</button>
+            <button type="button" class="btn second small" id="ws-rotate">Get a new key</button>
+            <button type="button" class="btn second small" id="ws-email" aria-expanded="false" aria-controls="ws-email-form" hidden>Attach my email</button>
           </div>
           <form class="inline-form" id="ws-email-form" hidden style="margin-top:12px; max-width:520px">
             <div class="field"><label class="field-label" for="ws-email-input">Your email</label><input class="field-input" type="email" id="ws-email-input" autocomplete="email" aria-describedby="ws-email-help" placeholder="you@example.com"></div>
             <button type="submit" class="btn small">Send a new key</button>
+            <p class="field-help" id="ws-email-help"></p>
           </form>
-          <p class="field-help" id="ws-email-help">Attaching an email makes a new key and emails it. The key you hold now stops working; the new one is also shown here. After that, a lost key can be replaced by email.</p>
           <p class="status" id="ws-email-status" hidden></p>
         </div>
         <div class="ws-block danger-zone" id="ws-danger">
-          <h3>Delete everything</h3>
-          <p class="note">Every link, scan and answer goes, and anything printed with these QRs stops working.</p>
           <div class="btn-row"><button type="button" class="btn danger small" id="ws-delete">Delete everything</button></div>
           <form class="confirm" id="ws-del-confirm" hidden novalidate autocomplete="off" style="margin-top:12px; max-width:520px">
             <div id="ws-del-form-in">
-              <p>This cannot be undone. Type DELETE to go ahead.</p>
+              <p>Every link and printed QR stops working. This cannot be undone.</p>
               <div class="field" id="ws-del-key-field" hidden style="margin-top:10px"><label class="field-label" for="ws-del-key">Your key</label><input class="field-input" type="text" id="ws-del-key" autocapitalize="characters" spellcheck="false" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX"></div>
               <div class="field" style="margin-top:10px"><label class="field-label" for="ws-del-word">Type DELETE</label><input class="field-input" type="text" id="ws-del-word" autocapitalize="characters" spellcheck="false" maxlength="12"></div>
               <div class="btn-row"><button type="button" class="btn second small" id="ws-del-no">Keep everything</button><button type="submit" class="btn danger small" id="ws-del-go" disabled>Delete for good</button></div>
@@ -1326,7 +1325,6 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
       <a href="https://kaayko.com/kortex/report">Report a link</a>
       <a href="https://kaayko.com/kortex/security">Security and status</a>
       <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
-      <a href="#connect">Enterprise inquiry</a>
       <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
       <a href="https://kaayko.com/privacy">Privacy</a>
     </nav>
@@ -1337,7 +1335,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261210e"></script>
+<script src="/js/kortex-app.js?v=20261210g"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>
