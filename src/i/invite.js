@@ -39,7 +39,11 @@
       const title = r.title ? el('strong', { textContent: r.title }) : null;
       const line = el('span', { className: 'label', textContent: r.text || '' });
       if (r.url) line.append(r.text ? ' · ' : '', el('u', { textContent: /maps/i.test(r.url) ? 'Open in Maps' : 'Open' }));
-      return r.url ? el('a', { className: 'rsvp__addr', href: r.url, target: '_blank', rel: 'noopener' }, title, line) : el('div', { className: 'rsvp__addr' }, title, line);
+      if (r.url) return el('a', { className: 'rsvp__addr', href: r.url, target: '_blank', rel: 'noopener' }, title, line);
+      // Words that read as a street address (a number and two or more words) get a way to the map; a gate code or a note does not.
+      const t = (r.text || '').trim(), place = /\d/.test(t) && !/^https?:/i.test(t) && (t.match(/[A-Za-z\u00C0-\uFFFF]{3,}/g) || []).length >= 2;
+      const map = place ? el('a', { className: 'rsvp__map', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t), target: '_blank', rel: 'noopener', textContent: 'Open in Maps' }) : null;
+      return el('div', { className: 'rsvp__addr' }, title, line, map);
     }
     /* An answered invitation shows the answer in place of the form: what you said, who for, and (after a yes) what
        the host shows. "Change my answer" brings the form back with what you gave. */

@@ -912,12 +912,27 @@ async function recordApplied(code, viaToggle, row) {
   return ok;
 }
 
+/* A question asked on the page, under the button that raised it, instead of a browser pop-up. Resolves true on yes. */
+function askHere(btn, text, yes, no = 'Cancel') {
+  return new Promise((done) => {
+    document.querySelectorAll('.ask-here').forEach(b => b.remove());
+    const box = document.createElement('div'); box.className = 'confirm ask-here'; box.setAttribute('role', 'group'); box.style.marginTop = '12px';
+    box.innerHTML = `<p>${escapeHtml(text)}</p><div class="btn-row"><button type="button" class="btn second small ask-no">${escapeHtml(no)}</button><button type="button" class="btn danger small ask-yes">${escapeHtml(yes)}</button></div>`;
+    (btn.closest('.btn-row') || btn).insertAdjacentElement('afterend', box);
+    const end = (v) => { box.remove(); if (!v) btn.focus({ preventScroll: true }); done(v); };
+    box.querySelector('.ask-yes').addEventListener('click', () => end(true));
+    box.querySelector('.ask-no').addEventListener('click', () => end(false));
+    box.scrollIntoView({ behavior: glide(), block: 'nearest' }); box.querySelector('.ask-no').focus({ preventScroll: true });
+  });
+}
 function openRow(id, { scroll = true } = {}) {
   const box = $('detail');
   box.querySelectorAll('.row').forEach(r => setRow(r, r.dataset.row === id));
   const row = box.querySelector(`.row[data-row="${id}"]`);
   if (row && scroll) row.scrollIntoView({ behavior: glide(), block: 'nearest' });
-  if (row && row.classList.contains('flat')) { const f = row.querySelector('input'); if (f) f.focus({ preventScroll: true }); }
+  // The cursor goes to the row's first field, where there is a keyboard to use it; on a touch screen that would raise
+  // the keyboard over the row the owner has not read yet.
+  if (row && (row.classList.contains('flat') || !TOUCH)) { const f = row.querySelector(row.classList.contains('flat') ? 'input' : '.row-body input:not([type=hidden]):not([readonly]):not([disabled]), .row-body select, .row-body textarea'); if (f && row.dataset.open === 'true') f.focus({ preventScroll: true }); }
   const qb = box.querySelector('[data-open-qr]'); if (qb) qb.setAttribute('aria-expanded', String(id === 'qr'));
 }
 function setRow(row, open) {
@@ -1066,9 +1081,9 @@ function bindDetail(box, c) {
     limit: () => save('limit', { limits: null, expiresAt: null }, 'Off. It never stops on its own.'),
     // The server deletes every answer with the question, and nothing brings them back. Asked every time, and not
     // by the count on screen: answers may have arrived since this page was drawn.
-    ask: () => {
+    ask: async () => {
       if (c.readOnly) return say('ask', FRIENDLY.READ_ONLY_DEMO, 'err');
-      if (!confirm('Stop asking? Every answer collected so far is deleted and cannot be brought back.')) return;
+      if (!(await askHere(box.querySelector('[data-clear="ask"]'), 'Stop asking? Every answer collected so far is deleted and cannot be brought back.', 'Stop and delete the answers', 'Keep asking'))) return;
       save('ask', { ask: null }, 'Off. A scan goes straight to the page. The answers were deleted.');
     },
   };
@@ -1164,7 +1179,7 @@ function bindDetail(box, c) {
   });
   $('dt-delete').addEventListener('click', async () => {
     if (c.readOnly) return setStatus('dt-status-end', FRIENDLY.READ_ONLY_DEMO, 'err');
-    if (!confirm('Delete this link? Anything printed with its QR will stop working. This cannot be undone.')) return;
+    if (!(await askHere($('dt-delete'), 'Delete this link? Anything printed with its QR will stop working. This cannot be undone.', 'Delete it for good', 'Keep it'))) return;
     $('dt-delete').disabled = true;
     const { ok: k, data: d } = await guestApi(`/links/${encodeURIComponent(code)}`, { method: 'DELETE' });
     if (!k) { $('dt-delete').disabled = false; return setStatus('dt-status-end', friendly(d, 'Could not delete it.'), 'err'); }
@@ -1260,7 +1275,7 @@ $('ws-copy-code').addEventListener('click', async () => { if (await copyText($('
 $('ws-export').addEventListener('click', () => guestDownload('/workspace/export.csv', 'kaaylink-links.csv', $('ws-export')));
 $('ws-keycard').addEventListener('click', async () => { const made = await keyCard($('ws-code').textContent, null, wsMeta); if (made) markCodeSaved(); $('ws-code-note').textContent = made ? KEPT_NOTE.card : KEPT_NOTE.fail; });
 $('ws-rotate').addEventListener('click', async () => {
-  if (!confirm('Get a new key? Your current key stops working the moment the new one appears, and the new one is shown once.')) return;
+  if (!(await askHere($('ws-rotate'), 'Get a new key? Your current key stops working the moment the new one appears, and the new one is shown once.', 'Yes, a new key', 'Keep my key'))) return;
   if ($('ws-rotate').disabled) return; $('ws-rotate').disabled = true;
   const { ok, data } = await ownerApi('/rotate', { method: 'POST' });
   $('ws-rotate').disabled = false;

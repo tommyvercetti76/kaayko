@@ -28,6 +28,20 @@
   $('iv-start').value = local(sat);
   $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000));
   keepEndAfterStart('iv-start', 'iv-end');
+  /* Ends sits in the fold, so the maker says it under Starts, and until the host sets an end themself it stays four
+     hours after the start. It used to stay on its first Saturday when the start moved EARLIER, which made a week-long event. */
+  let endTouched = false;
+  const sayEnd = () => {
+    const el = $('iv-end-say'), e = new Date($('iv-end').value), st = new Date($('iv-start').value); if (!el) return;
+    if (Number.isNaN(e.getTime())) { el.hidden = true; return; }
+    const sameDay = !Number.isNaN(st.getTime()) && e.toDateString() === st.toDateString();
+    $('iv-end-when').textContent = e.toLocaleString([], sameDay ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    el.hidden = false;
+  };
+  $('iv-end').addEventListener('change', () => { endTouched = true; sayEnd(); });
+  $('iv-start').addEventListener('change', () => { const st = new Date($('iv-start').value); if (!endTouched && !Number.isNaN(st.getTime())) $('iv-end').value = local(new Date(st.getTime() + 4 * 3600000)); sayEnd(); });
+  $('iv-end-change').addEventListener('click', () => { $('iv-more').open = true; $('iv-end').focus(); });
+  sayEnd();
 
   /* The name: suggested from the title until the host types their own; checked as they type. */
   const nameEl = $('iv-name'), nameSay = $('iv-name-status');
@@ -129,7 +143,7 @@
       delete $('rs-host-copy').dataset.label;
     }
     form.reset(); nameTouched = false; nameOk = false; checkSeq++; say('Leave empty for a random one.', '');
-    $('iv-start').value = local(sat); $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000)); $('iv-pass-field').hidden = true; $('iv-more').open = false;
+    $('iv-start').value = local(sat); $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000)); $('iv-pass-field').hidden = true; $('iv-more').open = false; endTouched = false; sayEnd();
   });
 
   /* ── on an invitation's own page (kortex-app.js draws the row; this fills it) ── */
