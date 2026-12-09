@@ -1276,14 +1276,57 @@ async function openExample(which, { row = null, slotId = 'example-slot' } = {}) 
   document.documentElement.classList.add('ex-open');
   wsLinks = (ws.data.links || []).filter(l => l.code === code); wsStale = true;
   detailHome();
-  slot.innerHTML = '<div class="example-bar"><p><b>Sample link.</b> Read-only.</p><button type="button" class="btn second small" data-close-example>Close</button></div>';
-  slot.appendChild($('detail'));
-  slot.querySelector('[data-close-example]').addEventListener('click', () => { const back = slot.parentElement; closeExample(); back.scrollIntoView({ behavior: glide() }); });
-  await openDetail(code);
+  // A sample is one card, not the owner's settings page: the print, what a scan does, what the owner sees.
+  const { ok, data } = await guestApi(`/links/${encodeURIComponent(code)}/analytics?tz=${encodeURIComponent(browserTz())}`);
   if (stale()) return;
-  if (row && $('detail').querySelector(`.row[data-row="${row}"]`)) openRow(row, { scroll: false });
-  const top = slot.getBoundingClientRect().top + window.scrollY - 72; window.scrollTo({ top: Math.max(0, top), behavior: glide() });
-  if (row) { const r = $('detail').querySelector(`.row[data-row="${row}"]`); if (r) setTimeout(() => { if (!stale()) r.scrollIntoView({ behavior: glide(), block: 'center' }); }, 350); }
+  if (!ok) { closeExample(friendly(data, 'Could not open it just now. Try again in a minute.')); return; }
+  slot.innerHTML = sampleCard(data, { where: SAMPLE_PLACE[which] || '', row });
+  slot.querySelector('[data-close-example]').addEventListener('click', () => { const back = slot.parentElement; closeExample(); back.scrollIntoView({ behavior: glide(), block: 'nearest' }); });
+  slot.querySelector('[data-like]').addEventListener('click', (e) => {
+    const on = (e.currentTarget.dataset.like || '').split(',').filter(Boolean);
+    closeExample();
+    if (location.hash === '#manage') location.hash = '#make';
+    on.forEach(opt => { const chip = document.querySelector(`#make .chip[data-opt="${opt}"]`); if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click(); });
+    $('mk-url').scrollIntoView({ behavior: glide(), block: 'center' });
+    setTimeout(() => { const f = $('mk-url'); if (f) f.focus({ preventScroll: true }); }, 450);
+  });
+  const top = slot.getBoundingClientRect().top + window.scrollY - 76; window.scrollTo({ top: Math.max(0, top), behavior: glide() });
+}
+/* The sample card. Everything on it is read from the sample link itself: nothing is typed in here. The QR is the
+   link's real code, so a phone pointed at the screen goes where the card says. */
+const SAMPLE_PLACE = { 'KX-DEMO-LAKE': 'A sign by a lake', 'KX-DEMO-SHELF': 'A shop counter', 'KX-DEMO-BAITHAK': 'An event poster' };
+function sampleCard(data, { where = '', row = null } = {}) {
+  const link = data.link, a = data.analytics || {}, days = (a.window && a.window.retentionDays) || 7;
+  const night = nightWindowOf(link.schedule), limit = limitValue(link), phones = phonesValue(link), ask = link.ask, ans = data.answers;
+  const line = (id, name, html) => `<li${row === id ? ' class="is-on"' : ''}><b>${name}</b><span>${html}</span></li>`;
+  const addr = (u) => `<span class="smp-addr">${escapeHtml(stripScheme(u))}</span>`;
+  const rules = [line('goes', 'Goes to', addr(destOf(link)))];
+  const like = [];
+  if (night) { like.push('night'); rules.push(line('night', 'At night', `${escapeHtml(clock(night.start))} to ${escapeHtml(clock(night.end))} ${addr(night.url)}`)); }
+  if (ask) { like.push('ask'); rules.push(line('ask', 'A question first', `&ldquo;${escapeHtml(ask.question)}&rdquo;<span class="smp-opts">${(ans && ans.options ? ans.options : ask.options).map(o => `<i>${escapeHtml(o.label)}${o.count != null ? ` <em>${o.count}</em>` : ''}</i>`).join('')}</span>`)); }
+  if (limit.on) { like.push('limit'); rules.push(line('limit', 'Stops on its own', escapeHtml(limit.text))); }
+  if (phones.on) { like.push('phones'); rules.push(line('phones', 'iPhone and Android', escapeHtml(phones.text))); }
+  // scans per day over the days kept, oldest first; the tallest day fills the height
+  const pts = a.points || [], dayMs = 86400e3, end = Date.now(), per = Array.from({ length: days }, () => 0);
+  pts.forEach(p => { const i = days - 1 - Math.floor((end - p[0]) / dayMs); if (i >= 0 && i < days) per[i]++; });
+  const max = Math.max(1, ...per), life = (data.lifetime && data.lifetime.clicks) || 0;
+  const top = (k) => { const n = {}; pts.forEach(p => { if (p[k]) n[p[k]] = (n[p[k]] || 0) + 1; }); const best = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return best || ''; };
+  const os = { ios: 'iPhone', android: 'Android' }[top(1)] || '', place = top(3) ? window.KortexViews.placeName(top(3)) : '';
+  const seen = life ? `<div class="smp-seen${row === 'scans' ? ' is-on' : ''}"><p><b>${pts.length}</b> ${pts.length === 1 ? 'scan' : 'scans'} in the last ${days} days<small>${life > pts.length ? `${life} in all` : ''}${os ? ` · mostly ${os}` : ''}${place ? ` · ${escapeHtml(place)}` : ''}</small></p><span class="v-bars is-small" aria-hidden="true">${per.map(n => `<i style="--h:${Math.max(6, Math.round(n / max * 100))}%"></i>`).join('')}</span></div>` : '';
+  const short = stripScheme(link.shortUrl);
+  return `<article class="smp" aria-label="Sample link">
+    <header class="smp-top"><span class="label">Sample${where ? ' · ' + escapeHtml(where) : ''}</span><button type="button" class="feat-x" data-close-example aria-label="Close the sample">&times;</button></header>
+    <div class="smp-grid">
+      <figure class="smp-tag"><img src="${escapeHtml(qrSrc(link.qrUrl))}" alt="QR code for ${escapeHtml(short)}" width="200" height="200" loading="lazy" decoding="async"><figcaption>${escapeHtml(short)}</figcaption></figure>
+      <div class="smp-say">
+        <h3>${escapeHtml(link.title || short)}</h3>
+        <p class="smp-try">It is a real link. Point a phone at the code, or <a class="link" href="${escapeHtml(link.shortUrl)}" target="_blank" rel="noopener">open it</a>.</p>
+        <ul class="smp-rules">${rules.join('')}</ul>
+        ${seen}
+        <div class="feat-act"><button type="button" class="btn" data-like="${like.join(',')}">Make one like this</button></div>
+      </div>
+    </div>
+  </article>`;
 }
 /* Close the open example, or stop one that is still on its way. With neither, nothing is touched: My links calls
    this every time it is shown. */

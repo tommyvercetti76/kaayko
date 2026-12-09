@@ -750,6 +750,31 @@ html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
 .zeb-scan { z-index:3 }
 .how-print figcaption { color:var(--q-fg,#17120a) }
 
+/* ── the sample, 9 Dec 2026 (Rohan: "the sample display is pathetic"). A sample used to open the owner's whole
+   settings page, read-only: a screen and a half of rows whose "Change" did nothing. It is now one card: the printed
+   tag with the link's real QR, what a scan does, what the owner sees, and one button. ── */
+.smp { max-width:860px; margin:18px auto 0; padding:14px 18px 20px; border:1px solid var(--gold-line); border-radius:18px; background:linear-gradient(180deg,rgba(205,171,107,.07),var(--plate) 40%) }
+.smp-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px } .smp-top .label { color:var(--gold-bright) }
+.smp-grid { display:grid; gap:18px; justify-items:center }
+.smp-tag { display:block; box-sizing:border-box; width:172px; padding:12px 12px 10px; border-radius:12px; background:#f4f0e6; box-shadow:0 24px 50px -24px rgba(0,0,0,.9); transform:rotate(-2deg) }
+.smp-tag img { display:block; width:100%; max-width:100%; height:auto; aspect-ratio:1; border-radius:4px; background:#fff }
+.smp-tag figcaption { margin-top:8px; font-family:var(--mono); font-size:.7rem; line-height:1.25; color:#17120a; overflow-wrap:anywhere; text-align:center }
+.smp-say { display:grid; gap:12px; width:100%; min-width:0 }
+.smp-say h3 { font-family:var(--serif); font-weight:600; font-size:1.5rem; line-height:1.15; color:#fff }
+.smp-try { color:var(--muted); line-height:1.4 }
+.smp-rules { list-style:none; display:grid; gap:8px }
+.smp-rules li { display:grid; grid-template-columns:1fr; gap:2px; align-items:start; padding:10px 12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--field) }
+.smp-rules li.is-on, .smp-seen.is-on { border-color:var(--gold); background:rgba(205,171,107,.12) }
+.smp-rules b { font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold-bright); padding-top:2px }
+.smp-rules li > span { min-width:0; color:var(--fg); line-height:1.35 }
+.smp-addr { display:block; font-family:var(--mono); font-size:.82rem; overflow-wrap:anywhere }
+.smp-opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px } .smp-opts i { font-style:normal; padding:3px 10px; border:1px solid var(--line); border-radius:999px; font-size:.9rem } .smp-opts em { font-style:normal; color:var(--gold-bright); margin-left:4px }
+.smp-seen { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; padding:12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--field) }
+.smp-seen p { color:var(--fg); line-height:1.3; min-width:0; flex:1 } .smp-seen b { font-family:var(--display); font-weight:400; font-size:1.7rem; color:#fff; margin-right:4px } .smp-seen small { display:block; margin-top:2px; font-size:.86rem; color:var(--dim) }
+.smp-seen .v-bars { flex:none } .smp-seen .v-bars i { width:12px }
+@media (max-width:360px) { .smp { padding:10px 14px 16px } .smp-seen .v-bars i { width:9px } }
+@media (min-width:720px) { .smp { padding:18px 26px 24px } .smp-grid { grid-template-columns:auto minmax(0,1fr); gap:30px; justify-items:start; align-items:start } .smp-tag { width:200px; margin-top:6px } .smp .feat-act .btn { flex:none } .smp-rules li { grid-template-columns:8.4em minmax(0,1fr); gap:10px } }
+
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
 .btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
@@ -1306,7 +1331,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209f"></script>
+<script src="/js/kortex-app.js?v=20261209g"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>
