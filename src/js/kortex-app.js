@@ -328,10 +328,11 @@ function goToMaker(opts = []) {
 }
 function setKind(next) {
   kind = next; mode = next === 'plain' ? 'static' : 'dynamic';
-  for (const k of ['link', 'invite', 'plain']) { const b = $(`kind-${k}`); b.classList.toggle('active', k === next); b.setAttribute('aria-pressed', String(k === next)); }
-  $('mode-note').textContent = KIND_NOTES[next]; const hh = $('hero-h'); if (hh) hh.textContent = KIND_HEADS[next];
+  // No tabs: Plain QR is a pill beside the four options, an invitation is the link under the field.
+  const pb = $('mk-plain'); pb.classList.toggle('is-on', next === 'plain'); pb.setAttribute('aria-pressed', String(next === 'plain')); pb.querySelector('.chip-val').textContent = next === 'plain' ? 'never changes, scans not counted' : '';
+  if (next === 'plain') OPTS.forEach(k => { if (optOpen(k)) setOpt(k, optOn(k), { open: false }); });
+  $('mode-note').textContent = next === 'invite' ? KIND_NOTES.invite : ''; $('after-line').hidden = next === 'invite'; const hh = $('hero-h'); if (hh) hh.textContent = KIND_HEADS[next];
   $('make-form').hidden = next === 'invite'; $('invite-form').hidden = next !== 'invite';
-  $('mk-opts').hidden = next !== 'link';
   placeMakeButton();
   $('mk-foot').hidden = next === 'plain';
   setAlert('mk-alert');
@@ -343,8 +344,10 @@ function leaveResult() {
   if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return false; }
   closeResult(); return true;
 }
-function closeResult() { if ($('maker').classList.contains('is-live')) { $('mk-url').value = ''; } liveReset(); $('maker').classList.remove('is-live'); $('result').classList.remove('show'); $('kind-seg').hidden = false; $('mode-note').hidden = false; setKind(kind); }
-['link', 'invite', 'plain'].forEach(k => $(`kind-${k}`).addEventListener('click', () => { if (leaveResult()) { setKind(k); if (k === 'invite' && !TOUCH) $('iv-title').focus({ preventScroll: true }); } }));
+function closeResult() { if ($('maker').classList.contains('is-live')) { $('mk-url').value = ''; } liveReset(); $('maker').classList.remove('is-live'); $('result').classList.remove('show'); $('mode-note').hidden = false; setKind(kind); }
+$('to-invite').addEventListener('click', () => { if (leaveResult()) { setKind('invite'); if (!TOUCH) $('iv-title').focus({ preventScroll: true }); } });
+$('to-link').addEventListener('click', () => { setKind('link'); if (!TOUCH) $('mk-url').focus({ preventScroll: true }); });
+$('mk-plain').addEventListener('click', () => { setKind(kind === 'plain' ? 'link' : 'plain'); });
 
 /* The four options. Two separate facts about each: ON (it holds a setting that is sent) and OPEN (its fields are
    showing). A pill opens in place into its fields; Done shrinks it back, and a pill that holds something stays filled
@@ -392,12 +395,14 @@ function paintOpts() {
     if (note) { const show = optOpen(k) && !o.is[k].ok; note.hidden = !show; note.textContent = show ? o.is[k].why : ''; }
   });
   // The options come into view with the first full address, and stay once one is in use.
-  box.classList.toggle('has-opt', kind === 'link' && (any || !!urlNow() || $('maker').classList.contains('is-live')));
+  box.classList.toggle('is-plain', kind === 'plain');
+  box.classList.toggle('has-opt', kind !== 'invite' && (any || !!urlNow() || $('maker').classList.contains('is-live')));
   return o;
 }
 OPTS.forEach(k => chipOf(k).after($(`mk-opt-${k}`)));   // each panel opens where its pill is
-document.querySelectorAll('#mk-opts .chip').forEach(chip => chip.addEventListener('click', () => {
-  const k = chip.dataset.opt; setOpt(k, true);
+document.querySelectorAll('#mk-opts .chip[data-opt]').forEach(chip => chip.addEventListener('click', () => {
+  const k = chip.dataset.opt; if (kind === 'plain') setKind('link');   // an option needs a QR that can change
+  setOpt(k, true);
   const f = $(`mk-opt-${k}`).querySelector('input'); if (f && !TOUCH) f.focus({ preventScroll: true });
   $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() });
   keepLive();
@@ -443,7 +448,9 @@ async function liveSync() {
   if (!url) return;
   if (liveBusy) { liveAgain = true; return; }
   const body = { destination: url, schedule: o.schedule, limits: o.limits, expiresAt: o.expiresAt, ask: o.ask, iosDestination: o.iosDestination, androidDestination: o.androidDestination };
-  const sig = JSON.stringify(body); if (live && sig === liveSent) return;
+  const sig = JSON.stringify(body);
+  if (live && live.r && lastResult !== live.r) showResult(live.r, { live: true });   // back from Plain QR: the link made earlier is still there
+  if (live && sig === liveSent) return;
   const anyOpt = !!(o.schedule || o.limits || o.expiresAt || o.ask || o.iosDestination || o.androidDestination);
   liveBusy = true; liveState('Saving…', true);
   let res;
@@ -458,7 +465,8 @@ async function liveSync() {
       // The key is put on screen whatever the browser does with storage: the link already exists on the server.
       saveGuestSession(res.data.session, res.data.workspace);
       live = { code: res.data.link.code, draft: res.data.link.draft === true };
-      showResult({ kind: 'dynamic', link: res.data.link, qrPng: res.data.qr.png, accessCode: res.data.accessCode, emailDelivery: res.data.emailDelivery, workspace: res.data.workspace }, { live: true });
+      live.r = { kind: 'dynamic', link: res.data.link, qrPng: res.data.qr.png, accessCode: res.data.accessCode, emailDelivery: res.data.emailDelivery, workspace: res.data.workspace };
+      showResult(live.r, { live: true });
       clearTimeout(keepTimer); keepTimer = setTimeout(keepLive, 20000);   // still here after 20 seconds: it is theirs
     }
   } else {
@@ -466,7 +474,7 @@ async function liveSync() {
     Object.keys(body).forEach(f => { if (JSON.stringify(body[f]) !== JSON.stringify(before[f])) patch[f] = body[f]; });
     if (anyOpt && live.draft) { patch.keep = true; live.draft = false; }
     res = await guestApi(`/links/${encodeURIComponent(live.code)}`, { method: 'PATCH', body: patch });
-    if (res.ok && lastResult && lastResult.link) { lastResult.link = res.data.link; wsStale = true; }
+    if (res.ok && live.r) { live.r.link = res.data.link; wsStale = true; }
   }
   liveBusy = false;
   if (!res.ok) {
@@ -578,7 +586,7 @@ function placementName(link) { const p = placementSelection(link); if (!p.key) r
 function showResult(r, { live: isLive = false } = {}) {
   lastResult = r;
   $('maker').classList.toggle('is-live', isLive);
-  if (!isLive) { $('make-form').hidden = true; $('invite-form').hidden = true; $('kind-seg').hidden = true; $('mode-note').hidden = true; }
+  if (!isLive) { $('make-form').hidden = true; $('invite-form').hidden = true; $('mode-note').hidden = true; }
   $('result').classList.add('show');
   const frame = $('qr-frame'); frame.innerHTML = '';
   $('rs-host').hidden = true; $('rs-confirm').hidden = true; setStatus('rs-status', '');

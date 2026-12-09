@@ -192,7 +192,7 @@ try {
   /* ───────── create: a first-time visitor, with all four add-ons ───────── */
   if (STAGE === 'create') {
     const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
-    await step(t, 'first screen', `return { title: document.title, h1: h.text('h1'), nav: h.visTexts('.top-nav a'), kinds: h.visTexts('#kind-seg button'), addOns: h.visTexts('#mk-opts .chip'), button: h.text('#mk-submit'), ownerHidden: document.querySelector('#owner').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
+    await step(t, 'first screen', `return { title: document.title, h1: h.text('h1'), nav: h.visTexts('.top-nav a'), tabs: document.querySelectorAll('.seg-btn').length, invitationDoor: h.text('#to-invite'), button: h.text('#mk-submit'), ownerHidden: document.querySelector('#owner').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
     const ns = hh(new Date(NOW.getTime() - 60 * 60000)), ne = hh(new Date(NOW.getTime() + 3 * 3600000));
     await step(t, 'a full address makes the QR on its own; the field and the four options stay', `
       h.set('#mk-url', 'exa'); await h.wait(1200); const early = document.querySelector('#result').classList.contains('show') || h.vis('#mk-opts');
@@ -328,7 +328,7 @@ try {
     await step(t, 'My links: open with the key', openKey2() + `return { opened: true };`);
     await step(t, 'New link, from My links', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#ws-add'); await h.wait(700);
       return { place: location.hash, makerShown: !document.querySelector('#visitor').hidden && h.vis('#mk-url'), navCurrent: h.visTexts('.top-nav a[aria-current]') };`);
-    await step(t, 'make an invitation', `h.click('#kind-invite'); await h.wait(300); const note = h.text('#mode-note'); const visibleFields = [...document.querySelectorAll('#invite-form input, #invite-form select')].filter(h.vis).map(e => e.id || e.name);
+    await step(t, 'make an invitation', `h.click('#to-invite'); await h.wait(300); const note = h.text('#mode-note'); const visibleFields = [...document.querySelectorAll('#invite-form input, #invite-form select')].filter(h.vis).map(e => e.id || e.name);
       h.set('#iv-title', 'kaay.link test party'); await h.wait(1500); document.querySelector('#iv-more').open = true; await h.wait(200); const suggested = document.querySelector('#iv-name').value; const nameSays = h.text('#iv-name-status');
       h.set('#iv-name', ''); await h.wait(500); h.set('#iv-area', 'Test City'); h.set('#iv-reveal', '12 Test Street, Test City 75000'); const paper = document.querySelector('input[name=iv-theme][value=paper]'); if (paper) paper.click(); h.set('#iv-capacity', '5'); h.check('#iv-plus', true);
       document.querySelector('#invite-form').requestSubmit();

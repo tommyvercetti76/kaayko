@@ -904,6 +904,17 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .rs-steps { margin:12px 0 0 1.2em; padding:0; display:grid; gap:4px; color:var(--muted); font-size:.94rem; line-height:1.4 }
 .rs-email { margin-top:12px } .rs-email .go-row { margin-top:4px }
 @media (prefers-reduced-motion:reduce) { #mk-opts .opt { animation:none } #mk-opts .chip { transition:none } }
+
+/* ══ one field, 9 Dec 2026 (Rohan: "why are still 3 options", "why is this Features"). No tabs: Plain QR is a pill with
+   the other four, an invitation is one link under the field, and the Features section is gone: the pills are the features. ══ */
+#mk-opts #mk-plain { order:9; grid-column:1 / -1 }
+#mk-opts.is-plain .chip[data-opt] { opacity:.45 }
+.alt-make { margin:16px 0 0; text-align:center } .alt-make.top { margin:0 0 14px; text-align:left }
+.alt-make .link { min-height:44px; padding:0 6px }
+.maker.is-live .alt-make { display:none }
+.maker.is-live #rs-make-dynamic { display:none !important }   /* the Plain QR pill is the switch */
+.after-line { max-width:620px; margin:18px auto 0; text-align:center; color:var(--muted); font-size:1rem; line-height:1.45 }
+#features { padding-top:8px }
   </style>
 </head>
 
@@ -916,7 +927,6 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <div class="wrap top-in">
     <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><span class="zc zc-head top-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async"></span>KAAY.LINK</a>
     <nav class="top-nav" aria-label="Main">
-      <a href="#features" data-nav="features">Features</a>
       <a href="#pricing" data-nav="pricing">Pricing</a>
       <a href="#manage" data-nav="manage">My links</a>
     </nav>
@@ -933,11 +943,6 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
     </div>
 
     <div class="plate maker" id="maker">
-      <div class="seg" role="group" aria-label="What to make" id="kind-seg">
-        <button type="button" class="seg-btn active" id="kind-link" aria-pressed="true">QR or link</button>
-        <button type="button" class="seg-btn" id="kind-invite" aria-pressed="false">Invitation</button>
-        <button type="button" class="seg-btn" id="kind-plain" aria-pressed="false">Plain QR</button>
-      </div>
       <p class="kind-note" id="mode-note"></p>
 
       <form id="make-form" autocomplete="off" novalidate>
@@ -952,7 +957,8 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <div class="opts" id="mk-opts">
           <span class="opts-say" id="mk-opts-label">Add to it</span>
           <div class="chips" role="group" aria-labelledby="mk-opts-label">
-            <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night"><span class="chip-text"><span class="chip-name">At night</span><span class="chip-val"></span></span></button>
+            <button type="button" class="chip" id="mk-plain" aria-pressed="false"><span class="chip-text"><span class="chip-name">Plain QR</span><span class="chip-val"></span></span></button>
+          <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night"><span class="chip-text"><span class="chip-name">At night</span><span class="chip-val"></span></span></button>
             <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit"><span class="chip-text"><span class="chip-name">Stops on its own</span><span class="chip-val"></span></span></button>
             <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask"><span class="chip-text"><span class="chip-name">A question first</span><span class="chip-val"></span></span></button>
             <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones"><span class="chip-text"><span class="chip-name">iPhone and Android</span><span class="chip-val"></span></span></button>
@@ -1006,10 +1012,12 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
+        <p class="alt-make"><button type="button" class="link" id="to-invite">No address? Make an invitation</button></p>
         <p class="hint maker-foot" id="mk-foot">Safety-checked as you make it. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
       </form>
 
       <form id="invite-form" autocomplete="off" novalidate hidden>
+        <p class="alt-make top"><button type="button" class="link" id="to-link">‹ A QR for a web address instead</button></p>
         <div class="field">
           <label class="field-label" for="iv-title">What is it?</label>
           <input class="field-input" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
@@ -1127,81 +1135,10 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         </div>
       </div>
     </div>
+    <p class="after-line" id="after-line">Once it is made, <a href="#manage">My links</a> is where you see its scans, recolour the QR, test a scan and show someone the numbers.</p>
   </section>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" viewBox="-2 -2 29 29"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path id="qr-demo" d="M0 0h7v1h-7zM9 0h2v1h-2zM14 0h1v1h-1zM16 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h5v1h-5zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h3v1h-3zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h2v1h-2zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h5v1h-5zM14 7h3v1h-3zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h3v1h-3zM12 8h3v1h-3zM17 8h2v1h-2zM21 8h3v1h-3zM2 9h1v1h-1zM9 9h4v1h-4zM14 9h2v1h-2zM19 9h5v1h-5zM1 10h2v1h-2zM5 10h5v1h-5zM11 10h2v1h-2zM14 10h3v1h-3zM18 10h4v1h-4zM23 10h2v1h-2zM2 11h1v1h-1zM4 11h2v1h-2zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM24 12h1v1h-1zM0 13h4v1h-4zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM12 13h2v1h-2zM15 13h2v1h-2zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h2v1h-2zM5 14h4v1h-4zM13 14h3v1h-3zM18 14h4v1h-4zM23 14h2v1h-2zM0 15h1v1h-1zM4 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM14 15h1v1h-1zM17 15h3v1h-3zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM5 16h2v1h-2zM9 16h1v1h-1zM12 16h3v1h-3zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM9 18h2v1h-2zM12 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM14 19h3v1h-3zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM10 20h2v1h-2zM15 20h6v1h-6zM22 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM12 21h3v1h-3zM17 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM13 22h2v1h-2zM16 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM16 23h1v1h-1zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h3v1h-3zM15 24h2v1h-2zM18 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg>
-  <section class="wrap sec" id="features" aria-labelledby="features-h">
-    <h2 id="features-h">Features</h2>
-    <div class="feat-wrap">
-      <ul class="can" role="tablist" aria-label="Features">
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-goes" aria-controls="feat" aria-selected="true" data-feat="goes"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg><span class="can-name">Goes to</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-scans" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="scans"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="can-name">Scans</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-night" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="night"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="can-name">At night</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-limit" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="limit"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/></svg><span class="can-name">Stops on its own</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-ask" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="ask"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.8c-.5.2-.7.5-.7 1M12 13.7v.1"/></svg><span class="can-name">A question first</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-phones" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="phones"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="can-name">iPhone and Android</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-qr" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="qr"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><span class="can-name">QR code</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-test" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="test"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span class="can-name">Test a scan</span></button></li>
-        <li role="presentation"><button type="button" class="can-row" role="tab" id="feat-tab-share" aria-controls="feat" aria-selected="false" tabindex="-1" data-feat="share"><svg class="can-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="can-name">Show someone the numbers</span></button></li>
-      </ul>
-      <div class="feat" id="feat" role="tabpanel" aria-labelledby="feat-tab-goes">
-        <span class="zc zc-head feat-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="40" height="40" loading="lazy" decoding="async"></span>
-        <article class="feat-card" data-feat-card="goes">
-          <h3>Goes to</h3>
-          <p class="feat-line">Change the address any time. The printed code stays the same.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-arrow"></span><span class="v-stack"><span class="v-addr is-old">your-site.com/lunch</span><span class="v-addr is-live">your-site.com/dinner</span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="scans" hidden>
-          <h3>Scans</h3>
-          <p class="feat-line">Each scan is counted, with its day, hour, city and kind of phone.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:96%"></i><i style="--h:80%"></i></span><span class="v-tags"><b>Day</b><b>Hour</b><b>City</b><b>Phone</b></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="night" hidden>
-          <h3>At night</h3>
-          <p class="feat-line">Between the hours you set, a scan goes to a second address.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Day</b><span class="v-addr">your-site.com/menu</span></span><span class="v-row is-on"><b>6 pm – 6 am</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="night">Set night hours</button><button type="button" class="link" data-example-code="kx-store" data-row="night">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="limit" hidden>
-          <h3>Stops on its own</h3>
-          <p class="feat-line">After a number of scans, or at the end of a day. Then it sends people where you say.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-meter"><i></i></span><span class="v-row"><b>100 of 100</b><span class="v-addr">your-site.com/sold-out</span></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="limit">Set where it stops</button><button type="button" class="link" data-example-code="kx-ambazari" data-row="limit">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="ask" hidden>
-          <h3>A question first</h3>
-          <p class="feat-line">Ask one question before the page opens. People can skip it.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-ask"><b>Are you coming?</b><span><i>Yes</i><i>Maybe</i><i>No</i></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="ask">Write my question</button><button type="button" class="link" data-example-code="kx-baithak" data-row="ask">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="phones" hidden>
-          <h3>iPhone and Android</h3>
-          <p class="feat-line">For an app: each phone goes to its own store.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>iPhone</b><span class="v-addr">apps.apple.com/…</span></span><span class="v-row"><b>Android</b><span class="v-addr">play.google.com/…</span></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use data-opt-on="phones">Set the two stores</button><button type="button" class="link" data-example-code="kx-kutz" data-row="phones">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="qr" hidden>
-          <h3>QR code</h3>
-          <p class="feat-line">Your colours. PNG for screens, SVG for print.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-qrs"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#f4ead2;--q-fg:#5b3a12"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-qr" style="--q-bg:#0a1130;--q-fg:#e6cd92"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="mum-shop-20" data-row="qr">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="test" hidden>
-          <h3>Test a scan</h3>
-          <p class="feat-line">Pick an hour and a phone. See where that scan would land.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Saturday 9 pm</b><b>iPhone</b></span><span class="v-row is-on"><b>Lands on</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
-        </article>
-        <article class="feat-card" data-feat-card="share" hidden>
-          <h3>Show someone the numbers</h3>
-          <p class="feat-line">A read-only page of the scans. No key needed to open it.</p>
-          <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row is-on"><b>Share</b><span class="v-addr">kaay.link/r/…</span></span><span class="v-bars is-small"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:90%"></i><i style="--h:72%"></i></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
-        </article>
-      </div>
-    </div>
+  <section class="wrap sec" id="features" aria-label="Samples">
     <p class="samples" id="examples"><span id="cases"></span><span class="label">See a sample</span>
       <button type="button" class="link" data-example="KX-DEMO-LAKE">A sign by a lake</button>
       <button type="button" class="link" data-example="KX-DEMO-SHELF">A shop counter</button>
@@ -1400,7 +1337,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261210c"></script>
+<script src="/js/kortex-app.js?v=20261210e"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>
