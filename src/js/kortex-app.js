@@ -299,18 +299,41 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
 let kind = 'link';        // 'link' (a QR or link you can change) | 'invite' | 'plain' (the address itself as a QR)
 let mode = 'dynamic';
 let lastResult = null;
+/* The headline says what the chosen tab makes: it used to promise "a QR you can change" over Plain QR, which cannot be. */
+const KIND_HEADS = {
+  link: 'A QR code you can change after it’s printed.',
+  invite: 'An invitation with a guest list.',
+  plain: 'A plain QR code. It never changes.'
+};
 const KIND_NOTES = {
   link: '',
-  invite: 'A page with In and Out, and a guest list only you can open.',
-  plain: 'The address itself as a QR. It can never be changed and its scans are not counted.'
+  invite: 'Guests answer In or Out. Only you can open the list.',
+  plain: 'The address itself as a QR. Its scans are not counted.'
 };
+/* On a touch screen, putting the cursor in a field raises the keyboard over the form the visitor has not yet read. */
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const makeLabel = () => (kind === 'plain' ? 'Make a plain QR' : 'Make my QR');
+/* With an add-on open the fields run below the address, so the one make button moves under them. */
+function placeMakeButton() {
+  const any = kind === 'link' && ['night', 'limit', 'ask', 'phones'].some(k => !$(`mk-opt-${k}`).hidden);
+  $('mk-submit').hidden = any; $('mk-submit-2').hidden = !any; $('mk-opts').classList.toggle('has-opt', any);
+  [$('mk-submit'), $('mk-submit-2')].forEach(b => { if (!b.disabled) b.textContent = makeLabel(); });
+}
+/* Bring a visitor to the maker from elsewhere on the page: the address field in view, under the bar, with the cursor in it. */
+function goToMaker(opts = []) {
+  if (location.hash && location.hash !== '#make') { try { history.replaceState(null, '', '#make'); } catch (_) {} route(); }
+  if (kind !== 'link') setKind('link');
+  opts.forEach(k => { if ($(`mk-opt-${k}`) && $(`mk-opt-${k}`).hidden) setOpt(k, true); });
+  $('maker').scrollIntoView({ behavior: glide(), block: 'start' });
+  const f = $('mk-url'); if (f) f.focus({ preventScroll: true });
+}
 function setKind(next) {
   kind = next; mode = next === 'plain' ? 'static' : 'dynamic';
   for (const k of ['link', 'invite', 'plain']) { const b = $(`kind-${k}`); b.classList.toggle('active', k === next); b.setAttribute('aria-pressed', String(k === next)); }
-  $('mode-note').textContent = KIND_NOTES[next];
+  $('mode-note').textContent = KIND_NOTES[next]; const hh = $('hero-h'); if (hh) hh.textContent = KIND_HEADS[next];
   $('make-form').hidden = next === 'invite'; $('invite-form').hidden = next !== 'invite';
   $('mk-opts').hidden = next !== 'link';
-  $('mk-submit-2').hidden = next !== 'link' || !['night', 'limit', 'ask', 'phones'].some(k => !$(`mk-opt-${k}`).hidden);
+  placeMakeButton();
   $('mk-foot').hidden = next === 'plain';
   setAlert('mk-alert');
 }
@@ -321,16 +344,14 @@ function leaveResult() {
   closeResult(); return true;
 }
 function closeResult() { $('result').classList.remove('show'); $('kind-seg').hidden = false; $('mode-note').hidden = false; setKind(kind); }
-['link', 'invite', 'plain'].forEach(k => $(`kind-${k}`).addEventListener('click', () => { if (leaveResult()) { setKind(k); if (k === 'invite') $('iv-title').focus({ preventScroll: true }); } }));
+['link', 'invite', 'plain'].forEach(k => $(`kind-${k}`).addEventListener('click', () => { if (leaveResult()) { setKind(k); if (k === 'invite' && !TOUCH) $('iv-title').focus({ preventScroll: true }); } }));
 
 /* The options a first link may carry. Each chip opens only its own fields; a closed one is not sent. */
 const optOn = (k) => !$(`mk-opt-${k}`).hidden;
 function setOpt(k, on) {
   const box = $(`mk-opt-${k}`), chip = document.querySelector(`#mk-opts .chip[data-opt="${k}"]`);
   box.hidden = !on; chip.setAttribute('aria-expanded', String(on));
-  // With an add-on open the fields run below the button beside the address, so the same button is given again under them.
-  const any = ['night', 'limit', 'ask', 'phones'].some(optOn);
-  $('mk-submit-2').hidden = !any; $('mk-opts').classList.toggle('has-opt', any);
+  placeMakeButton();
 }
 document.querySelectorAll('#mk-opts .chip').forEach(chip => chip.addEventListener('click', () => {
   const k = chip.dataset.opt, on = !optOn(k); setOpt(k, on);
@@ -538,7 +559,7 @@ $('make-form').addEventListener('submit', async (e) => {
   btns.forEach(b => { b.disabled = true; b.textContent = 'Making…'; });
   const zeb = document.querySelector('.zeb'); if (zeb) zeb.classList.add('is-scan');   // the zebra is scanned while the link is made and checked
   const { ok, data } = await ownerApi('/links', { method: 'POST', body });
-  btns.forEach(b => { b.disabled = false; b.textContent = 'Make my QR'; });
+  btns.forEach(b => { b.disabled = false; b.textContent = makeLabel(); });
   if (zeb) zeb.classList.remove('is-scan');
   if (!ok) {
     const why = data.reasons && data.reasons.length ? ' ' + data.reasons.map(r => r.detail).join(' ') : '';
@@ -1285,10 +1306,7 @@ async function openExample(which, { row = null, slotId = 'example-slot' } = {}) 
   slot.querySelector('[data-like]').addEventListener('click', (e) => {
     const on = (e.currentTarget.dataset.like || '').split(',').filter(Boolean);
     closeExample();
-    if (location.hash === '#manage') location.hash = '#make';
-    on.forEach(opt => { const chip = document.querySelector(`#make .chip[data-opt="${opt}"]`); if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click(); });
-    $('mk-url').scrollIntoView({ behavior: glide(), block: 'center' });
-    setTimeout(() => { const f = $('mk-url'); if (f) f.focus({ preventScroll: true }); }, 450);
+    goToMaker(on);
   });
   const top = slot.getBoundingClientRect().top + window.scrollY - 76; window.scrollTo({ top: Math.max(0, top), behavior: glide() });
 }
@@ -1372,12 +1390,7 @@ if (featBox) {
   });
   featBox.addEventListener('click', (e) => {
     const use = e.target.closest('[data-feat-use]'); if (!use) return;
-    if (location.hash === '#manage') location.hash = '#make';
-    const chip = use.dataset.optOn && document.querySelector(`#make .chip[data-opt="${use.dataset.optOn}"]`);
-    if (chip && chip.getAttribute('aria-expanded') !== 'true') chip.click();
-    const land = (use.dataset.optOn && $(`mk-opt-${use.dataset.optOn}`)) || $('mk-url');
-    (land.hidden ? $('mk-url') : land).scrollIntoView({ behavior: glide(), block: 'center' });
-    setTimeout(() => { const f = $('mk-url'); if (f) f.focus({ preventScroll: true }); }, 450);
+    goToMaker(use.dataset.optOn ? [use.dataset.optOn] : []);
   });
 }
 

@@ -144,6 +144,27 @@ try {
       const res = { on: chip.getAttribute('aria-expanded') === 'true', nightShown: !document.getElementById('mk-opt-night').hidden, makerInView: box.height > 0 && box.top < innerHeight - 60 && box.bottom > 60 };
       document.querySelector('[data-opt-off="night"]').click(); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); return res;`);
     check(w, 'the feature\'s button switches the add-on on in the maker', used.on && used.nightShown && used.makerInView, JSON.stringify(used));
+    // Audit fixes: the headline follows the tab; from a feature the maker lands with its address field in view, the cursor in it
+    // and ONE make button; the invitation's first screen is three fields; the same action has one name; presses are 44px tall.
+    const fix = await t.run(`
+      const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden'; };
+      const h1 = () => document.querySelector('h1').innerText.trim(); const out = { heads: {} };
+      scrollTo({ top: 0, behavior: 'instant' });
+      for (const k of ['invite', 'plain', 'link']) { document.getElementById('kind-' + k).click(); await new Promise((r) => setTimeout(r, 250)); out.heads[k] = h1(); if (k === 'invite') out.inviteFields = [...document.querySelectorAll('#invite-form input, #invite-form select')].filter((e) => vis(e) && !e.closest('details:not([open])') && e.tabIndex !== -1).map((e) => e.id); if (k === 'plain') out.plainButton = document.getElementById('mk-submit').innerText.trim(); }
+      document.querySelector('.can-row[data-feat="limit"]').click(); await new Promise((r) => setTimeout(r, 300));
+      document.querySelector('#feat [data-feat-card="limit"] [data-feat-use]').click(); await new Promise((r) => setTimeout(r, 1300));
+      const u = document.getElementById('mk-url').getBoundingClientRect();
+      out.handoff = { urlInView: u.top > 40 && u.bottom < innerHeight, focus: document.activeElement.id, makeButtons: [...document.querySelectorAll('#make-form button[type=submit]')].filter(vis).length, limitShown: !document.getElementById('mk-opt-limit').hidden, lit: [...document.querySelectorAll('.top-nav a[aria-current]')].map((a) => a.innerText.trim()) };
+      document.querySelector('[data-opt-off="limit"]').click(); await new Promise((r) => setTimeout(r, 200));
+      out.afterRemove = [...document.querySelectorAll('#make-form button[type=submit]')].filter(vis).map((b) => b.id);
+      out.toMaker = [...new Set([...document.querySelectorAll('a[href="#make"].btn, [data-feat-use]:not([data-opt-on])')].map((e) => e.textContent.trim()))];
+      out.small = [...document.querySelectorAll('#kind-seg button, .can-row, .foot nav a, .maker-foot a, .ent-in a')].filter(vis).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.innerText.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().height));
+      scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300)); return out;`);
+    check(w, 'the headline says what the chosen tab makes', new Set(Object.values(fix.heads)).size === 3 && /invitation/i.test(fix.heads.invite) && /never changes/i.test(fix.heads.plain) && /can change/i.test(fix.heads.link), JSON.stringify(fix.heads));
+    check(w, 'the invitation starts with three fields', fix.inviteFields.join() === 'iv-title,iv-start,iv-area', fix.inviteFields.join());
+    check(w, 'from a feature: the address field is in view with the cursor in it, one make button, the bar lights nothing', fix.handoff.urlInView && fix.handoff.focus === 'mk-url' && fix.handoff.makeButtons === 1 && fix.handoff.limitShown && fix.handoff.lit.length === 0 && fix.afterRemove.join() === 'mk-submit', JSON.stringify(fix.handoff) + ' ' + fix.afterRemove.join());
+    check(w, 'one name for making: "Make my QR" everywhere, "Make a plain QR" on the plain tab', fix.toMaker.join() === 'Make my QR' && fix.plainButton.toLowerCase() === 'make a plain qr', JSON.stringify([fix.toMaker, fix.plainButton]));
+    check(w, 'tabs, feature names, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
     // The zebra's colours follow the scroll: black and white at the top, another pair at the bottom, the same on every zebra, and the demo's QR is inked to match.
     const tone = await t.run(`
       const zs = [...document.querySelectorAll('.zc')]; const read = () => zs.map((z) => z.classList.contains('zc-on') ? (getComputedStyle(z).getPropertyValue('--zeb-a').trim().replace(/,/g, ', ') + '/' + getComputedStyle(z).getPropertyValue('--zeb-b').trim().replace(/,/g, ', ')) : 'not ready');

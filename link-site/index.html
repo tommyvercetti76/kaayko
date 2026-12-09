@@ -775,6 +775,17 @@ html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
 @media (max-width:360px) { .smp { padding:10px 14px 16px } .smp-seen .v-bars i { width:9px } }
 @media (min-width:720px) { .smp { padding:18px 26px 24px } .smp-grid { grid-template-columns:auto minmax(0,1fr); gap:30px; justify-items:start; align-items:start } .smp-tag { width:200px; margin-top:6px } .smp .feat-act .btn { flex:none } .smp-rules li { grid-template-columns:8.4em minmax(0,1fr); gap:10px } }
 
+/* ── audit fixes, 9 Dec 2026 (rated 6.5/10; Rohan: "yes, fix 1 to 5"): the maker lands under the bar with its address
+   field showing; with an add-on open there is ONE make button, under the fields; everything pressed is 44px tall. ── */
+#maker { scroll-margin-top:calc(var(--top) + 12px) }
+/* iPhone Safari gives a date field its own width and centres its text: outside a grid row it ran past the card's edge. */
+input[type="datetime-local"].field-input, input[type="date"].field-input, input[type="time"].field-input { -webkit-appearance:none; appearance:none; display:block; width:100%; min-width:0; max-width:100%; box-sizing:border-box; text-align:left }
+input.field-input::-webkit-date-and-time-value { text-align:left }
+.maker .seg-btn { min-height:44px }
+.can-row { min-height:46px }
+.foot nav a { min-height:44px; display:inline-flex; align-items:center }
+.maker-foot a, .ent-in a, .ent-ask .hint a, .foot-in > p a { display:inline-block; padding:13px 6px; margin:-13px -6px }
+
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
 .btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
@@ -831,7 +842,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .foot nav { display:flex; flex-wrap:wrap; gap:0 22px; margin:0 }
 .foot nav div { display:grid; align-content:start; justify-items:start }
 .foot nav .label { margin-bottom:2px; color:var(--dim) }
-.foot nav a { text-decoration:none; min-height:36px; color:var(--muted) }
+.foot nav a { text-decoration:none; min-height:44px; color:var(--muted) }
 .foot nav a:hover { color:#fff; text-decoration:underline; text-underline-offset:3px }
 .foot-by { color:var(--dim) } .foot-by a { color:inherit }
 /* One job on the first screen: the add-ons show in the maker only once one has been asked for (from Features). */
@@ -871,7 +882,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
     <div class="hero-say">
       <div class="zeb zc"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
-      <h1>A QR code you can change after it&rsquo;s printed.</h1>
+      <h1 id="hero-h">A QR code you can change after it&rsquo;s printed.</h1>
       <p class="lead">Free. No account.</p>
     </div>
 
@@ -953,23 +964,21 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <label class="field-label" for="iv-title">What is it?</label>
           <input class="field-input" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
         </div>
-        <div class="field-row stack">
-          <div class="field"><label class="field-label" for="iv-start">Starts</label><input class="field-input" type="datetime-local" id="iv-start"></div>
-          <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
-        </div>
+        <div class="field"><label class="field-label" for="iv-start">Starts</label><input class="field-input" type="datetime-local" id="iv-start"></div>
         <div class="field">
           <label class="field-label" for="iv-area">Where</label>
           <input class="field-input" type="text" id="iv-area" maxlength="80" placeholder="Austin, Texas">
           <p class="field-help">Everyone sees this.</p>
         </div>
-        <div class="field">
-          <label class="field-label" for="iv-reveal">After a yes</label>
-          <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The street address, a gate number, a link">
-          <p class="field-help">Shown only to people who say yes.</p>
-        </div>
         <details class="fold" id="iv-more" style="margin-bottom:16px">
-          <summary><span>Its own address, its look, and who may answer</span></summary>
+          <summary><span>When it ends, what a yes reveals, its address, look and who may answer</span></summary>
           <div class="fold-in">
+            <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
+            <div class="field">
+              <label class="field-label" for="iv-reveal">After a yes</label>
+              <input class="field-input" type="text" id="iv-reveal" maxlength="160" placeholder="The street address, a gate number, a link">
+              <p class="field-help">Shown only to people who say yes.</p>
+            </div>
             <div class="field">
               <label class="field-label" for="iv-name">Its address</label>
               <div class="name-row"><span class="name-prefix">kaay.link/</span><input class="field-input" type="text" id="iv-name" maxlength="32" autocapitalize="off" spellcheck="false" placeholder="game-night"></div>
@@ -1097,13 +1106,13 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <h3>Goes to</h3>
           <p class="feat-line">Change the address any time. The printed code stays the same.</p>
           <div class="feat-vis" aria-hidden="true"><span class="v-qr"><svg viewBox="-2 -2 29 29" aria-hidden="true"><rect x="-2" y="-2" width="29" height="29" fill="var(--q-bg,#fff)"/><use href="#qr-demo"/></svg></span><span class="v-arrow"></span><span class="v-stack"><span class="v-addr is-old">your-site.com/lunch</span><span class="v-addr is-live">your-site.com/dinner</span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a QR I can change</button><button type="button" class="link" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-tent" data-row="goes">See it on a sample</button></div>
         </article>
         <article class="feat-card" data-feat-card="scans" hidden>
           <h3>Scans</h3>
           <p class="feat-line">Each scan is counted, with its day, hour, city and kind of phone.</p>
           <div class="feat-vis" aria-hidden="true"><span class="v-bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:41%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:96%"></i><i style="--h:80%"></i></span><span class="v-tags"><b>Day</b><b>Hour</b><b>City</b><b>Phone</b></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link that counts</button><button type="button" class="link" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-tent" data-row="scans">See it on a sample</button></div>
         </article>
         <article class="feat-card" data-feat-card="night" hidden>
           <h3>At night</h3>
@@ -1139,13 +1148,13 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <h3>Test a scan</h3>
           <p class="feat-line">Pick an hour and a phone. See where that scan would land.</p>
           <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row"><b>Saturday 9 pm</b><b>iPhone</b></span><span class="v-row is-on"><b>Lands on</b><span class="v-addr">your-site.com/late-menu</span></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link, then test it</button><button type="button" class="link" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-store" data-row="test">See it on a sample</button></div>
         </article>
         <article class="feat-card" data-feat-card="share" hidden>
           <h3>Show someone the numbers</h3>
           <p class="feat-line">A read-only page of the scans. No key needed to open it.</p>
           <div class="feat-vis" aria-hidden="true"><span class="v-rows"><span class="v-row is-on"><b>Share</b><span class="v-addr">kaay.link/r/…</span></span><span class="v-bars is-small"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:50%"></i><i style="--h:90%"></i><i style="--h:72%"></i></span></span></div>
-          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make a link to share</button><button type="button" class="link" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
+          <div class="feat-act"><button type="button" class="btn" data-feat-use>Make my QR</button><button type="button" class="link" data-example-code="kx-lakecard" data-row="share">See it on a sample</button></div>
         </article>
       </div>
     </div>
@@ -1172,7 +1181,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <li>Kept a year after you last open it</li>
           <li>A short kaay.link page before the redirect</li>
         </ul>
-        <a href="#make" class="btn">Make your first QR</a>
+        <a href="#make" class="btn">Make my QR</a>
       </div>
       <div class="plate plan plan-ent" id="connect">
         <div class="plan-name">Enterprise</div>
@@ -1313,7 +1322,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <div class="wrap foot-in">
     <div class="foot-brand">
       <span class="foot-mark">KAAY.LINK</span>
-      <a class="btn small" href="#make">Make a QR</a>
+      <a class="btn small" href="#make">Make my QR</a>
     </div>
     <nav aria-label="Footer">
       <a href="https://kaayko.com/kortex/support">Get help</a>
@@ -1331,7 +1340,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209g"></script>
+<script src="/js/kortex-app.js?v=20261209i"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>
