@@ -1040,11 +1040,11 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           </div>
           <div class="code-card" id="rs-host" hidden>
             <div class="code-label">Guest list link</div>
-            <p class="note">A private link straight to the list of who is coming, for you or a co-host. Shown once. Your key opens the same list from My links.</p>
+            <p class="note">For a co-host: a private link to who is coming. Shown once. Your key opens the same list.</p>
             <div class="code-value host-url" id="rs-host-url"></div>
             <div class="code-actions">
               <button type="button" class="btn second small" id="rs-host-copy">Copy this link</button>
-              <a class="btn second small" id="rs-host-open" target="_blank" rel="noopener">Open the guest list</a>
+              <a class="link" id="rs-host-open" target="_blank" rel="noopener">Open it</a>
             </div>
           </div>
           <ul class="rs-set" id="rs-set" hidden></ul>
@@ -1233,6 +1233,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <main id="owner" hidden>
   <section class="wrap sec" id="manage" aria-label="My links" style="padding-top:28px">
     <div class="plate key-plate" id="manage-enter">
+      <p class="alert success show" id="mg-said" role="status" hidden style="margin-bottom:14px"></p>
       <h2>My links</h2>
       <p>Enter the key you were given when you made your first link.</p>
       <form id="code-form" autocomplete="off">
@@ -1262,9 +1263,10 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
       <div id="ws-chrome">
         <div class="ws-top">
           <h2>My links</h2>
-          <button type="button" class="btn" id="ws-add">New link</button>
+          <button type="button" class="btn" id="ws-add">Make another</button>
         </div>
         <p class="ws-meta" id="ws-meta"></p>
+        <div id="ws-code-top"></div>
         <div class="code-card" id="ws-code-card" tabindex="-1" hidden style="margin-bottom:16px">
           <div class="code-label" id="ws-code-label">Your key</div>
           <p class="note" id="ws-code-note"></p>
@@ -1288,9 +1290,14 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 
         <div class="ws-block" id="ws-key-block">
           <h3>Your key</h3>
+          <div id="ws-code-low"></div>
           <p class="note" id="ws-lifetime"></p>
           <p class="small plain" style="margin-top:10px" id="ws-upgrade">Need more than 25 links, or longer history? <a href="#connect">Ask about Enterprise</a>. Your links and your key come with you.</p>
           <div class="btn-row"><button type="button" class="btn second small" id="ws-forget">Sign out</button><span class="note">On this device only. Your links stay live.</span></div>
+          <div class="confirm" id="ws-out-confirm" hidden style="margin-top:12px">
+            <p>Your key has not been copied or saved. Once you sign out it cannot be shown again, and without it these links can never be opened.</p>
+            <div class="btn-row"><button type="button" class="btn second small" id="ws-out-no">Stay, I will copy it</button><button type="button" class="btn danger small" id="ws-out-go">Sign out anyway</button></div>
+          </div>
         </div>
         <div class="ws-block danger-zone" id="ws-newkey">
           <h3>A new key</h3>
@@ -1310,6 +1317,15 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <h3>Delete everything</h3>
           <p class="note">Every link, scan and answer goes, and anything printed with these QRs stops working.</p>
           <div class="btn-row"><button type="button" class="btn danger small" id="ws-delete">Delete everything</button></div>
+          <form class="confirm" id="ws-del-confirm" hidden novalidate autocomplete="off" style="margin-top:12px; max-width:520px">
+            <div id="ws-del-form-in">
+              <p>This cannot be undone. Type DELETE to go ahead.</p>
+              <div class="field" id="ws-del-key-field" hidden style="margin-top:10px"><label class="field-label" for="ws-del-key">Your key</label><input class="field-input" type="text" id="ws-del-key" autocapitalize="characters" spellcheck="false" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX"></div>
+              <div class="field" style="margin-top:10px"><label class="field-label" for="ws-del-word">Type DELETE</label><input class="field-input" type="text" id="ws-del-word" autocapitalize="characters" spellcheck="false" maxlength="12"></div>
+              <div class="btn-row"><button type="button" class="btn second small" id="ws-del-no">Keep everything</button><button type="submit" class="btn danger small" id="ws-del-go" disabled>Delete for good</button></div>
+              <p class="status" id="ws-del-status"></p>
+            </div>
+          </form>
         </div>
       </div>
       <div id="detail-home"><div id="detail" class="detail" hidden></div></div>
@@ -1340,7 +1356,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261209i"></script>
+<script src="/js/kortex-app.js?v=20261209j"></script>
 <script src="/js/kaaylink-invite.js?v=20261209a"></script>
 </body>
 </html>

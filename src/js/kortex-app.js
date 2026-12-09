@@ -485,7 +485,7 @@ function showResult(r) {
     const newWorkspace = !!r.accessCode;
     if (newWorkspace) keyShown(r.accessCode, r.workspace && r.workspace.id);
     const code = r.accessCode || knownCode();
-    $('rs-code-card').hidden = !code;
+    $('rs-code-card').hidden = !code || !newWorkspace;   // a key already kept is not shown again: nothing new to keep
     if (code) {
       $('rs-code').textContent = code;
       $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key';
@@ -497,7 +497,7 @@ function showResult(r) {
     const exp = r.workspace && r.workspace.expiresAt;
     const span = CAPS.lifetimeDays >= 365 ? 'a year' : CAPS.lifetimeDays + ' days';
     const bits = [];
-    if (!newWorkspace && r.workspace) bits.push(`${r.workspace.links} of the ${r.workspace.linkLimit} links your key can hold`);
+    if (!newWorkspace && r.workspace) bits.push(`Added to your key: ${r.workspace.links} of the ${r.workspace.linkLimit} links it can hold`);
     if (exp) bits.push(newWorkspace ? `Live until ${fmtDate(exp)}; each time you open it with your key, that becomes ${span} from then` : `live until ${fmtDate(exp)}`);
     $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
@@ -580,10 +580,13 @@ $('rs-dl-png').addEventListener('click', async () => {
 });
 $('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
 $('rs-confirm-copy').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-confirm-copy'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
-$('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); });
+/* What the visitor was doing when the key warning stopped them; "I have it, continue" goes on with it. */
+let afterKeyKept = null;
+function warnKey(then) { afterKeyKept = then || null; $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); }
+$('rs-confirm-go').addEventListener('click', () => { markCodeSaved(); const go = afterKeyKept; afterKeyKept = null; if (go) go(); });
 $('rs-another').addEventListener('click', () => {
   // Not letting anyone walk away from a key they have not kept.
-  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return; }
+  if (!codeSaved) { warnKey(() => $('rs-another').click()); return; }
   resetMaker(); $('make').scrollIntoView({ behavior: glide() });
 });
 $('rs-make-dynamic').addEventListener('click', () => {
@@ -592,7 +595,7 @@ $('rs-make-dynamic').addEventListener('click', () => {
 });
 /* From the result to the new link's own page, at a named row if one was asked for. */
 function openMadeLink(row) {
-  if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return; }
+  if (!codeSaved) { warnKey(() => openMadeLink(row)); return; }
   pendingOpen = lastResult && lastResult.link ? lastResult.link.code : null; pendingRow = row || null; wsStale = true;
   if (location.hash === '#manage') route(); else location.hash = '#manage';
 }
@@ -699,7 +702,7 @@ function renderWorkspace(ws, revived) {
   if (kc && $('ws-code-card').hidden) showWsCode(kc, 'Your key', codeSaved ? 'Still in this tab until you close it.' : 'Not kept yet, and it is in this tab only. Copy it or save it as a picture: it cannot be shown again.', false);
   if (!kc) $('ws-code-card').hidden = true;
   const list = $('links-list'); list.innerHTML = '';
-  if (!wsLinks.length) list.innerHTML = '<p class="note">No links yet. Press New link to make the first.</p>';
+  if (!wsLinks.length) list.innerHTML = '<p class="note">No links yet. Press Make another to make the first.</p>';
   wsLinks.forEach(l => {
     const row = document.createElement('button'); row.type = 'button'; row.className = 'link-row'; row.dataset.code = l.code;
     const dest = l.invite ? 'an invitation' : '→ ' + stripScheme((l.destinations && (l.destinations.web || l.destinations.ios || l.destinations.android)) || '');
@@ -804,10 +807,6 @@ const ROWS = [
       <div class="field-row">${field('dt-night-start', 'Night starts', 'type="time"', w ? w.start : '18:00')}${field('dt-night-end', 'Night ends', 'type="time"', w ? w.end : '06:00')}</div>
       ${field('dt-tz', 'Time zone', 'list="tz-list" spellcheck="false" autocapitalize="off" autocomplete="off"', tz)}${helpUnder('The hours follow this clock. Type a city to change it.')}
       <div class="btn-row"><button type="button" class="btn small" data-save="night">Save</button>${w ? '<button type="button" class="btn second small" data-clear="night">Turn it off</button>' : ''}</div>${rowStatus('night')}`; } },
-  { id: 'phones', for: 'link', group: 'rules', name: 'iPhone and Android', go: 'Change',
-    value: (c) => phonesValue(c.link),
-    body: (c) => `<p class="hint">For an app: send each phone to its own store. Leave one empty and that phone goes to the main address.</p>${field('dt-ios', 'iPhones go to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.ios) || '')}${field('dt-android', 'Android goes to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.android) || '')}
-      <div class="btn-row"><button type="button" class="btn small" data-save="phones">Save</button></div>${rowStatus('phones')}` },
   { id: 'limit', for: 'link', group: 'rules', name: 'Stops on its own', go: 'Change',
     value: (c) => limitValue(c.link),
     body: (c) => `<p class="hint">After a number of scans, or at the end of a day. Either, both or neither.</p><div class="field-row stack">${field('dt-max', 'Stop after', 'type="number" min="1" step="1" inputmode="numeric" placeholder="No limit"', c.link.limits && c.link.limits.maxClicks ? c.link.limits.maxClicks : '')}${field('dt-expires', 'Or end on', 'type="date"', dateInputValue(c.link.expiresAt))}</div>
@@ -822,6 +821,10 @@ const ROWS = [
       <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="dt-ask-guests"${a && a.guests !== false ? ' checked' : ''}> Also ask how many are coming</label>
       <div class="btn-row"><button type="button" class="btn small" data-save="ask">${a ? 'Save' : 'Start asking'}</button>${a ? '<button type="button" class="btn second small" data-host>Open the answers</button><button type="button" class="btn danger small" data-clear="ask">Stop asking</button>' : ''}</div>
       ${a ? '<p class="hint" style="margin-top:10px">Stopping deletes the answers collected so far.</p>' : ''}${rowStatus('ask')}`; } },
+  { id: 'phones', for: 'link', group: 'rules', name: 'iPhone and Android', go: 'Change',
+    value: (c) => phonesValue(c.link),
+    body: (c) => `<p class="hint">For an app: send each phone to its own store. Leave one empty and that phone goes to the main address.</p>${field('dt-ios', 'iPhones go to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.ios) || '')}${field('dt-android', 'Android goes to', 'type="url" inputmode="url" placeholder="The main address"', (c.link.destinations && c.link.destinations.android) || '')}
+      <div class="btn-row"><button type="button" class="btn small" data-save="phones">Save</button></div>${rowStatus('phones')}` },
   { id: 'test', for: 'link', group: 'rules', name: 'Test a scan', go: 'Try',
     value: () => ({ on: false, text: 'See where a phone would land at any hour, before you print' }),
     body: () => `<div class="field-row stack"><div class="field"><label class="field-label" for="dt-sim-platform">Phone</label><select class="field-select" id="dt-sim-platform"><option value="ios">iPhone</option><option value="android">Android</option><option value="web">Computer</option></select></div>
@@ -1187,19 +1190,34 @@ function leaveClean() {
   try { history.replaceState(null, '', '#manage'); } catch {}
   location.reload();
 }
-$('ws-delete').addEventListener('click', async () => {
-  const code = prompt('Delete everything? Every link, every scan and every answer goes, and anything printed with these QRs stops working. Type your key to confirm.');
-  if (!code) return;
-  const { ok, data } = await ownerApi('/workspace', { method: 'DELETE', body: { accessCode: code.trim() } });
-  if (!ok) { alert(friendly(data, 'Could not delete it.')); return; }
-  alert(`Deleted: ${plural(data.deleted.links, 'link')}, ${plural(data.deleted.events, 'scan record')}, ${plural(data.deleted.answers, 'answer')}.`);
+/* Deleting asks on the page: the word DELETE, and the key only if this tab does not hold it. It was a browser
+   pop-up that made a phone type all 24 characters of the key. */
+function delReady() { $('ws-del-go').disabled = $('ws-del-word').value.trim().toUpperCase() !== 'DELETE' || (!$('ws-del-key-field').hidden && !$('ws-del-key').value.trim()); }
+$('ws-delete').addEventListener('click', () => {
+  const box = $('ws-del-confirm'); box.hidden = false; $('ws-delete').hidden = true;
+  $('ws-del-key-field').hidden = !!knownCode(); $('ws-del-word').value = ''; $('ws-del-key').value = ''; setStatus('ws-del-status', ''); delReady();
+  box.scrollIntoView({ behavior: glide(), block: 'nearest' }); $('ws-del-word').focus({ preventScroll: true });
+});
+['ws-del-word', 'ws-del-key'].forEach(id => $(id).addEventListener('input', delReady));
+$('ws-del-no').addEventListener('click', () => { $('ws-del-confirm').hidden = true; $('ws-delete').hidden = false; $('ws-delete').focus({ preventScroll: true }); });
+$('ws-del-confirm').addEventListener('submit', async (e) => {
+  e.preventDefault(); if ($('ws-del-go').disabled) return;
+  const code = knownCode() || $('ws-del-key').value.trim();
+  $('ws-del-go').disabled = true; setStatus('ws-del-status', 'Deleting…');
+  const { ok, data } = await ownerApi('/workspace', { method: 'DELETE', body: { accessCode: code } });
+  if (!ok) { setStatus('ws-del-status', friendly(data, 'Could not delete it.'), 'err'); delReady(); return; }
+  try { sessionStorage.setItem('kortex_said', `Deleted: ${plural(data.deleted.links, 'link')}, ${plural(data.deleted.events, 'scan record')}, ${plural(data.deleted.answers, 'answer')}.`); } catch {}
   leaveClean();
 });
 $('ws-forget').addEventListener('click', () => {
   // A key that was never copied or saved lives in this tab only: signing out would destroy the one copy.
-  if (!codeSaved && !confirm('Your key has not been copied or saved. Once you sign out it cannot be shown again, and without it these links can never be opened. Sign out anyway?')) return;
+  if (!codeSaved) { $('ws-out-confirm').hidden = false; $('ws-out-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); $('ws-out-no').focus({ preventScroll: true }); return; }
   leaveClean();
 });
+$('ws-out-go').addEventListener('click', () => leaveClean());
+$('ws-out-no').addEventListener('click', () => { $('ws-out-confirm').hidden = true; });
+/* What the last page said as it left (a deletion), shown once on the fresh page. */
+try { const said = sessionStorage.getItem('kortex_said'); if (said) { sessionStorage.removeItem('kortex_said'); const el = $('mg-said'); if (el) { el.textContent = said; el.hidden = false; } } } catch {}
 $('ws-email').addEventListener('click', () => toggleForm('ws-email', 'ws-email-form', 'ws-email-input'));
 /* A new key, by either road. It is on screen once and nowhere else, so it is guarded like the first one, and a key
    still shown on the front page's result is replaced by it: the old one is dead. */
@@ -1227,8 +1245,14 @@ $('ws-email-form').addEventListener('submit', async (e) => {
     : data.emailDelivery === 'queued' ? `It will be emailed to ${address} shortly. Your earlier key no longer works: keep the one shown above until the email arrives.`
     : `The email to ${address} could not be sent. Your earlier key no longer works: copy or save the one shown above now.`, sent ? 'ok' : (data.emailDelivery === 'queued' ? '' : 'err'));
 });
+function placeWsCode(top) {
+  const card = $('ws-code-card'), home = top ? $('ws-code-top') : $('ws-code-low');
+  if (home && card.parentNode !== home) home.appendChild(card);
+  $('ws-code-label').hidden = !top;   // under the "Your key" heading it needs no second label
+}
 function showWsCode(code, label, note, scroll = true) {
   const card = $('ws-code-card');
+  placeWsCode(scroll || !codeSaved);
   card.hidden = false; $('ws-code').textContent = code; $('ws-code-label').textContent = label; $('ws-code-note').textContent = note;
   if (scroll) { card.scrollIntoView({ behavior: glide(), block: 'nearest' }); card.focus({ preventScroll: true }); }
 }
