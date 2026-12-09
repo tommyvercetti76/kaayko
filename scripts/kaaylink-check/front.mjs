@@ -29,7 +29,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* What rises into view. Keep in step with the motion block in src/kortex.html. */
-const MOVING = '#visitor .sec > h2, #visitor .sec > .lead, .how-demo, .feat-wrap, .case, .plan';
+const MOVING = '#visitor .sec > h2, #visitor .sec > .lead, .feat-wrap, .case, .plan';
 const VIEWS = [
   { name: 'phone-320', width: 320, height: 640, mobile: true },
   { name: 'phone-390', width: 390, height: 844, mobile: true },
@@ -94,7 +94,7 @@ try {
         side: document.documentElement.scrollWidth - innerWidth,
         zebra: !!zebra && zebra.complete && zebra.naturalWidth > 0,
         zebras: new Set([...document.querySelectorAll('img[src*="/assets/kaaylink/zebra"]')].map((i) => i.className || i.parentElement.className)).size,
-        qr: !!document.querySelector('.how-qr svg path'), addresses: document.querySelectorAll('.how-dest li').length,
+        optionsShowing: (() => { const o = document.getElementById('mk-opts'); return !!o && o.getBoundingClientRect().height > 0; })(), qrShowing: document.getElementById('result').classList.contains('show'),
         features: document.querySelectorAll('.can > li').length, examples: document.querySelectorAll('#features [data-example]').length, plans: document.querySelectorAll('.plan').length, planNames: [...document.querySelectorAll('.plan-name')].map((e) => e.textContent.trim()).join('|'),
         brokenImages: [...document.images].filter((i) => i.complete && !i.naturalWidth && i.loading !== 'lazy').map((i) => i.src.slice(-50)),
         timelines: CSS.supports('animation-timeline: view()'),
@@ -109,7 +109,7 @@ try {
     check(w, 'nothing scrolls sideways', first.side <= 1, `${first.side}px`);
     check(w, 'the zebra is drawn', first.zebra);
     check(w, 'the zebra is in at least five places', first.zebras >= 5, `${first.zebras}`);
-    check(w, 'the demo has a QR and three addresses', first.qr && first.addresses === 3, `${first.addresses}`);
+    check(w, 'before an address is typed: one field, no options, no QR', !first.optionsShowing && !first.qrShowing, JSON.stringify([first.optionsShowing, first.qrShowing]));
     check(w, 'nine features, three samples, two plans (Free and Enterprise)', first.features === 9 && first.examples === 3 && first.plans === 2 && first.planNames === 'Free|Enterprise', `${first.features}/${first.examples}/${first.plans}`);
     check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
     await t.shot(`${w}--0`);
@@ -160,6 +160,32 @@ try {
       out.toMaker = [...new Set([...document.querySelectorAll('a[href="#make"].btn, [data-feat-use]:not([data-opt-on])')].map((e) => e.textContent.trim()))];
       out.small = [...document.querySelectorAll('#kind-seg button, .can-row, .foot nav a, .maker-foot a, .ent-in a')].filter(vis).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.innerText.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().height));
       scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300)); return out;`);
+    // The live card, as far as it goes without making anything on the server: a plain QR is drawn as the address is typed;
+    // the options come into view with the first full address; a pill opens in place, shrinks back on Done and stays
+    // filled, saying what it holds; Turn off empties it.
+    const card = await t.run(`
+      const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden'; };
+      const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms)), type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      const out = {}; scrollTo({ top: 0, behavior: 'instant' });
+      $('kind-plain').click(); await wait(200); type($('mk-url'), 'exa'); await wait(900); out.plainHalf = $('result').classList.contains('show');
+      type($('mk-url'), 'example.com/menu'); await wait(900); out.plainDrawn = !!document.querySelector('#qr-frame canvas') && vis($('qr-frame')); out.fieldStillThere = vis($('mk-url')); out.plainButtonGone = !vis($('mk-submit'));
+      const top = $('qr-frame').getBoundingClientRect().top, field = $('mk-url').getBoundingClientRect().top; out.qrAboveField = top < field; out.plainFits = document.documentElement.scrollWidth <= innerWidth + 1;
+      type($('mk-url'), ''); await wait(900); out.plainCleared = !$('result').classList.contains('show');
+      $('kind-link').click(); await wait(200);
+      type($('mk-url'), 'exa'); out.optsEarly = $('mk-opts').getBoundingClientRect().height > 0;
+      type($('mk-url'), 'example.com'); out.optsWithAddress = [...document.querySelectorAll('#mk-opts .chip')].filter(vis).length; const grid = [...document.querySelectorAll('#mk-opts .chip')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().top)); out.twoByTwo = new Set(grid).size === 2; out.pillHeights = [...document.querySelectorAll('#mk-opts .chip')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().height));
+      type($('mk-url'), ''); await wait(50);   // cleared before anything is sent
+      const chip = document.querySelector('#mk-opts .chip[data-opt="limit"]'); type($('mk-url'), 'example.com'); chip.click(); type($('mk-url'), ''); await wait(250);
+      out.open = { panel: vis($('mk-opt-limit')), pillGone: !vis(chip), others: [...document.querySelectorAll('#mk-opts .chip')].filter(vis).length, note: (document.querySelector('[data-opt-note="limit"]') || {}).textContent };
+      type($('mk-max'), '5'); await wait(100); document.querySelector('[data-opt-done="limit"]').click(); await wait(250);
+      out.done = { panelGone: !vis($('mk-opt-limit')), filled: chip.classList.contains('is-on'), says: chip.querySelector('.chip-val').textContent, label: chip.getAttribute('aria-label') };
+      chip.click(); await wait(200); out.reopened = vis($('mk-opt-limit')) && $('mk-max').value === '5';
+      document.querySelector('[data-opt-off="limit"]').click(); await wait(250); out.off = { filled: chip.classList.contains('is-on'), panelGone: !vis($('mk-opt-limit')) };
+      type($('mk-max'), ''); type($('mk-url'), ''); await wait(900); out.nothingMade = !$('result').classList.contains('show');
+      return out;`);
+    check(w, 'a plain QR is drawn as the address is typed, above the field, with no button to press', !card.plainHalf && card.plainDrawn && card.fieldStillThere && card.plainButtonGone && card.qrAboveField && card.plainFits && card.plainCleared, JSON.stringify(card));
+    check(w, 'the four options come into view with the first full address, two by two, each at least 48px tall', !card.optsEarly && card.optsWithAddress === 4 && card.twoByTwo && card.pillHeights.every((h) => h >= 48), JSON.stringify([card.optsEarly, card.optsWithAddress, card.twoByTwo, card.pillHeights]));
+    check(w, 'a pill opens in place, shrinks back on Done and stays filled saying what it holds; Turn off empties it', card.open.panel && card.open.pillGone && card.open.others === 3 && !!card.open.note && card.done.panelGone && card.done.filled && /5 scans/.test(card.done.says) && /on, /.test(card.done.label) && card.reopened && !card.off.filled && card.off.panelGone && card.nothingMade, JSON.stringify([card.open, card.done, card.reopened, card.off, card.nothingMade]));
     check(w, 'the headline says what the chosen tab makes', new Set(Object.values(fix.heads)).size === 3 && /invitation/i.test(fix.heads.invite) && /never changes/i.test(fix.heads.plain) && /can change/i.test(fix.heads.link), JSON.stringify(fix.heads));
     check(w, 'the invitation starts with three fields', fix.inviteFields.join() === 'iv-title,iv-start,iv-area', fix.inviteFields.join());
     check(w, 'from a feature: the address field is in view with the cursor in it, one make button, the bar lights nothing', fix.handoff.urlInView && fix.handoff.focus === 'mk-url' && fix.handoff.makeButtons === 1 && fix.handoff.limitShown && fix.handoff.lit.length === 0 && fix.afterRemove.join() === 'mk-submit', JSON.stringify(fix.handoff) + ' ' + fix.afterRemove.join());
@@ -170,12 +196,12 @@ try {
       const zs = [...document.querySelectorAll('.zc')]; const read = () => zs.map((z) => z.classList.contains('zc-on') ? (getComputedStyle(z).getPropertyValue('--zeb-a').trim().replace(/,/g, ', ') + '/' + getComputedStyle(z).getPropertyValue('--zeb-b').trim().replace(/,/g, ', ')) : 'not ready');
       const layers = () => zs.filter((z) => getComputedStyle(z, '::before').content !== 'none').length;
       scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const top = read(); const topLayers = layers();
-      scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const mid = read(); const ink = getComputedStyle(document.querySelector('.how-qr svg')).fill;
+      scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const mid = read();
       scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const end = read(); const endLayers = layers(); const wrongShape = zs.filter((z) => { const m = getComputedStyle(z, '::before').maskImage || getComputedStyle(z, '::before').webkitMaskImage || ''; const src = z.querySelector('img').getAttribute('src').split('?')[0]; return !m.includes(src); }).map((z) => z.className);
       scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500));
-      return { wrongShape, topLayers, endLayers, n: zs.length, top: [...new Set(top)], mid: [...new Set(mid)], end: [...new Set(end)], ink, back: [...new Set(read())] };`);
+      return { wrongShape, topLayers, endLayers, n: zs.length, top: [...new Set(top)], mid: [...new Set(mid)], end: [...new Set(end)], back: [...new Set(read())] };`);
     check(w, 'the zebra is black and white at the top of the page, and again after scrolling back', tone.n >= 5 && tone.topLayers === 0 && tone.endLayers === tone.n && tone.top.join() === 'rgb(0, 0, 0)/rgb(255, 255, 255)' && tone.back.join() === tone.top.join(), JSON.stringify(tone.top));
-    check(w, 'down the page every zebra takes the same new colours, cut to its own shape, and the demo QR is inked to match', tone.wrongShape.length === 0 && tone.mid.length === 1 && tone.end.length === 1 && tone.mid[0] !== tone.top[0] && tone.end[0] === 'rgb(14, 79, 62)/rgb(227, 242, 225)' && tone.mid[0].startsWith(tone.ink), JSON.stringify({ wrongShape: tone.wrongShape, mid: tone.mid, end: tone.end, ink: tone.ink }));
+    check(w, 'down the page every zebra takes the same new colours, cut to its own shape', tone.wrongShape.length === 0 && tone.mid.length === 1 && tone.end.length === 1 && tone.mid[0] !== tone.top[0] && tone.end[0] === 'rgb(14, 79, 62)/rgb(227, 242, 225)', JSON.stringify({ wrongShape: tone.wrongShape, mid: tone.mid, end: tone.end }));
     // The zebra stands still: scrolling must not move or fade it.
     const zeb = await t.run(`const z = document.querySelector('.zeb'); scrollTo(0, 200); await new Promise((r) => setTimeout(r, 300)); const cs = getComputedStyle(z); const res = { transform: cs.transform, opacity: cs.opacity }; scrollTo(0, 0); return res;`);
     check(w, 'the zebra does not slide or fade on scroll', zeb.transform === 'none' && zeb.opacity === '1', JSON.stringify(zeb));
@@ -221,8 +247,8 @@ try {
 
     // Scripts off: the page's words and its doors are still all there.
     const plain = await tab(view, { noScript: true });
-    const p = await plain.run(`return { h1: !!document.querySelector('h1') && document.querySelector('h1').getBoundingClientRect().height > 0, sections: ['how', 'features', 'examples', 'pricing'].filter((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 40; }).length, waiting: document.querySelectorAll('.rv-wait').length };`);
-    check(w, 'scripts off: the headline and all four sections are there', p.h1 && p.sections === 4 && p.waiting === 0, JSON.stringify(p));
+    const p = await plain.run(`return { h1: !!document.querySelector('h1') && document.querySelector('h1').getBoundingClientRect().height > 0, sections: ['features', 'examples', 'pricing'].filter((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 40; }).length, waiting: document.querySelectorAll('.rv-wait').length };`);
+    check(w, 'scripts off: the headline and all three sections are there', p.h1 && p.sections === 3 && p.waiting === 0, JSON.stringify(p));
     plain.close();
   }
 } finally { proc.kill('SIGTERM'); await sleep(600); rmSync(profile, { recursive: true, force: true }); }

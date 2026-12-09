@@ -194,30 +194,32 @@ try {
     const t = await openTab(b.port, 'iphone'); await t.goto(BASE);
     await step(t, 'first screen', `return { title: document.title, h1: h.text('h1'), nav: h.visTexts('.top-nav a'), kinds: h.visTexts('#kind-seg button'), addOns: h.visTexts('#mk-opts .chip'), button: h.text('#mk-submit'), ownerHidden: document.querySelector('#owner').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1 };`);
     const ns = hh(new Date(NOW.getTime() - 60 * 60000)), ne = hh(new Date(NOW.getTime() + 3 * 3600000));
-    await step(t, 'an add-on opened only to look is not sent by accident', `
-      h.set('#mk-url', 'https://example.com/?kltest=b');
-      document.querySelector('#mk-opts .chip[data-opt="ask"]').click(); await h.wait(200);
-      const secondButton = h.vis('#mk-submit-2'), questionEmpty = document.querySelector('#mk-ask-q').value === '', guestsTicked = document.querySelector('#mk-ask-guests').checked;
-      document.querySelector('#make-form').requestSubmit(); await h.wait(700);
-      const refused = !document.querySelector('#result').classList.contains('show'), says = h.text('#mk-alert');
-      document.querySelector('#mk-opts [data-opt-off="ask"]').click(); await h.wait(200);
-      return { secondButton, questionEmpty, guestsTicked, refused, says, removed: document.getElementById('mk-opt-ask').hidden, secondButtonGone: !h.vis('#mk-submit-2'), chips: h.visTexts('#mk-opts .chip') };`);
-    await step(t, 'make a link with all four add-ons', `
-      h.set('#mk-url', 'https://example.com/?kltest=b');
-      for (const k of ['night', 'limit', 'ask', 'phones']) { document.querySelector('#mk-opts .chip[data-opt="' + k + '"]').click(); await h.wait(150); }
-      const shown = ['night', 'limit', 'ask', 'phones'].filter(k => !document.getElementById('mk-opt-' + k).hidden);
-      h.set('#mk-ask-q', 'Are you coming?'); h.set('#mk-ask-o1', 'Yes'); h.set('#mk-ask-o2', 'Maybe'); h.set('#mk-ask-o3', 'No'); h.check('#mk-ask-guests', true);
-      // a long address with no place to break: the result must wrap it, not grow wider than the phone
-      h.set('#mk-night-url', 'https://example.com/closed?kltest=night&utm_source=qr&utm_medium=window&utm_campaign=after_hours_front_door_poster'); h.set('#mk-night-start', ${J(ns)}); h.set('#mk-night-end', ${J(ne)});
-      h.set('#mk-max', '6'); h.set('#mk-fallback', 'https://example.com/?kltest=after-limit');
-      h.set('#mk-ios', 'https://example.com/?kltest=iphone'); h.set('#mk-android', 'https://example.com/?kltest=android');
-      document.querySelector('#make-form').requestSubmit();
+    await step(t, 'a full address makes the QR on its own; the field and the four options stay', `
+      h.set('#mk-url', 'exa'); await h.wait(1200); const early = document.querySelector('#result').classList.contains('show') || h.vis('#mk-opts');
+      h.set('#mk-url', 'https://example.com/?kltest=a');
       await h.until(() => document.querySelector('#result').classList.contains('show') || document.querySelector('#mk-alert').textContent.trim(), 25000);
-      if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#mk-alert'), shown };
-      const key = (document.querySelector('#rs-code') || {}).textContent || '';
-      return { created: true, addOnFieldsShown: shown, title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), whatWasSet: [...document.querySelectorAll('#rs-set li')].map(l => l.textContent), keyShown: /^KX-[0-9A-Z]{6}-[0-9A-Z-]{10,}$/.test(key.trim()), keyLabel: h.text('#rs-code-label'), keyNote: h.text('#rs-code-note'), liveUntil: h.text('#rs-expiry'), buttons: h.visTexts('#result button, #result a'), makerHidden: document.querySelector('#kind-seg').hidden, sideScroll: document.documentElement.scrollWidth > innerWidth + 1,
-        fitsThePhone: Math.round(Math.max(...[...document.querySelectorAll('#maker, #maker *')].filter(h.vis).map(e => e.getBoundingClientRect().right))) <= innerWidth, keyLines: Math.round(document.querySelector('#rs-code').getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector('#rs-code')).lineHeight || 24)),
-        keyKeptYet: codeSaved, rememberedAsUnkept: (JSON.parse(sessionStorage.getItem('kortex_guest_code') || '{}')).saved === false, openItsPageIsQuiet: document.querySelector('#rs-open').classList.contains('second'), focusOn: (document.activeElement || {}).id,
+      if (!document.querySelector('#result').classList.contains('show')) return { created: false, alert: h.text('#mk-alert') };
+      const first = lastResult.link.code, draft = live.draft;
+      h.set('#mk-url', 'https://example.com/?kltest=b'); await h.until(() => /kltest=b/.test(h.text('#lv-sum')), 15000);
+      return { created: true, nothingBeforeAFullAddress: !early, startsAsADraft: draft, fieldStillThere: h.vis('#mk-url'), options: h.visTexts('#mk-opts .chip-name'), qrAboveField: document.querySelector('#qr-frame').getBoundingClientRect().top < document.querySelector('#mk-url').getBoundingClientRect().top, sameLinkAfterEdit: lastResult.link.code === first, line: h.text('#lv-sum'), goesTo: lastResult.link.destinations.web || lastResult.link.destination };`);
+    await step(t, 'an option opened only to look changes nothing', `
+      const before = JSON.stringify(lastResult.link.ask || null);
+      document.querySelector('#mk-opts .chip[data-opt="ask"]').click(); await h.wait(1800);
+      const note = h.text('[data-opt-note="ask"]'), questionEmpty = document.querySelector('#mk-ask-q').value === '';
+      document.querySelector('[data-opt-done="ask"]').click(); await h.wait(1500);
+      return { note, questionEmpty, pillFilled: document.querySelector('#mk-opts .chip[data-opt="ask"]').classList.contains('is-on'), linkUnchanged: JSON.stringify(lastResult.link.ask || null) === before, noLongerADraft: live.draft === false };`);
+    await step(t, 'all four options, each saved as it is filled', `
+      const open = (k) => { const c = document.querySelector('#mk-opts .chip[data-opt="' + k + '"]'); if (!c.hidden) c.click(); }, done = (k) => document.querySelector('[data-opt-done="' + k + '"]').click();
+      open('ask'); h.set('#mk-ask-q', 'Are you coming?'); h.set('#mk-ask-o1', 'Yes'); h.set('#mk-ask-o2', 'Maybe'); h.set('#mk-ask-o3', 'No'); h.check('#mk-ask-guests', true); document.querySelector('#mk-ask-guests').dispatchEvent(new Event('change', { bubbles: true })); done('ask');
+      // a long address with no place to break: the card must wrap it, not grow wider than the phone
+      open('night'); h.set('#mk-night-url', 'https://example.com/closed?kltest=night&utm_source=qr&utm_medium=window&utm_campaign=after_hours_front_door_poster'); h.set('#mk-night-start', ${J(ns)}); h.set('#mk-night-end', ${J(ne)}); done('night');
+      open('limit'); h.set('#mk-max', '6'); h.set('#mk-fallback', 'https://example.com/?kltest=after-limit'); done('limit');
+      open('phones'); h.set('#mk-ios', 'https://example.com/?kltest=iphone'); h.set('#mk-android', 'https://example.com/?kltest=android'); done('phones');
+      await h.until(() => { const l = lastResult.link; return l.ask && l.schedule && l.limits && (l.destinations || {}).ios && !liveBusy; }, 25000); await h.wait(600);
+      const key = (document.querySelector('#rs-code') || {}).textContent || '', l = lastResult.link;
+      return { saved: !!(l.ask && l.schedule && l.limits && (l.destinations || {}).ios && (l.destinations || {}).android), alert: h.text('#mk-alert'), title: h.text('#rs-title'), address: h.text('#rs-url'), qr: await h.imgOk('#qr-frame img'), line: h.text('#lv-sum'), pills: [...document.querySelectorAll('#mk-opts .chip')].map(c => c.getAttribute('aria-label')), allFilled: document.querySelectorAll('#mk-opts .chip.is-on').length === 4, keyShown: /^KX-[0-9A-Z]{6}-[0-9A-Z-]{10,}$/.test(key.trim()), keyLabel: h.text('#rs-code-label'), steps: h.visTexts('#rs-steps li').length, liveUntil: h.text('#rs-expiry'), buttons: h.visTexts('#result button, #result a'), sideScroll: document.documentElement.scrollWidth > innerWidth + 1,
+        fitsThePhone: Math.round(Math.max(...[...document.querySelectorAll('#maker, #maker *')].filter(h.vis).map(e => e.getBoundingClientRect().right))) <= innerWidth,
+        keyKeptYet: codeSaved, rememberedAsUnkept: (JSON.parse(sessionStorage.getItem('kortex_guest_code') || '{}')).saved === false, openItsPageIsQuiet: document.querySelector('#rs-open').classList.contains('second'),
         __secret: { key: key.trim(), codeA: lastResult.link.code, shortA: lastResult.link.shortUrl } };`, { shot: true });
     await step(t, 'try to leave before keeping the key', `h.click('#rs-open'); await h.wait(500); return { warned: h.vis('#rs-confirm'), warning: h.text('#rs-confirm p'), stillOnResult: document.querySelector('#result').classList.contains('show') && !document.querySelector('#visitor').hidden };`);
     await step(t, 'keep the key, download the QR', `h.click('#rs-copy-code'); await h.wait(700); if (!codeSaved) { h.click('#rs-open'); await h.wait(300); h.click('#rs-confirm-go'); await h.wait(200); } h.click('#rs-dl-png'); await h.wait(600); return { buttons: h.visTexts('#result button, #result a[href]'), warningGone: !h.vis('#rs-confirm'), keyKept: codeSaved, rememberedAsKept: (JSON.parse(sessionStorage.getItem('kortex_guest_code') || '{}')).saved === true, openItsPageIsMain: !document.querySelector('#rs-open').classList.contains('second') };`);

@@ -313,11 +313,10 @@ const KIND_NOTES = {
 /* On a touch screen, putting the cursor in a field raises the keyboard over the form the visitor has not yet read. */
 const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 const makeLabel = () => (kind === 'plain' ? 'Make a plain QR' : 'Make my QR');
-/* With an add-on open the fields run below the address, so the one make button moves under them. */
+/* The make button sits beside the address until the QR exists; after that every change saves itself. */
 function placeMakeButton() {
-  const any = kind === 'link' && ['night', 'limit', 'ask', 'phones'].some(k => !$(`mk-opt-${k}`).hidden);
-  $('mk-submit').hidden = any; $('mk-submit-2').hidden = !any; $('mk-opts').classList.toggle('has-opt', any);
   [$('mk-submit'), $('mk-submit-2')].forEach(b => { if (!b.disabled) b.textContent = makeLabel(); });
+  if (typeof paintOpts === 'function') paintOpts();
 }
 /* Bring a visitor to the maker from elsewhere on the page: the address field in view, under the bar, with the cursor in it. */
 function goToMaker(opts = []) {
@@ -336,6 +335,7 @@ function setKind(next) {
   placeMakeButton();
   $('mk-foot').hidden = next === 'plain';
   setAlert('mk-alert');
+  if (next !== 'invite' && typeof liveQueue === 'function') liveQueue(true);   // an address already typed is drawn for the new tab
 }
 /* Leaving the result for the maker again. False if the key has not been kept yet: the page says so instead. */
 function leaveResult() {
@@ -343,22 +343,141 @@ function leaveResult() {
   if (!codeSaved) { $('rs-confirm').hidden = false; $('rs-confirm').scrollIntoView({ behavior: glide(), block: 'nearest' }); return false; }
   closeResult(); return true;
 }
-function closeResult() { $('result').classList.remove('show'); $('kind-seg').hidden = false; $('mode-note').hidden = false; setKind(kind); }
+function closeResult() { if ($('maker').classList.contains('is-live')) { $('mk-url').value = ''; } liveReset(); $('maker').classList.remove('is-live'); $('result').classList.remove('show'); $('kind-seg').hidden = false; $('mode-note').hidden = false; setKind(kind); }
 ['link', 'invite', 'plain'].forEach(k => $(`kind-${k}`).addEventListener('click', () => { if (leaveResult()) { setKind(k); if (k === 'invite' && !TOUCH) $('iv-title').focus({ preventScroll: true }); } }));
 
-/* The options a first link may carry. Each chip opens only its own fields; a closed one is not sent. */
-const optOn = (k) => !$(`mk-opt-${k}`).hidden;
-function setOpt(k, on) {
-  const box = $(`mk-opt-${k}`), chip = document.querySelector(`#mk-opts .chip[data-opt="${k}"]`);
-  box.hidden = !on; chip.setAttribute('aria-expanded', String(on));
-  placeMakeButton();
+/* The four options. Two separate facts about each: ON (it holds a setting that is sent) and OPEN (its fields are
+   showing). A pill opens in place into its fields; Done shrinks it back, and a pill that holds something stays filled
+   and says what it holds. Turn off empties it. */
+const OPTS = ['night', 'limit', 'ask', 'phones'];
+const chipOf = (k) => document.querySelector(`#mk-opts .chip[data-opt="${k}"]`);
+const optOpen = (k) => !$(`mk-opt-${k}`).hidden;
+const optOn = (k) => chipOf(k).dataset.set === '1';
+function setOpt(k, on, { open = on } = {}) {
+  const box = $(`mk-opt-${k}`), chip = chipOf(k);
+  if (on) chip.dataset.set = '1'; else delete chip.dataset.set;
+  box.hidden = !open; chip.hidden = open; chip.setAttribute('aria-expanded', String(open));
+  paintOpts();
 }
+/* What each option holds right now, read from its fields without complaining: { ok, text, why }. */
+const shortTime = (v) => { const m = /^(\d\d):(\d\d)$/.exec(v || ''); if (!m) return v || ''; const h = Number(m[1]); return `${h % 12 || 12}${m[2] === '00' ? '' : ':' + m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
+function readOpts() {
+  const out = { schedule: null, limits: null, expiresAt: null, ask: null, iosDestination: '', androidDestination: '', is: {} };
+  const n = nightFromFields('mk');
+  if (!n.error && n.value) { out.is.night = { ok: true, text: `${shortTime($('mk-night-start').value || '18:00')} to ${shortTime($('mk-night-end').value || '06:00')}` }; if (optOn('night')) out.schedule = n.value; }
+  else out.is.night = { ok: false, why: n.error || 'Add the night address to switch this on.' };
+  const l = limitFromFields('mk');
+  if (!l.error && l.any) { out.is.limit = { ok: true, text: [l.limits && l.limits.maxClicks ? `after ${l.limits.maxClicks} scans` : '', l.expiresAt ? `on ${fmtDate(l.expiresAt)}` : ''].filter(Boolean).join(' or ') }; if (optOn('limit')) { out.limits = l.limits; out.expiresAt = l.expiresAt; } }
+  else out.is.limit = { ok: false, why: l.error || 'Give a number of scans or a day to switch this on.' };
+  const a = askFromFields('mk');
+  if (!a.error) { out.is.ask = { ok: true, text: a.value.question }; if (optOn('ask')) out.ask = a.value; }
+  else out.is.ask = { ok: false, why: a.error };
+  const iRaw = $('mk-ios').value.trim(), aRaw = $('mk-android').value.trim(), i = iRaw ? normaliseUrl(iRaw) : '', an = aRaw ? normaliseUrl(aRaw) : '';
+  if ((iRaw && !i) || (aRaw && !an)) out.is.phones = { ok: false, why: 'Enter full web addresses for the phones, or leave one empty.' };
+  else if (!i && !an) out.is.phones = { ok: false, why: 'Add an address for iPhones or for Android phones to switch this on.' };
+  else { out.is.phones = { ok: true, text: i && an ? 'each to its own store' : (i ? 'iPhones only' : 'Android only') }; if (optOn('phones')) { out.iosDestination = i; out.androidDestination = an; } }
+  return out;
+}
+/* A full web address: a name, a dot and an ending of two letters or more. "exa" is not one yet. */
+function urlNow() { const u = normaliseUrl($('mk-url').value); if (!u) return ''; try { const h = new URL(u).hostname; return /^[^.]+(\.[^.]+)*\.[a-z¡-￿]{2,}$/i.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h) ? u : ''; } catch { return ''; } }
+function paintOpts() {
+  const o = readOpts(), box = $('mk-opts');
+  let any = false;
+  OPTS.forEach(k => {
+    const chip = chipOf(k), on = optOn(k) && o.is[k].ok, note = document.querySelector(`[data-opt-note="${k}"]`);
+    any = any || optOn(k) || optOpen(k);
+    chip.classList.toggle('is-on', on);
+    chip.querySelector('.chip-val').textContent = on ? o.is[k].text : '';
+    chip.setAttribute('aria-label', `${chip.querySelector('.chip-name').textContent}: ${on ? 'on, ' + o.is[k].text : 'off'}`);
+    if (note) { const show = optOpen(k) && !o.is[k].ok; note.hidden = !show; note.textContent = show ? o.is[k].why : ''; }
+  });
+  // The options come into view with the first full address, and stay once one is in use.
+  box.classList.toggle('has-opt', kind === 'link' && (any || !!urlNow() || $('maker').classList.contains('is-live')));
+  return o;
+}
+OPTS.forEach(k => chipOf(k).after($(`mk-opt-${k}`)));   // each panel opens where its pill is
 document.querySelectorAll('#mk-opts .chip').forEach(chip => chip.addEventListener('click', () => {
-  const k = chip.dataset.opt, on = !optOn(k); setOpt(k, on);
-  if (on) { const f = $(`mk-opt-${k}`).querySelector('input'); if (f) f.focus({ preventScroll: true }); $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() }); }
+  const k = chip.dataset.opt; setOpt(k, true);
+  const f = $(`mk-opt-${k}`).querySelector('input'); if (f && !TOUCH) f.focus({ preventScroll: true });
+  $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() });
+  keepLive();
 }));
-/* Each open add-on says how to take it off again. */
-document.querySelectorAll('#mk-opts [data-opt-off]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optOff; setOpt(k, false); document.querySelector(`#mk-opts .chip[data-opt="${k}"]`).focus({ preventScroll: true }); }));
+document.querySelectorAll('#mk-opts [data-opt-done]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optDone; setOpt(k, readOpts().is[k].ok, { open: false }); chipOf(k).focus({ preventScroll: true }); liveQueue(true); }));
+document.querySelectorAll('#mk-opts [data-opt-off]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.optOff; setOpt(k, false); chipOf(k).focus({ preventScroll: true }); liveQueue(true); }));
+document.querySelectorAll('#mk-opts .opt input, #mk-opts .opt select').forEach(f => ['input', 'change'].forEach(ev => f.addEventListener(ev, () => { paintOpts(); liveQueue(false); })));
+
+/* ── the live card. The link is made the first time the address is a full one, and every change after that (a longer
+   address, an option) is saved to that same link: the QR's pattern never changes, the line under it does. A plain QR
+   is the address itself, so it is redrawn as it is typed and nothing is stored.
+   A link made this way is a DRAFT on the server until its maker copies it, downloads it, adds an option or stays
+   with it for 20 seconds; a draft nobody kept and nobody scanned is removed after a day. ── */
+let live = null, liveTimer = 0, liveBusy = false, liveAgain = false, liveSent = '', keepTimer = 0, stateTimer = 0;
+function liveReset() { live = null; liveSent = ''; liveAgain = false; clearTimeout(liveTimer); clearTimeout(keepTimer); }
+function liveQueue(now) { clearTimeout(liveTimer); liveTimer = setTimeout(liveSync, now ? 0 : 750); }
+function liveState(text, busy) { const el = $('lv-state'); if (!el) return; clearTimeout(stateTimer); el.textContent = text || ''; el.classList.toggle('busy', !!busy); if (text && !busy) stateTimer = setTimeout(() => { el.textContent = ''; }, 2200); }
+function lvPaint() {
+  const dyn = !!(lastResult && lastResult.kind === 'dynamic' && $('maker').classList.contains('is-live'));
+  $('lv-line').hidden = !dyn; if (!dyn) return;
+  const link = lastResult.link, bits = [`Goes to ${stripScheme(destOf(link))}`];
+  const n = nightValue(link); if (n.on) bits.push(`at night ${n.text}`);
+  const l = limitValue(link); if (l.on) bits.push(l.text.replace(/^S/, 's'));
+  if (link.ask && !link.invite) bits.push(`asks “${link.ask.question}”`);
+  const ph = phonesValue(link); if (ph.on) bits.push(ph.text.replace(/^[A-Z]/, c => c.toLowerCase()));
+  $('lv-sum').textContent = bits.join(' · ');
+}
+async function keepLive() {
+  clearTimeout(keepTimer);
+  if (!live || !live.draft) return;
+  live.draft = false;
+  const { ok } = await guestApi(`/links/${encodeURIComponent(live.code)}`, { method: 'PATCH', body: { keep: true } });
+  if (!ok && live) live.draft = true;
+}
+async function liveSync() {
+  if (kind === 'invite') return;
+  const o = paintOpts(), url = urlNow();
+  if (mode === 'static') {
+    if (!url) { if ($('maker').classList.contains('is-live')) { $('maker').classList.remove('is-live'); $('result').classList.remove('show'); } return; }
+    let qr; try { qr = buildStaticQr(url); } catch { setAlert('mk-alert', 'error', 'That address is too long for a plain QR. Shorten it, or make a QR you can change.'); return; }
+    setAlert('mk-alert'); showResult({ kind: 'static', text: url, qr }, { live: true }); return;
+  }
+  if (!url) return;
+  if (liveBusy) { liveAgain = true; return; }
+  const body = { destination: url, schedule: o.schedule, limits: o.limits, expiresAt: o.expiresAt, ask: o.ask, iosDestination: o.iosDestination, androidDestination: o.androidDestination };
+  const sig = JSON.stringify(body); if (live && sig === liveSent) return;
+  const anyOpt = !!(o.schedule || o.limits || o.expiresAt || o.ask || o.iosDestination || o.androidDestination);
+  liveBusy = true; liveState('Saving…', true);
+  let res;
+  if (!live) {
+    const first = { destination: url, website: $('mk-website').value || undefined, draft: !anyOpt };
+    ['schedule', 'limits', 'expiresAt', 'ask', 'iosDestination', 'androidDestination'].forEach(f => { if (body[f]) first[f] = body[f]; });
+    const btn = $('mk-submit'); btn.disabled = true; btn.textContent = 'Making…';
+    const zeb = document.querySelector('.zeb'); if (zeb) zeb.classList.add('is-scan');   // the zebra is scanned while the link is made and checked
+    res = await ownerApi('/links', { method: 'POST', body: first });
+    btn.disabled = false; btn.textContent = makeLabel(); if (zeb) zeb.classList.remove('is-scan');
+    if (res.ok) {
+      // The key is put on screen whatever the browser does with storage: the link already exists on the server.
+      saveGuestSession(res.data.session, res.data.workspace);
+      live = { code: res.data.link.code, draft: res.data.link.draft === true };
+      showResult({ kind: 'dynamic', link: res.data.link, qrPng: res.data.qr.png, accessCode: res.data.accessCode, emailDelivery: res.data.emailDelivery, workspace: res.data.workspace }, { live: true });
+      clearTimeout(keepTimer); keepTimer = setTimeout(keepLive, 20000);   // still here after 20 seconds: it is theirs
+    }
+  } else {
+    const before = liveSent ? JSON.parse(liveSent) : {}, patch = {};
+    Object.keys(body).forEach(f => { if (JSON.stringify(body[f]) !== JSON.stringify(before[f])) patch[f] = body[f]; });
+    if (anyOpt && live.draft) { patch.keep = true; live.draft = false; }
+    res = await guestApi(`/links/${encodeURIComponent(live.code)}`, { method: 'PATCH', body: patch });
+    if (res.ok && lastResult && lastResult.link) { lastResult.link = res.data.link; wsStale = true; }
+  }
+  liveBusy = false;
+  if (!res.ok) {
+    const why = res.data && res.data.reasons && res.data.reasons.length ? ' ' + res.data.reasons.map(r => r.detail).join(' ') : '';
+    setAlert('mk-alert', 'error', friendly(res.data || {}, live ? 'That change could not be saved. The QR still goes where it did.' : 'Could not make the link. Please try again.') + why);
+    liveState('');
+  } else { setAlert('mk-alert'); liveSent = sig; lvPaint(); paintOpts(); liveState('Saved'); }
+  if (liveAgain) { liveAgain = false; liveSync(); }
+}
+$('mk-url').addEventListener('input', () => { setAlert('mk-alert'); paintOpts(); liveQueue(false); });
+$('mk-url').addEventListener('paste', () => setTimeout(() => liveQueue(true), 0));
 $('mk-tz-say').textContent = browserTz();
 
 /* A field whose browser could not read what was typed as a number reports '' as its value: "1,000" in a number
@@ -456,9 +575,10 @@ function placementSelection(link) {
 }
 function placementName(link) { const p = placementSelection(link); if (!p.key) return ''; const n = (PLACEMENTS.find(([k]) => k === p.key) || [])[1] || ''; return p.label ? `${n}, ${p.label}` : n; }
 
-function showResult(r) {
+function showResult(r, { live: isLive = false } = {}) {
   lastResult = r;
-  $('make-form').hidden = true; $('invite-form').hidden = true; $('kind-seg').hidden = true; $('mode-note').hidden = true;
+  $('maker').classList.toggle('is-live', isLive);
+  if (!isLive) { $('make-form').hidden = true; $('invite-form').hidden = true; $('kind-seg').hidden = true; $('mode-note').hidden = true; }
   $('result').classList.add('show');
   const frame = $('qr-frame'); frame.innerHTML = '';
   $('rs-host').hidden = true; $('rs-confirm').hidden = true; setStatus('rs-status', '');
@@ -490,7 +610,7 @@ function showResult(r) {
       $('rs-code').textContent = code;
       $('rs-code-label').textContent = newWorkspace ? 'Keep your key' : 'Your key';
       $('rs-code-note').innerHTML = newWorkspace
-        ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it now, and keep it away from the printed QR. My links can also save it as a picture or email it.'
+        ? 'This key opens your link later, to change it and to see its scans. It is shown <strong>once</strong>: copy it now or email it to yourself, and keep it away from the printed QR.'
         : 'The same key as before: this link was added to the ones it already opens. Nothing new to keep.';
     }
     // One line of housekeeping, not two paragraphs at the moment of success.
@@ -502,7 +622,11 @@ function showResult(r) {
     $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
   }
-  resultButtons();
+  resultButtons(); lvPaint(); paintOpts();
+  // Beside the QR on the live card there is room for one word each; the address they act on is right above them.
+  [['rs-copy-url', 'Copy', 'Copy link'], ['rs-dl-png', 'Download', 'Download QR']].forEach(([id, short, full]) => { const b = $(id); if (isLive) { delete b.dataset.label; b.textContent = short; b.setAttribute('aria-label', full); } else { b.removeAttribute('aria-label'); if (id === 'rs-dl-png') b.textContent = full; } });
+  $('rs-steps').hidden = $('rs-code-card').hidden; $('rs-email-btn').hidden = $('rs-code-card').hidden || !CAPS.email; $('rs-email-form').hidden = true;
+  if (isLive) return;   // the form is still there and still has the cursor
   $('maker').scrollIntoView({ behavior: glide(), block: 'start' });
   // The form that had the focus is gone: the result takes it, so a keyboard or a screen reader is not left on nothing.
   $('rs-title').focus({ preventScroll: true });
@@ -510,75 +634,45 @@ function showResult(r) {
 function resetMaker() {
   closeResult();
   $('mk-url').value = '';
-  ['night', 'limit', 'ask', 'phones'].forEach(k => setOpt(k, false));
+  OPTS.forEach(k => setOpt(k, false));
   ['mk-night-url', 'mk-max', 'mk-expires', 'mk-fallback', 'mk-ios', 'mk-android', 'mk-ask-q', 'mk-ask-o3'].forEach(id => { $(id).value = ''; });
   $('mk-ask-o1').value = 'Yes'; $('mk-ask-o2').value = 'No'; $('mk-ask-guests').checked = false;
   if (kind !== 'invite') $('mk-url').focus({ preventScroll: true });
 }
 
-$('make-form').addEventListener('submit', async (e) => {
+$('make-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  setAlert('mk-alert');
-  const fail = (msg, id) => { setAlert('mk-alert', 'error', msg); if (id) $(id).focus(); };
-  const url = normaliseUrl($('mk-url').value);
-  if (!url) return fail('Enter a full web address, like https://your-site.com/menu', 'mk-url');
-  if (mode === 'static') {
-    let qr;
-    try { qr = buildStaticQr(url); } catch { return fail('That address is too long for a plain QR. Shorten it, or make a QR you can change.'); }
-    showResult({ kind: 'static', text: url, qr });
-    return;
-  }
-  // An add-on that is open is sent; one opened only to look must be filled in or taken off, never sent by accident.
-  const body = { destination: url, website: $('mk-website').value || undefined };
-  if (optOn('night')) {
-    const n = nightFromFields('mk');
-    if (n.error || !n.value) return fail(n.error || 'Enter the night address, or remove “At night”.', 'mk-night-url');
-    body.schedule = n.value;
-  }
-  if (optOn('limit')) {
-    const l = limitFromFields('mk');
-    if (l.error) return fail(l.error, 'mk-max');
-    if (!l.any) return fail('Give a number of scans or a day, or remove “Stops on its own”.', 'mk-max');
-    if (l.limits) body.limits = l.limits;
-    if (l.expiresAt) body.expiresAt = l.expiresAt;
-  }
-  if (optOn('ask')) {
-    const a = askFromFields('mk');
-    if (a.error) return fail(`${a.error.replace(/\.$/, '')}, or remove “A question first”.`, 'mk-ask-q');
-    body.ask = a.value;
-  }
-  if (optOn('phones')) {
-    const iRaw = $('mk-ios').value.trim(), aRaw = $('mk-android').value.trim();
-    const i = iRaw ? normaliseUrl(iRaw) : '', a = aRaw ? normaliseUrl(aRaw) : '';
-    if ((iRaw && !i) || (aRaw && !a)) return fail('Enter full web addresses for the phones, or leave one empty.', iRaw && !i ? 'mk-ios' : 'mk-android');
-    if (!i && !a) return fail('Enter an address for iPhones or for Android phones, or remove “iPhone and Android”.', 'mk-ios');
-    if (i) body.iosDestination = i;
-    if (a) body.androidDestination = a;
-  }
-  const btns = [$('mk-submit'), $('mk-submit-2')];
-  btns.forEach(b => { b.disabled = true; b.textContent = 'Making…'; });
-  const zeb = document.querySelector('.zeb'); if (zeb) zeb.classList.add('is-scan');   // the zebra is scanned while the link is made and checked
-  const { ok, data } = await ownerApi('/links', { method: 'POST', body });
-  btns.forEach(b => { b.disabled = false; b.textContent = makeLabel(); });
-  if (zeb) zeb.classList.remove('is-scan');
-  if (!ok) {
-    const why = data.reasons && data.reasons.length ? ' ' + data.reasons.map(r => r.detail).join(' ') : '';
-    return fail(friendly(data, 'Could not make the link. Please try again.') + why);
-  }
-  // The key is put on screen whatever the browser does with storage: the link already exists on the server.
-  saveGuestSession(data.session, data.workspace);
-  showResult({ kind: 'dynamic', link: data.link, qrPng: data.qr.png, accessCode: data.accessCode, emailDelivery: data.emailDelivery, workspace: data.workspace });
+  if (!urlNow()) { setAlert('mk-alert', 'error', 'Enter a full web address, like https://your-site.com/menu'); $('mk-url').focus(); return; }
+  liveQueue(true);
 });
 
-$('rs-copy-url').addEventListener('click', () => copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')));
+$('rs-copy-url').addEventListener('click', () => { keepLive(); copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')); });
 $('rs-dl-png').addEventListener('click', async () => {
   if (!lastResult) return;
+  keepLive();
   if (lastResult.kind === 'static') { qrCanvas(lastResult.qr, 1024, 2).toBlob(b => download('kaaylink-qr.png', b), 'image/png'); return; }
   const b64 = String(lastResult.qrPng).split(',')[1] || '';
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   download(`kaaylink-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
 });
-$('rs-copy-code').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-copy-code'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
+$('qr-frame').addEventListener('contextmenu', () => keepLive());   // a long press to save the picture
+/* Email it to me: the server makes a fresh key and sends it; the one on screen changes to match. */
+$('rs-email-btn').addEventListener('click', () => { const f = $('rs-email-form'); f.hidden = !f.hidden; $('rs-email-btn').setAttribute('aria-expanded', String(!f.hidden)); if (!f.hidden) $('rs-email-input').focus({ preventScroll: true }); });
+$('rs-email-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const address = $('rs-email-input').value.trim(); if (!address) return $('rs-email-input').focus();
+  keepLive(); $('rs-email-send').disabled = true;
+  const { ok, data } = await ownerApi('/email', { method: 'POST', body: { email: address } });
+  $('rs-email-send').disabled = false;
+  if (!ok) { setStatus('rs-status', friendly(data, 'Could not send.'), 'err'); return; }
+  saveGuestSession(data.session, data.workspace); keyShown(data.accessCode, (data.workspace || {}).id);
+  if (lastResult && lastResult.accessCode) lastResult.accessCode = data.accessCode;
+  $('rs-code').textContent = data.accessCode; $('rs-email-form').hidden = true; $('rs-email-btn').setAttribute('aria-expanded', 'false');
+  const sent = data.emailDelivery === 'sent';
+  if (sent) markCodeSaved();
+  setStatus('rs-status', sent ? `Sent to ${address}. The key above is the new one; it is the one in the email.` : `The email to ${address} could not be sent yet. The key above is the new one: copy it now.`, sent ? 'ok' : 'err');
+});
+$('rs-copy-code').addEventListener('click', async () => { keepLive(); if (await copyText($('rs-code').textContent, $('rs-copy-code'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
 $('rs-confirm-copy').addEventListener('click', async () => { if (await copyText($('rs-code').textContent, $('rs-confirm-copy'))) { markCodeSaved(); setStatus('rs-status', KEPT_NOTE.copy, 'ok'); } });
 /* What the visitor was doing when the key warning stopped them; "I have it, continue" goes on with it. */
 let afterKeyKept = null;
@@ -591,10 +685,11 @@ $('rs-another').addEventListener('click', () => {
 });
 $('rs-make-dynamic').addEventListener('click', () => {
   const url = lastResult && lastResult.kind === 'static' ? lastResult.text : '';
-  closeResult(); setKind('link'); $('mk-url').value = url; $('mk-url').focus();
+  closeResult(); setKind('link'); $('mk-url').value = url; $('mk-url').focus(); liveQueue(true);
 });
 /* From the result to the new link's own page, at a named row if one was asked for. */
 function openMadeLink(row) {
+  keepLive();
   if (!codeSaved) { warnKey(() => openMadeLink(row)); return; }
   pendingOpen = lastResult && lastResult.link ? lastResult.link.code : null; pendingRow = row || null; wsStale = true;
   if (location.hash === '#manage') route(); else location.hash = '#manage';
