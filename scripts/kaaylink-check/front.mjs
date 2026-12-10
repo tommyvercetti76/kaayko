@@ -165,6 +165,8 @@ try {
       d.click(); await wait(300); out.closed = !d.open && document.getElementById('example-slot').innerHTML === '' ; return out;`);
     check(w, 'the three samples sit on one row; one opens as a small sheet over the page that fits the screen, under 25 words, and closes', smp.oneRow && smp.open && smp.card && smp.fits && smp.noScrollInside && smp.pageStill && smp.words < 25 && smp.qr && smp.closed, JSON.stringify(smp));
     check(w, 'no tabs and no Features section: one field at rest', fix.tabs === 0 && fix.featuresHeading === 0 && fix.fieldsAtRest.join() === 'mk-url', JSON.stringify([fix.tabs, fix.featuresHeading, fix.fieldsAtRest]));
+    const stickyIn = await t.run(`return [...document.querySelectorAll('main *, .maker *')].filter((e) => getComputedStyle(e).position === 'sticky' && getComputedStyle(e).zIndex === '100').length;`);
+    check(w, 'nothing inside the page borrows the top bar\'s sticky style', stickyIn === 0, `${stickyIn}`);
     check(w, 'an invitation is one link under the field: three fields, its own headline, and a way back', /invitation/i.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
     check(w, 'one name for making: "Make my QR"', fix.toMaker.join() === 'Make my QR', JSON.stringify(fix.toMaker));
     check(w, 'the invitation link, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
