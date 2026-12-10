@@ -756,6 +756,7 @@ html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
 #sample-dlg { width:min(340px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:1px solid var(--gold-line); border-radius:var(--r-lg,16px); background:#0d142b; color:var(--fg); overflow:auto }
 #sample-dlg::backdrop { background:rgba(4,7,18,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px) }
 html:has(#sample-dlg[open]) { overflow:hidden }
+#sample-dlg:focus, #sample-dlg:focus-visible { outline:none }
 #example-slot:not(:empty) { margin:0 }
 #example-slot > .note, #example-slot > .alert { margin:28px 22px }
 .smp { position:relative; display:grid; justify-items:center; gap:14px; padding:26px 22px 22px; text-align:center }
