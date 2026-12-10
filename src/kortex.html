@@ -753,27 +753,25 @@ html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
 /* ── the sample, 9 Dec 2026 (Rohan: "the sample display is pathetic"). A sample used to open the owner's whole
    settings page, read-only: a screen and a half of rows whose "Change" did nothing. It is now one card: the printed
    tag with the link's real QR, what a scan does, what the owner sees, and one button. ── */
-.smp { max-width:860px; margin:18px auto 0; padding:14px 18px 20px; border:1px solid var(--gold-line); border-radius:18px; background:linear-gradient(180deg,rgba(205,171,107,.07),var(--plate) 40%) }
-.smp-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px } .smp-top .label { color:var(--gold-bright) }
-.smp-grid { display:grid; gap:18px; justify-items:center }
-.smp-tag { display:block; box-sizing:border-box; width:172px; padding:12px 12px 10px; border-radius:12px; background:#f4f0e6; box-shadow:0 24px 50px -24px rgba(0,0,0,.9); transform:rotate(-2deg) }
-.smp-tag img { display:block; width:100%; max-width:100%; height:auto; aspect-ratio:1; border-radius:4px; background:#fff }
-.smp-tag figcaption { margin-top:8px; font-family:var(--mono); font-size:.7rem; line-height:1.25; color:#17120a; overflow-wrap:anywhere; text-align:center }
-.smp-say { display:grid; gap:12px; width:100%; min-width:0 }
-.smp-say h3 { font-family:var(--serif); font-weight:600; font-size:1.5rem; line-height:1.15; color:#fff }
-.smp-try { color:var(--muted); line-height:1.4 }
-.smp-rules { list-style:none; display:grid; gap:8px }
-.smp-rules li { display:grid; grid-template-columns:1fr; gap:2px; align-items:start; padding:10px 12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--field) }
-.smp-rules li.is-on, .smp-seen.is-on { border-color:var(--gold); background:rgba(205,171,107,.12) }
-.smp-rules b { font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold-bright); padding-top:2px }
-.smp-rules li > span { min-width:0; color:var(--fg); line-height:1.35 }
-.smp-addr { display:block; font-family:var(--mono); font-size:.82rem; overflow-wrap:anywhere }
-.smp-opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px } .smp-opts i { font-style:normal; padding:3px 10px; border:1px solid var(--line); border-radius:999px; font-size:.9rem } .smp-opts em { font-style:normal; color:var(--gold-bright); margin-left:4px }
-.smp-seen { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; padding:12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--field) }
-.smp-seen p { color:var(--fg); line-height:1.3; min-width:0; flex:1 } .smp-seen b { font-family:var(--display); font-weight:400; font-size:1.7rem; color:#fff; margin-right:4px } .smp-seen small { display:block; margin-top:2px; font-size:.86rem; color:var(--dim) }
-.smp-seen .v-bars { flex:none } .smp-seen .v-bars i { width:12px }
-@media (max-width:360px) { .smp { padding:10px 14px 16px } .smp-seen .v-bars i { width:9px } }
-@media (min-width:720px) { .smp { padding:18px 26px 24px } .smp-grid { grid-template-columns:auto minmax(0,1fr); gap:30px; justify-items:start; align-items:start } .smp-tag { width:200px; margin-top:6px } .smp .feat-act .btn { flex:none } .smp-rules li { grid-template-columns:8.4em minmax(0,1fr); gap:10px } }
+#sample-dlg { width:min(340px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:1px solid var(--gold-line); border-radius:var(--r-lg,16px); background:#0d142b; color:var(--fg); overflow:auto }
+#sample-dlg::backdrop { background:rgba(4,7,18,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px) }
+html:has(#sample-dlg[open]) { overflow:hidden }
+#example-slot:not(:empty) { margin:0 }
+#example-slot > .note, #example-slot > .alert { margin:28px 22px }
+.smp { position:relative; display:grid; justify-items:center; gap:14px; padding:26px 22px 22px; text-align:center }
+.smp .feat-x { position:absolute; top:4px; right:12px }
+.smp-tag { width:min(196px, 62vw); padding:10px; border-radius:12px; background:#fff }
+.smp-tag img { display:block; width:100%; height:auto; aspect-ratio:1 }
+.smp-short { font-family:var(--mono); font-size:.86rem; color:var(--gold-bright); overflow-wrap:anywhere }
+.smp h3 { font-family:var(--serif); font-weight:600; font-size:1.35rem; line-height:1.15; color:#fff }
+.smp-meta { color:var(--muted); font-size:.98rem; line-height:1.35 }
+.smp .btn { width:100% }
+.smp-pick { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--fg); font:inherit; font-size:.98rem; cursor:pointer; white-space:nowrap }
+.smp-pick:hover, .smp-pick:focus-visible { border-color:var(--gold); color:#fff }
+.samples { gap:8px !important } .samples .label { flex:0 0 100%; text-align:center; margin-bottom:2px }
+.samples { display:grid !important; grid-template-columns:repeat(3,auto); justify-content:center } .samples .label { grid-column:1 / -1 } .samples #cases { display:none }
+@media (max-width:419px) { .smp-pick { padding:0 11px; font-size:.92rem } .samples { gap:6px !important } }
+@media (max-width:359px) { .smp-pick { padding:0 8px; font-size:.84rem; min-height:44px } .samples { gap:4px !important } }
 
 /* ── audit fixes, 9 Dec 2026 (rated 6.5/10; Rohan: "yes, fix 1 to 5"): the maker lands under the bar with its address
    field showing; with an add-on open there is ONE make button, under the fields; everything pressed is 44px tall. ── */
@@ -1146,12 +1144,12 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   </section>
 
   <section class="wrap sec" id="features" aria-label="Samples">
-    <p class="samples" id="examples"><span id="cases"></span><span class="label">See a sample</span>
-      <button type="button" class="link" data-example="KX-DEMO-LAKE">A sign by a lake</button>
-      <button type="button" class="link" data-example="KX-DEMO-SHELF">A shop counter</button>
-      <button type="button" class="link" data-example="KX-DEMO-BAITHAK">An event poster</button>
+    <p class="samples" id="examples"><span id="cases"></span><span class="label">Samples</span>
+      <button type="button" class="smp-pick" data-example="KX-DEMO-LAKE">Lake sign</button>
+      <button type="button" class="smp-pick" data-example="KX-DEMO-SHELF">Shop counter</button>
+      <button type="button" class="smp-pick" data-example="KX-DEMO-BAITHAK">Event poster</button>
     </p>
-    <div id="example-slot" aria-live="polite"></div>
+    <dialog id="sample-dlg" aria-label="Sample"><div id="example-slot" aria-live="polite"></div></dialog>
     <div id="feature-slot" aria-live="polite"></div>
   </section>
 
@@ -1335,7 +1333,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261210g"></script>
+<script src="/js/kortex-app.js?v=20261210h"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>
