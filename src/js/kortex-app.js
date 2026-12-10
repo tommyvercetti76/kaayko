@@ -271,6 +271,7 @@ function route() {
   const h = (location.hash || '').replace(/^#/, '');
   const owner = h === 'manage';
   $('visitor').hidden = owner; $('owner').hidden = !owner;
+  document.documentElement.classList.toggle('at-maker', !owner);   // New QR is not offered on the maker itself
   document.querySelectorAll('.top-nav a').forEach(a => {
     const n = a.dataset.nav;
     const here = owner ? n === 'manage' : (n === h || (n === 'features' && (h === 'how' || h === 'examples' || h === 'cases')) || (n === 'pricing' && h === 'connect'));
@@ -1042,7 +1043,7 @@ function setRow(row, open) {
   const head = row.querySelector('.row-head'), body = row.querySelector('.row-body');
   body.hidden = !open; if (!head) return;                     // a tool (the QR's colours) is opened from the head of the page
   head.setAttribute('aria-expanded', String(open));
-  row.querySelector('.row-go').textContent = open ? 'Close' : row.dataset.go;
+
 }
 
 let detailSeq = 0;
@@ -1077,7 +1078,7 @@ async function openDetail(code) {
   const sets = c.isInvite ? [[null, listed]] : [[null, listed.filter(r => !r.group)], ...Object.keys(GROUPS).map(g => [g, listed.filter(r => r.group === g)])].filter(([, list]) => list.length);
   const bare = (id, kind) => { const r = rows.find(x => x.id === id); return r ? `<div class="row ${kind}" data-row="${id}" data-open="${kind === 'flat'}" data-go="${r.go}"><div class="row-body" id="dt-row-${id}"${kind === 'flat' ? '' : ' hidden'}>${r.body(c)}</div></div>` : ''; };
   const rowHtml = (r) => { const v = r.value(c); return `<div class="row" data-row="${r.id}" data-open="false" data-go="${r.go}">
-        <button type="button" class="row-head" aria-expanded="false" aria-controls="dt-row-${r.id}"><span class="row-name">${r.name}</span><span class="row-val${v.on ? ' on' : ''}">${escapeHtml(v.text)}</span><span class="row-go">${r.go}</span></button>
+        <button type="button" class="row-head" aria-expanded="false" aria-controls="dt-row-${r.id}"><span class="row-name">${r.name}</span><span class="row-val${v.on ? ' on' : ''}">${escapeHtml(v.text)}</span><span class="row-go" aria-hidden="true">›</span></button>
         <div class="row-body" id="dt-row-${r.id}" hidden>${r.body(c)}</div></div>`; };
   const stateWords = link.status === 'blocked' ? `The safety check stopped this link. <a class="link" href="https://kaayko.com/kortex/appeal?code=${encodeURIComponent(link.code)}">Ask for a review</a>.`
     : link.status === 'held' ? `It goes live as soon as it has been checked. <a class="link" href="https://kaayko.com/kortex/appeal?code=${encodeURIComponent(link.code)}">Ask for a review</a>.`
@@ -1297,7 +1298,6 @@ function bindDetail(box, c) {
 }
 
 /* ── the owner's own controls ── */
-$('ws-add').addEventListener('click', newQr);
 /* Leaving for good on this device (signing out, or deleting everything): nothing of the visit may stay in the tab.
    The result panel still held the key and the host link, and the list and the last link's page were only hidden,
    so the next person at a shared computer could scroll back to them. The page starts again from nothing. */

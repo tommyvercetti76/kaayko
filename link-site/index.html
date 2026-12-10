@@ -918,7 +918,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 /* ══ fewer words, 9 Dec 2026 (Rohan: "the product is always explaining itself"). ══ */
 #mk-foot, #mk-opts > .opts-say, .maker.is-live #rs-expiry, .maker.is-live #rs-static-note { display:none !important }
 .maker.is-live .result-top { position:relative }
-@media (max-width:719px) { .maker.is-live .result-top { position:sticky } }
+@media (max-width:719px) { .maker.is-live .result-top { position:sticky; background:#0b1126; box-shadow:0 10px 18px -10px rgba(0,0,0,.8) } }
 .lv-state { position:absolute; top:10px; right:12px; margin:0 }
 .maker.is-live #rs-url { font-size:.86rem !important }
 @media (max-width:400px) { .maker.is-live .result-top .qr-frame { width:92px } }
@@ -926,6 +926,12 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 #ws-newkey, #ws-danger { border:0; padding:0; margin-top:10px; background:none }
 #ws-key-block .btn-row, #ws-newkey .btn-row, #ws-danger .btn-row { margin-top:10px }
 .top-nav #nav-new { color:var(--gold-bright) }
+html.at-maker .top-nav #nav-new { display:none }
+.rs-next { display:flex; flex-wrap:wrap; gap:0 22px; margin-top:6px } .rs-next .link { min-height:44px }
+#rs-expiry { display:none !important }
+.row-go { text-decoration:none !important; font-size:1.3rem !important; font-weight:400 !important; color:var(--muted) !important; transition:transform .15s }
+.row[data-open="true"] .row-go { transform:rotate(90deg) }
+.foot nav { gap:0 22px }
   </style>
 </head>
 
@@ -1091,7 +1097,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           <div class="qr-frame" id="qr-frame"></div>
           <div class="short-line">
             <span class="short-url" id="rs-url"></span>
-            <button type="button" class="btn second small" id="rs-copy-url">Copy link</button>
+            <button type="button" class="btn small" id="rs-copy-url">Copy link</button>
           </div>
           <div class="btn-row">
             <button type="button" class="btn second small" id="rs-dl-png">Download QR</button>
@@ -1117,7 +1123,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
           </div>
           <div class="code-card" id="rs-host" hidden>
             <div class="code-label">Guest list link</div>
-            <p class="note">For a co-host: a private link to who is coming. Shown once. Your key opens the same list.</p>
+            <p class="note">For a co-host. Shown once.</p>
             <div class="code-value host-url" id="rs-host-url"></div>
             <div class="code-actions">
               <button type="button" class="btn second small" id="rs-host-copy">Copy this link</button>
@@ -1134,11 +1140,11 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
               <button type="button" class="btn second small" id="rs-confirm-go">I have it, continue</button>
             </div>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn" id="rs-open">Open my link</button>
-            <button type="button" class="btn second" id="rs-make-dynamic">Make it changeable</button>
-            <button type="button" class="btn second" id="rs-another">New QR</button>
-          </div>
+          <p class="rs-next">
+            <button type="button" class="link" id="rs-open">Open my link</button>
+            <button type="button" class="link" id="rs-make-dynamic">Make it changeable</button>
+            <button type="button" class="link" id="rs-another">New QR</button>
+          </p>
         </div>
       </div>
     </div>
@@ -1240,14 +1246,13 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
         <p class="field-help">The email you attached to your key. We send a new key there. Your old key keeps working until you use the new one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
         <div id="rc-alert" class="alert" role="alert"></div>
       </form>
-      <p class="small plain" style="margin-top:16px"><a href="#make">Make a QR</a> &middot; <a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a></p>
+      <p class="small plain" style="margin-top:16px"><a href="https://kaayko.com/kortex/signin" id="key-team-signin">Team sign-in</a></p>
     </div>
 
     <div id="workspace" hidden>
       <div id="ws-chrome">
         <div class="ws-top">
           <h2>My links</h2>
-          <button type="button" class="btn" id="ws-add">New QR</button>
         </div>
         <p class="ws-meta" id="ws-meta"></p>
         <div id="ws-code-top"></div>
@@ -1317,13 +1322,9 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   <div class="wrap foot-in">
     <div class="foot-brand">
       <span class="foot-mark">KAAY.LINK</span>
-      <a class="btn small" href="#make">Make my QR</a>
     </div>
     <nav aria-label="Footer">
-      <a href="https://kaayko.com/kortex/support">Get help</a>
-      <a href="https://kaayko.com/kortex/report">Report a link</a>
-      <a href="https://kaayko.com/kortex/security">Security and status</a>
-      <a href="https://kaayko.com/kortex/signin" id="foot-team-signin">Team sign-in</a>
+      <a href="https://kaayko.com/kortex/support">Help</a>
       <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
       <a href="https://kaayko.com/privacy">Privacy</a>
     </nav>
@@ -1334,7 +1335,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261210h"></script>
+<script src="/js/kortex-app.js?v=20261211a"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>

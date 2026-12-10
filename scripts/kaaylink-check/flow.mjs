@@ -326,7 +326,7 @@ try {
   if (STAGE === 'invite') {
     const t = await openTab(b.port, 'desktop'); await t.goto(BASE);
     await step(t, 'My links: open with the key', openKey2() + `return { opened: true };`);
-    await step(t, 'New link, from My links', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#ws-add'); await h.wait(700);
+    await step(t, 'New link, from My links', `const back = document.querySelector('#detail [data-back]'); if (back && !document.querySelector('#detail').hidden) { back.click(); await h.wait(300); } h.click('#nav-new'); await h.wait(700);
       return { place: location.hash, makerShown: !document.querySelector('#visitor').hidden && h.vis('#mk-url'), navCurrent: h.visTexts('.top-nav a[aria-current]') };`);
     await step(t, 'make an invitation', `h.click('#to-invite'); await h.wait(300); const note = h.text('#mode-note'); const visibleFields = [...document.querySelectorAll('#invite-form input, #invite-form select')].filter(h.vis).map(e => e.id || e.name);
       h.set('#iv-title', 'kaay.link test party'); await h.wait(1500); document.querySelector('#iv-more').open = true; await h.wait(200); const suggested = document.querySelector('#iv-name').value; const nameSays = h.text('#iv-name-status');

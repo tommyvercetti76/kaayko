@@ -38,17 +38,22 @@
     .foot{margin-top:20px;font-size:14px;color:var(--faint);font-style:italic;line-height:1.6}
     .foot a{color:var(--gold);text-decoration:none}
     .foot a:hover{color:var(--gold-bright)}
-  </style>
+  .kl-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:rgba(7,11,24,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(237,232,223,.1);font-style:normal}
+.kl-bar a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;white-space:nowrap}
+.kl-bar .kl-home{gap:8px;font-family:'Bebas Neue',Impact,sans-serif;font-size:1.3rem;letter-spacing:.1em;color:#ede8df}
+.kl-bar .kl-home img{width:28px;height:28px;display:block}
+.kl-bar nav{display:flex;gap:14px}
+.kl-bar nav a{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:1rem;color:rgba(237,232,223,.76);padding:0 4px;letter-spacing:0;text-transform:none}
+.kl-bar nav a:first-child{color:#d9bd7b}
+.kl-bar nav a:hover{color:#fff}
+body{padding-top:80px}
+</style>
 </head>
 <body>
+<header class="kl-bar"><a class="kl-home" href="https://kaay.link/" aria-label="kaay.link, the front page"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="28" height="28">KAAY.LINK</a><nav aria-label="Main"><a href="https://kaay.link/#make">New QR</a><a href="https://kaay.link/#manage">My links</a></nav></header>
   <main class="card">
     <h1>Get help</h1>
-    <p>A person reads every request and replies by email. How fast depends on the plan the request comes from:</p>
-    <div class="targets">
-      <div><b>Free</b> within 3 business days</div>
-      <div><b>Pro</b> within 1 business day</div>
-      <div><b>Business</b> within 4 hours</div>
-    </div>
+    <p>A person replies by email within 3 business days.</p>
     <form id="support-form" autocomplete="off">
       <div>
         <label for="email">Your email</label>
@@ -70,7 +75,7 @@
       <button type="submit" id="submit">Send request</button>
       <div id="msg" class="msg" role="status"></div>
     </form>
-    <div class="foot">kaay.link by <a href="https://kaayko.com">Kaayko</a> · <a href="/legal/kortex-terms">Terms</a> · <a href="/kortex/report">Report a link</a></div>
+    <div class="foot"><a href="/kortex/report">Report a link</a> · <a href="/kortex/security">Security and status</a> · <a href="/legal/kortex-terms">Terms</a></div>
   </main>
   <script>
     const API_BASE = (localStorage.getItem('kaayko_environment') || 'production') === 'production'

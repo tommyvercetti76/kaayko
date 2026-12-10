@@ -85,7 +85,7 @@ try {
       const nav = [...document.querySelectorAll('.top-nav a')].filter(vis);
       const zebra = document.querySelector('.zeb img');
       return {
-        nav: nav.map((a) => a.textContent.trim()),
+        nav: nav.filter((a) => a.getBoundingClientRect().height > 0).map((a) => a.textContent.trim()),
         deadNav: nav.filter((a) => !document.querySelector(a.getAttribute('href'))).map((a) => a.getAttribute('href')),
         brandWhole: (() => { const b = document.querySelector('.top-brand'), r = b.getBoundingClientRect(), n = nav[0].getBoundingClientRect(); return b.scrollWidth <= b.clientWidth + 1 && r.left >= 0 && r.right <= n.left; })(),
         navFits: nav.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }),
@@ -100,7 +100,7 @@ try {
         timelines: CSS.supports('animation-timeline: view()'),
       };`);
     const w = view.name;
-    check(w, 'the bar says New QR, My links', JSON.stringify(first.nav) === JSON.stringify(['New QR', 'My links']), JSON.stringify(first.nav));
+    check(w, 'on the maker the bar says only My links (New QR is offered everywhere else)', JSON.stringify(first.nav) === JSON.stringify(['My links']), JSON.stringify(first.nav));
     check(w, 'every bar link goes somewhere', first.deadNav.length === 0, first.deadNav.join(' '));
     check(w, 'the bar fits the screen', first.navFits);
     check(w, 'the name in the bar is whole', first.brandWhole);
@@ -125,7 +125,7 @@ try {
       out.heads.link = h1();
       document.getElementById('to-invite').click(); await wait(250); out.heads.invite = h1(); out.inviteFields = [...document.querySelectorAll('#invite-form input, #invite-form textarea, #invite-form select')].filter(vis).filter((f) => !f.closest('details:not([open])') && !f.classList.contains('honey') && !/website/.test(f.id)).map((f) => f.id);
       document.getElementById('to-link').click(); await wait(250); out.back = vis(document.getElementById('mk-url')) && !vis(document.getElementById('iv-title'));
-      out.toMaker = [...new Set([...document.querySelectorAll('a[href="#make"].btn')].map((e) => e.textContent.trim()))];
+      out.toMaker = [...new Set([...document.querySelectorAll('a[href="#make"].btn')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.textContent.trim()))];
       out.small = [...document.querySelectorAll('#to-invite, .foot nav a, .maker-foot a, .ent-in a')].filter(vis).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.innerText.trim().slice(0, 20) + ' ' + Math.round(e.getBoundingClientRect().height));
       scrollTo({ top: 0, behavior: 'instant' }); await wait(300); return out;`);
     // The live card, as far as it goes without making anything on the server: a plain QR is drawn as the address is typed;
@@ -168,7 +168,7 @@ try {
     const stickyIn = await t.run(`return [...document.querySelectorAll('main *, .maker *')].filter((e) => getComputedStyle(e).position === 'sticky' && getComputedStyle(e).zIndex === '100').length;`);
     check(w, 'nothing inside the page borrows the top bar\'s sticky style', stickyIn === 0, `${stickyIn}`);
     check(w, 'an invitation is one link under the field: three fields, its own headline, and a way back', /invitation/i.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
-    check(w, 'one name for making: "Make my QR"', fix.toMaker.join() === 'Make my QR', JSON.stringify(fix.toMaker));
+    check(w, 'no second door to the maker in the footer', fix.toMaker.length === 0, JSON.stringify(fix.toMaker));
     check(w, 'the invitation link, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
     // The zebra's colours follow the scroll: black and white at the top, another pair at the bottom, the same on every zebra, and the demo's QR is inked to match.
     const tone = await t.run(`
@@ -204,7 +204,7 @@ try {
       const z = document.querySelector('.foot-zeb img'), g = document.querySelector('.foot-ground').getBoundingClientRect(), zr = z.getBoundingClientRect();
       const links = [...document.querySelectorAll('.foot nav a')];
       return { zebra: z.complete && z.naturalWidth > 0 && zr.right <= innerWidth + 1 && zr.left >= 0, stands: Math.abs(zr.bottom - g.top) <= 4, links: links.length, linksFit: links.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), side: document.documentElement.scrollWidth - innerWidth };`);
-    check(w, 'the footer: a zebra standing on its line, six links, nothing off the side', foot.zebra && foot.stands && foot.links === 6 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
+    check(w, 'the footer: a zebra standing on its line, three links (Help, Terms, Privacy), nothing off the side', foot.zebra && foot.stands && foot.links === 3 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
     await t.shot(`${w}--foot`);
     const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform };`);
     if (first.timelines) check(w, 'the progress line follows the scroll', bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
