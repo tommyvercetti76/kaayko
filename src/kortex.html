@@ -739,14 +739,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .zc { position:relative; isolation:isolate } .zc.feat-zeb, .zc.foot-zeb { position:absolute }
 span.zc { display:block }
 .zc > img { display:block; width:100%; height:auto }
-/* The two layers are drawn only over a picture that has loaded (.zc-on) and only away from the top of the page:
-   over a picture still on its way they showed alone, as a solid zebra-shaped blot (seen in iPhone Safari). */
-.zc.zc-on::before, .zc.zc-on::after { content:""; position:absolute; inset:0; pointer-events:none;
-  -webkit-mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat; mask:url(/assets/kaaylink/zebra.webp?v=2) center/100% 100% no-repeat }
-.zc-head.zc-on::before, .zc-head.zc-on::after { -webkit-mask-image:url(/assets/kaaylink/zebra-head.webp?v=2); mask-image:url(/assets/kaaylink/zebra-head.webp?v=2) }
-.zc.zc-on::before { z-index:1; background:var(--zeb-a,#000); mix-blend-mode:screen }
-.zc.zc-on::after { z-index:2; background:var(--zeb-b,#fff); mix-blend-mode:multiply }
-html[data-zeb="0"] .zc::before, html[data-zeb="0"] .zc::after { content:none }
+/* The zebra is black and white everywhere: no colour layers. */
 .zeb-scan { z-index:3 }
 .how-print figcaption { color:var(--q-fg,#17120a) }
 
@@ -1335,7 +1328,7 @@ html.at-maker .top-nav #nav-new { display:none }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261211a"></script>
+<script src="/js/kortex-app.js?v=20261211b"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>

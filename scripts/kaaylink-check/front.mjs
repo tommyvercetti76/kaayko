@@ -170,17 +170,13 @@ try {
     check(w, 'an invitation is one link under the field: three fields, its own headline, and a way back', /invitation/i.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
     check(w, 'no second door to the maker in the footer', fix.toMaker.length === 0, JSON.stringify(fix.toMaker));
     check(w, 'the invitation link, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
-    // The zebra's colours follow the scroll: black and white at the top, another pair at the bottom, the same on every zebra, and the demo's QR is inked to match.
+    // The zebra is black and white everywhere: no colour layer and no blend, at the top, the middle or the bottom.
     const tone = await t.run(`
-      const zs = [...document.querySelectorAll('.zc')]; const read = () => zs.map((z) => z.classList.contains('zc-on') ? (getComputedStyle(z).getPropertyValue('--zeb-a').trim().replace(/,/g, ', ') + '/' + getComputedStyle(z).getPropertyValue('--zeb-b').trim().replace(/,/g, ', ')) : 'not ready');
-      const layers = () => zs.filter((z) => getComputedStyle(z, '::before').content !== 'none').length;
-      scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const top = read(); const topLayers = layers();
-      scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const mid = read();
-      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); const end = read(); const endLayers = layers(); const wrongShape = zs.filter((z) => { const m = getComputedStyle(z, '::before').maskImage || getComputedStyle(z, '::before').webkitMaskImage || ''; const src = z.querySelector('img').getAttribute('src').split('?')[0]; return !m.includes(src); }).map((z) => z.className);
-      scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500));
-      return { wrongShape, topLayers, endLayers, n: zs.length, top: [...new Set(top)], mid: [...new Set(mid)], end: [...new Set(end)], back: [...new Set(read())] };`);
-    check(w, 'the zebra is black and white at the top of the page, and again after scrolling back', tone.n >= 3 && tone.topLayers === 0 && tone.endLayers === tone.n && tone.top.join() === 'rgb(0, 0, 0)/rgb(255, 255, 255)' && tone.back.join() === tone.top.join(), JSON.stringify(tone.top));
-    check(w, 'down the page every zebra takes the same new colours, cut to its own shape', tone.wrongShape.length === 0 && tone.mid.length === 1 && tone.end.length === 1 && tone.mid[0] !== tone.top[0] && tone.end[0] === 'rgb(14, 79, 62)/rgb(227, 242, 225)', JSON.stringify({ wrongShape: tone.wrongShape, mid: tone.mid, end: tone.end }));
+      const zs = [...document.querySelectorAll('.zc')]; const tinted = () => zs.filter((z) => getComputedStyle(z, '::before').content !== 'none' || getComputedStyle(z, '::after').content !== 'none' || getComputedStyle(z.querySelector('img')).filter !== 'none').length;
+      const out = { n: zs.length, at: [] };
+      for (const y of [0, document.documentElement.scrollHeight / 2, document.documentElement.scrollHeight]) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 400)); out.at.push(tinted()); }
+      scrollTo({ top: 0, behavior: 'instant' }); return out;`);
+    check(w, 'the zebra is black and white everywhere on the page, never tinted', tone.n >= 3 && tone.at.every((n) => n === 0), JSON.stringify(tone));
     // The zebra stands still: scrolling must not move or fade it.
     const zeb = await t.run(`const z = document.querySelector('.zeb'); scrollTo(0, 200); await new Promise((r) => setTimeout(r, 300)); const cs = getComputedStyle(z); const res = { transform: cs.transform, opacity: cs.opacity }; scrollTo(0, 0); return res;`);
     check(w, 'the zebra does not slide or fade on scroll', zeb.transform === 'none' && zeb.opacity === '1', JSON.stringify(zeb));
