@@ -935,7 +935,33 @@ body { font-weight:400 }
 .iv-prev-btns span { flex:1; display:grid; place-items:center; height:38px; border-radius:10px; font-family:'Bebas Neue',Impact,sans-serif; font-size:1.05rem; letter-spacing:.08em; border:1px solid currentColor; opacity:.7 }
 .iv-prev-btns span:first-child { background:linear-gradient(100deg,var(--a1),var(--a2)); color:var(--on); border-color:transparent; opacity:1 }
 .iv-prev-addr { margin:12px 0 0; font-family:var(--mono); font-size:.84rem; opacity:.7; overflow-wrap:anywhere }
-  </style>
+  /* 20 Dec 2026, Rohan: "where is my option to add a custom name?", "when any option is expanded we need better
+   handling", "the footer wasted a lot of space". */
+.maker.is-live .result-top { grid-template-areas:"qr title title" "qr url url" "qr nm nm" "qr copy dl" "line line line" "form form form" }
+.rs-name-btn { grid-area:nm; justify-self:start; padding:6px 0; min-height:36px; font-size:.9rem; color:var(--gold); text-decoration:underline; text-underline-offset:3px; background:none; border:0; cursor:pointer; font-family:var(--serif) }
+.rs-name { grid-area:form; width:100%; margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft) }
+.rs-name .name-row { display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:999px; background:var(--field); padding:0 16px; min-height:52px }
+.rs-name .name-row:focus-within { border-color:var(--gold) }
+.rs-name .name-pre, .rs-name .name-tag { flex:none; color:var(--muted); font-family:var(--mono); font-size:.92rem }
+.rs-name .name-row .field-input { flex:1 1 auto; min-width:0; border:0; background:none; padding:0 2px; min-height:48px; font-family:var(--mono); font-size:.95rem; box-shadow:none; outline:none }
+.rs-name .field-help { margin:8px 0 10px }
+.rs-name .field-help.bad { color:#ffb4a8 } .rs-name .field-help.ok { color:var(--ok) }
+.rs-name .btn-row { display:flex; gap:10px; flex-wrap:wrap }
+.maker.is-live .result-top.is-naming { position:relative !important; top:auto }
+/* Options: the pills never move. The open one is marked, and its panel opens below all of them; one at a time. */
+#mk-opts .chips-break { order:8; flex:0 0 100%; height:0 }
+#mk-opts #mk-plain { flex:0 0 auto; width:auto }
+#mk-opts .chip[aria-expanded="true"] { border-color:var(--gold); background:rgba(205,171,107,.14); color:#fff }
+#mk-opts .chip[aria-expanded="true"]::before { content:'–'; border-color:var(--gold); background:none; color:var(--gold) }
+#mk-opts .opt { order:7; position:relative; margin-top:2px }
+/* Footer: one line, not a second hero. */
+.foot { margin-top:56px; padding:0 0 18px }
+.foot-ground { height:8px; margin-bottom:14px }
+.foot-in { display:flex; align-items:center; flex-wrap:wrap; gap:0 22px }
+.foot-mark { font-size:1.35rem; letter-spacing:.1em; line-height:1 }
+.foot-by { margin:0 0 0 auto; font-size:.88rem }
+@media (max-width:519px) { .foot-by { margin-left:0; flex-basis:100% } }
+</style>
 </head>
 
 <body class="kl">
@@ -1112,8 +1138,15 @@ body { font-weight:400 }
           <div class="btn-row">
             <button type="button" class="btn second small" id="rs-dl-png">Download QR</button>
           </div>
+          <button type="button" class="link rs-name-btn" id="rs-name-btn" aria-expanded="false" aria-controls="rs-name-form" hidden>Choose your own name</button>
           <span class="lv-state" id="lv-state" role="status"></span>
           <p class="lv-line" id="lv-line" hidden><span id="lv-sum"></span></p>
+          <form class="rs-name" id="rs-name-form" hidden novalidate>
+            <label class="field-label" for="rs-name-input">Your link's name</label>
+            <div class="name-row"><span class="name-pre" aria-hidden="true">kaay.link/</span><input class="field-input" id="rs-name-input" maxlength="27" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="diwali" aria-describedby="rs-name-say"><span class="name-tag" aria-hidden="true">-····</span></div>
+            <p class="field-help" id="rs-name-say">Four characters are added at the end, so the address is yours alone.</p>
+            <div class="btn-row"><button type="submit" class="btn small" id="rs-name-save">Save name</button><button type="button" class="btn second small" id="rs-name-cancel">Cancel</button></div>
+          </form>
         </div>
         <div class="result-rest">
           <div class="code-card" id="rs-code-card">
@@ -1336,7 +1369,7 @@ body { font-weight:400 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261220c"></script>
+<script src="/js/kortex-app.js?v=20261221a"></script>
 <script src="/js/kaaylink-invite.js?v=20261220e"></script>
 </body>
 </html>

@@ -345,9 +345,11 @@ const optOn = (k) => chipOf(k).dataset.set === '1';
 function setOpt(k, on, { open = on } = {}) {
   const box = $(`mk-opt-${k}`), chip = chipOf(k);
   if (on) chip.dataset.set = '1'; else delete chip.dataset.set;
-  box.hidden = !open; chip.hidden = open; chip.setAttribute('aria-expanded', String(open));
+  box.hidden = !open; chip.setAttribute('aria-expanded', String(open));   // the pill stays where it is, marked open
   paintOpts();
 }
+/* Close an open option the way Done does: on if what it holds is complete, off if not. */
+function closeOpt(k) { if (!optOpen(k)) return; setOpt(k, readOpts().is[k].ok, { open: false }); liveQueue(true); }
 /* What each option holds right now, read from its fields without complaining: { ok, text, why }. */
 const shortTime = (v) => { const m = /^(\d\d):(\d\d)$/.exec(v || ''); if (!m) return v || ''; const h = Number(m[1]); return `${h % 12 || 12}${m[2] === '00' ? '' : ':' + m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
 function readOpts() {
@@ -385,9 +387,12 @@ function paintOpts() {
   box.classList.toggle('has-opt', kind !== 'invite' && (any || !!urlNow() || $('maker').classList.contains('is-live')));
   return o;
 }
-OPTS.forEach(k => chipOf(k).after($(`mk-opt-${k}`)));   // each panel opens where its pill is
+// Every panel opens below all the pills (CSS order), one at a time, so no pill ever moves when one opens.
+{ const chips = chipOf('phones').parentNode; OPTS.forEach(k => chips.appendChild($(`mk-opt-${k}`))); const br = document.createElement('span'); br.className = 'chips-break'; br.setAttribute('aria-hidden', 'true'); chips.appendChild(br); }
 document.querySelectorAll('#mk-opts .chip[data-opt]').forEach(chip => chip.addEventListener('click', () => {
   const k = chip.dataset.opt; if (kind === 'plain') setKind('link');   // an option needs a QR that can change
+  if (optOpen(k)) { closeOpt(k); return; }   // its pill again closes it, as Done does
+  OPTS.forEach(j => { if (j !== k) closeOpt(j); });
   setOpt(k, true);
   const f = $(`mk-opt-${k}`).querySelector('input'); if (f && !TOUCH) f.focus({ preventScroll: true });
   $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() });
@@ -617,7 +622,7 @@ function showResult(r, { live: isLive = false } = {}) {
     $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
   }
-  resultButtons(); lvPaint(); paintOpts();
+  resultButtons(); lvPaint(); paintOpts(); nameShown();
   // Beside the QR on the live card there is room for one word each; the address they act on is right above them.
   [['rs-copy-url', 'Copy', 'Copy link'], ['rs-dl-png', 'Download', 'Download QR']].forEach(([id, short, full]) => { const b = $(id); if (isLive) { delete b.dataset.label; b.textContent = short; b.setAttribute('aria-label', full); } else { b.removeAttribute('aria-label'); if (id === 'rs-dl-png') b.textContent = full; } });
   $('rs-email-btn').hidden = $('rs-code-card').hidden || !CAPS.email; $('rs-email-form').hidden = true;
@@ -641,9 +646,47 @@ $('make-form').addEventListener('submit', (e) => {
   liveQueue(true);
 });
 
-$('rs-copy-url').addEventListener('click', () => { keepLive(); copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')); });
+/* Choose your own name: the card's QR is made with a random code the moment the address is typed; until it has been
+   opened, it can take a name instead (POST /guest/links/:code/name, kaay.link/<name>-<four>). The QR changes. */
+function nameShown() {
+  const can = !!(lastResult && lastResult.kind === 'dynamic' && !lastResult.link.invite && live && live.r === lastResult && $('maker').classList.contains('is-live'));
+  $('rs-name-btn').hidden = !can || !$('rs-name-form').hidden;
+  if (!can) nameClose();
+}
+function nameClose() { $('rs-name-form').hidden = true; $('rs-name-btn').setAttribute('aria-expanded', 'false'); document.querySelector('#result .result-top').classList.remove('is-naming'); }
+function nameSay(text, cls) { const el = $('rs-name-say'); el.textContent = text; el.className = `field-help${cls ? ' ' + cls : ''}`; }
+const NAME_HELP = 'Four characters are added at the end, so the address is yours alone.';
+$('rs-name-btn').addEventListener('click', () => {
+  $('rs-name-form').hidden = false; $('rs-name-btn').hidden = true; $('rs-name-btn').setAttribute('aria-expanded', 'true');
+  document.querySelector('#result .result-top').classList.add('is-naming');
+  nameSay(live && live.shared ? 'The QR you copied or downloaded will stop working; use the new one. ' + NAME_HELP : NAME_HELP, live && live.shared ? 'bad' : '');
+  $('rs-name-input').focus({ preventScroll: true });
+});
+$('rs-name-cancel').addEventListener('click', () => { nameClose(); nameShown(); $('rs-name-btn').focus({ preventScroll: true }); });
+$('rs-name-input').addEventListener('input', () => { const el = $('rs-name-input'); el.value = el.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''); });
+$('rs-name-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('rs-name-input').value.trim();
+  if (!name) { nameSay('Type a name, like diwali.', 'bad'); return $('rs-name-input').focus(); }
+  if (!live) return;
+  if (liveBusy) { nameSay('Still saving your last change. Try again in a moment.', ''); return; }
+  const btn = $('rs-name-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  clearTimeout(liveTimer);
+  const { ok, data } = await guestApi(`/links/${encodeURIComponent(live.code)}/name`, { method: 'POST', body: { name } });
+  btn.disabled = false; btn.textContent = 'Save name';
+  if (!ok) { nameSay((data && data.error) || 'Could not save the name. Try again.', 'bad'); return; }
+  live.code = data.link.code; live.draft = data.link.draft === true; live.shared = false;
+  live.r = { ...live.r, link: data.link, qrPng: data.qr.png, accessCode: undefined };
+  $('rs-name-input').value = '';
+  nameClose(); showResult(live.r, { live: true });
+  liveState('Named', false);
+  $('rs-copy-url').focus({ preventScroll: true });
+});
+
+$('rs-copy-url').addEventListener('click', () => { if (live) live.shared = true; keepLive(); copyText(lastResult.kind === 'static' ? lastResult.text : lastResult.link.shortUrl, $('rs-copy-url')); });
 $('rs-dl-png').addEventListener('click', async () => {
   if (!lastResult) return;
+  if (live) live.shared = true;
   keepLive();
   if (lastResult.kind === 'static') { qrCanvas(lastResult.qr, 1024, 2).toBlob(b => download('kaaylink-qr.png', b), 'image/png'); return; }
   const b64 = String(lastResult.qrPng).split(',')[1] || '';

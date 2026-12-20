@@ -208,6 +208,12 @@ try {
       const note = h.text('[data-opt-note="ask"]'), questionEmpty = document.querySelector('#mk-ask-q').value === '';
       document.querySelector('[data-opt-done="ask"]').click(); await h.wait(1500);
       return { note, questionEmpty, pillFilled: document.querySelector('#mk-opts .chip[data-opt="ask"]').classList.contains('is-on'), linkUnchanged: JSON.stringify(lastResult.link.ask || null) === before, noLongerADraft: live.draft === false };`);
+    await step(t, 'Choose your own name: the same QR card, a new address', `
+      const before = lastResult.link.code, shown = h.vis('#rs-name-btn'), label = h.text('#rs-name-btn');
+      h.click('#rs-name-btn'); await h.wait(300); const formShown = h.vis('#rs-name-form'), help = h.text('#rs-name-say');
+      h.set('#rs-name-input', 'kaay-link-test-qr'); document.querySelector('#rs-name-form').requestSubmit();
+      await h.until(() => lastResult.link.code !== before || /bad/.test(document.querySelector('#rs-name-say').className), 20000); await h.wait(400);
+      return { shown, label, formShown, help, address: h.text('#rs-url'), say: h.text('#rs-name-say'), formClosed: !h.vis('#rs-name-form'), buttonBack: h.vis('#rs-name-btn'), qr: await h.imgOk('#qr-frame img'), old: before };`, { shot: true, expect: (r) => (r.shown && r.formShown && /^kaay\.link\/kaay-link-test-qr-[a-z0-9]{4}$/.test(r.address || '') && r.formClosed && r.qr) ? '' : 'the QR did not take the chosen name' });
     await step(t, 'all four options, each saved as it is filled', `
       const open = (k) => { const c = document.querySelector('#mk-opts .chip[data-opt="' + k + '"]'); if (!c.hidden) c.click(); }, done = (k) => document.querySelector('[data-opt-done="' + k + '"]').click();
       open('ask'); h.set('#mk-ask-q', 'Are you coming?'); h.set('#mk-ask-o1', 'Yes'); h.set('#mk-ask-o2', 'Maybe'); h.set('#mk-ask-o3', 'No'); h.check('#mk-ask-guests', true); document.querySelector('#mk-ask-guests').dispatchEvent(new Event('change', { bubbles: true })); done('ask');
