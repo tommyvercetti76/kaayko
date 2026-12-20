@@ -1,7 +1,7 @@
 {
   "label": "KAAYKO",
-  "v": "1788927031340",
-  "note": "Offline fallback for /card. The live copy is in Firestore (kaaykocards); update it with PATCH /admin/cards/:slug as a platform admin, then mirror it here.",
+  "v": "1797798493574",
+  "note": "Offline fallback for /card. The live copy is in Firestore; refresh this with scripts/seed-cards.js --snapshot",
   "cards": [
     {
       "n": 1,
@@ -54,7 +54,7 @@
     {
       "n": 4,
       "slug": "kortex",
-      "name": "Kortex",
+      "name": "kaay.link",
       "hook": "Print it once. Point it anywhere.",
       "host": "kaay.link",
       "url": "https://kaay.link",

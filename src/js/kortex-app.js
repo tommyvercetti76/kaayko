@@ -288,12 +288,12 @@ let lastResult = null;
 /* The headline says what the chosen tab makes: it used to promise "a QR you can change" over Plain QR, which cannot be. */
 const KIND_HEADS = {
   link: 'A QR code you can change.',
-  invite: 'An RSVP link with a guest list.',
+  invite: 'Send one link. See who’s coming.',
   plain: 'A QR code that never changes.'
 };
 const KIND_NOTES = {
   link: '',
-  invite: 'Guests answer In or Out. Only you can open the list.',
+  invite: '',
   plain: 'The address itself as a QR. Its scans are not counted.'
 };
 /* On a touch screen, putting the cursor in a field raises the keyboard over the form the visitor has not yet read. */
@@ -577,7 +577,7 @@ function showResult(r, { live: isLive = false } = {}) {
   const frame = $('qr-frame'); frame.innerHTML = '';
   $('rs-host').hidden = true; $('rs-confirm').hidden = true; setStatus('rs-status', '');
   const isStatic = r.kind === 'static';
-  $('rs-title').textContent = isStatic ? 'Your QR' : (r.link.invite ? 'Your RSVP link is live' : (r.link.status === 'held' ? 'Your QR is being checked' : 'Your QR is live'));
+  $('rs-title').textContent = isStatic ? 'Your QR' : (r.link.invite ? 'Send this to your guests' : (r.link.status === 'held' ? 'Your QR is being checked' : 'Your QR is live'));
   $('rs-static-note').hidden = !isStatic;
   $('rs-make-dynamic').hidden = !isStatic;
   $('rs-open').hidden = isStatic;
@@ -790,7 +790,7 @@ function renderWorkspace(ws, revived) {
   if (!wsLinks.length) list.innerHTML = '<p class="note">No links yet. Press Make another to make the first.</p>';
   wsLinks.forEach(l => {
     const row = document.createElement('button'); row.type = 'button'; row.className = 'link-row'; row.dataset.code = l.code;
-    const dest = l.invite ? 'an invitation' : '→ ' + stripScheme((l.destinations && (l.destinations.web || l.destinations.ios || l.destinations.android)) || '');
+    const dest = l.invite ? 'an RSVP link' : '→ ' + stripScheme((l.destinations && (l.destinations.web || l.destinations.ios || l.destinations.android)) || '');
     row.innerHTML = `<span><span class="link-title">${escapeHtml((l.invite && l.invite.title) || l.title || stripScheme(l.shortUrl))}${stateChip(l)}</span><span class="link-sub">${escapeHtml(stripScheme(l.shortUrl))} ${l.invite ? '· ' : ''}${escapeHtml(dest)}</span></span><span class="link-count">${l.clickCount}<small>${l.clickCount === 1 ? 'scan' : 'scans'}</small></span>`;
     row.addEventListener('click', () => openDetail(l.code));
     list.appendChild(row);
@@ -866,9 +866,9 @@ const ROWS = [
   { id: 'guests', for: 'invite', name: 'Guests', go: 'See',
     value: (c) => ({ on: !!(c.data.answers && c.data.answers.answered), text: answersLine(c.data.answers) }),
     body: (c) => `${answersHtml(c.data.answers)}<p class="hint">The guest list has every name. From it you let people in, take them off, close the answers, and download the list. It opens in a new tab.</p><div class="btn-row" style="margin-top:12px"><button type="button" class="btn small" data-host>Open the guest list</button></div>${rowStatus('guests')}` },
-  { id: 'invite', for: 'invite', name: 'The invitation', go: 'Change',
+  { id: 'invite', for: 'invite', name: 'Event details', go: 'Change',
     value: (c) => ({ on: true, text: window.KaayInvite ? window.KaayInvite.summary(c.link) : (c.link.invite && c.link.invite.title) || '' }),
-    body: (c) => (window.KaayInvite ? window.KaayInvite.editorHtml(c.link) : '<p class="note">The invitation cannot be changed from this page right now.</p>') + rowStatus('invite') },
+    body: (c) => (window.KaayInvite ? window.KaayInvite.editorHtml(c.link) : '<p class="note">The event details cannot be changed from this page right now.</p>') + rowStatus('invite') },
   { id: 'goes', for: 'link', name: 'Goes to', go: 'Change',
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
     body: (c) => `<div class="lp-goes">${field('dt-url', 'Goes to', 'type="url" inputmode="url"', destOf(c.link))}<button type="button" class="btn small" data-save="goes">Save</button></div><p class="hint" style="margin-top:6px">Every scan goes here from the moment you save. The QR does not change.</p>${rowStatus('goes')}` },

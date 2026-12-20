@@ -8,25 +8,25 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.run.app https://*.cloudfunctions.net; base-uri 'self'; form-action 'self'">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <meta name="theme-color" content="#060b1e">
   <style>
-:root { --fg:#ede8df; --muted:rgba(237,232,223,.88); --dim:rgba(237,232,223,.78); --gold:#b5935a; --gold-bright:#d9bd7b; --gold-line:rgba(181,147,90,.28); --ok:#22c55e; --err:#ef4444; --serif:'Cormorant Garamond',Georgia,serif; --display:'Bebas Neue',Impact,sans-serif }
+:root { --fg:#ede8df; --muted:rgba(237,232,223,.88); --dim:rgba(237,232,223,.78); --gold:#b5935a; --gold-bright:#d9bd7b; --gold-line:rgba(181,147,90,.28); --ok:#22c55e; --err:#ef4444; --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; --display:'Bebas Neue',Impact,sans-serif }
 *,*::before,*::after { margin:0; padding:0; box-sizing:border-box }
 html,body { min-height:100%; overflow-x:clip }
-body { font-family:var(--serif); font-weight:500; font-size:1.1rem; color:var(--fg); line-height:1.6; -webkit-font-smoothing:antialiased; background:linear-gradient(180deg,#060b1e 0%,#0a1233 45%,#0a1129 70%,#080808 100%) fixed; padding:24px 16px 64px }
+body { font-family:var(--serif); font-weight:400; font-size:1rem; color:var(--fg); line-height:1.6; -webkit-font-smoothing:antialiased; background:linear-gradient(180deg,#060b1e 0%,#0a1233 45%,#0a1129 70%,#080808 100%) fixed; padding:24px 16px 64px }
 :focus-visible { outline:2px solid var(--gold-bright); outline-offset:3px }
 a { color:var(--gold) }
 main { max-width:860px; margin:0 auto }
 .brand { display:flex; align-items:baseline; gap:10px; margin-bottom:28px }
-.brand b { font-family:var(--display); font-weight:400; font-size:1.9rem; letter-spacing:.14em; line-height:1 } .brand span { font-style:italic; font-size:.8rem; letter-spacing:.26em; text-transform:uppercase; color:var(--gold) }
+.brand b { font-family:var(--display); font-weight:400; font-size:1.9rem; letter-spacing:.14em; line-height:1 } .brand span {  font-size:.8rem; letter-spacing:.26em; text-transform:uppercase; color:var(--gold) }
 .brand a { color:var(--fg); text-decoration:none }
 h1 { font-family:var(--display); font-weight:400; font-size:2.4rem; letter-spacing:.05em; text-transform:uppercase; margin-bottom:6px }
 .lead { color:var(--muted); font-size:1.15rem; max-width:44rem; margin-bottom:28px }
 h2 { font-family:var(--display); font-weight:400; font-size:1.35rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold-bright); margin:36px 0 10px; padding-top:18px; border-top:1px solid var(--gold-line) }
 p, li { color:var(--muted) } ul { padding-left:1.2em } li { margin:4px 0 }
-table { width:100%; border-collapse:collapse; margin:10px 0 6px } th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--gold-line); vertical-align:top } th { font-style:italic; font-weight:500; color:var(--gold); letter-spacing:.08em; text-transform:uppercase; font-size:.85rem }
+table { width:100%; border-collapse:collapse; margin:10px 0 6px } th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--gold-line); vertical-align:top } th {  font-weight:500; color:var(--gold); letter-spacing:.08em; text-transform:uppercase; font-size:.85rem }
 .status { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:12px 0 }
 .tile { padding:14px 16px; border:1px solid var(--gold-line); background:rgba(5,7,14,.55) } .tile b { display:block; font-size:1.5rem; font-family:var(--display); font-weight:400; letter-spacing:.06em } .tile span { font-size:.95rem; color:var(--dim) }
 .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:middle } .dot.ok { background:var(--ok) } .dot.bad { background:var(--err) } .dot.unknown { background:var(--gold) }
@@ -42,6 +42,9 @@ code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; color:var(--go
 .kl-bar nav a:first-child{color:#d9bd7b}
 .kl-bar nav a:hover{color:#fff}
 body{padding-top:80px}
+
+/* 20 Dec 2026: pill buttons, as on kaay.link */
+button[type=submit],.btn-send{border-radius:999px!important;border:0!important;background:linear-gradient(180deg,#f2e0b0 0%,#d9b979 52%,#c69f5e 100%)!important;color:#1b1408!important;font-family:'Plus Jakarta Sans',sans-serif!important;font-weight:600!important;font-size:1rem!important;letter-spacing:0!important;text-transform:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 30px -16px rgba(217,185,121,.8)}
 </style>
 </head>
 <body>

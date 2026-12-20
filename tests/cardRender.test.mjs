@@ -68,7 +68,7 @@ const PINNED = {
   paddlingout: ['9bc106d58993f93f', '44de42e4cf2cdd67'],
   stories:     ['4f356546f9651710', '502cca19a3f2e582'],   // back re-pinned when the coyote became the Forge orca
   forge:       ['2da71419f1d6d133', 'd908a3733e05a546'],
-  kortex:      ['9e8838d7a584c564', '7eaf6ff60c868bd7'],
+  kortex:      ['4572020045776f99', '0043d0bad9fdb292'],
   kaayko:      ['49b36fd9a9a2cb1e', '16d6c31adcae9f83'],
   alumni:      ['14a94fe6a546b0fb', '57a54d9fed3fb0c2'],
 };
@@ -184,7 +184,8 @@ test('SCREEN — the web card prints no address, no hairline and no back edge', 
   for (const c of idx.cards) {
     for (const [mode, f, b] of screenFaces(c)) {
       for (const [face, svg] of [['front', f], ['back', b]]) {
-        assert.ok(!svg.includes(`>${hostOf(c)}<`), `${c.slug} ${mode} ${face}: address still drawn`);
+        // kaay.link's card is named after its own address (20 Dec 2026), so there the name is not the address line.
+        if (hostOf(c).toLowerCase() !== String(c.name).toLowerCase()) assert.ok(!svg.includes(`>${hostOf(c)}<`), `${c.slug} ${mode} ${face}: address still drawn`);
         assert.ok(!/stroke-width="0\.9"/.test(svg), `${c.slug} ${mode} ${face}: hairline still drawn`);
       }
       assert.ok(!/<rect x="0" y="0" width="8"/.test(b), `${c.slug} ${mode}: back edge still drawn`);

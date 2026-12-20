@@ -28,6 +28,20 @@
   $('iv-start').value = local(sat);
   $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000));
   keepEndAfterStart('iv-start', 'iv-end');
+
+  /* What a guest will see, drawn as the host types (20 Dec 2026: the form alone did not say what an RSVP link is). */
+  const DAY = { weekday: 'long', month: 'long', day: 'numeric' }, HOUR = { hour: 'numeric', minute: '2-digit' };
+  function paintPreview() {
+    const box = $('iv-prev'); if (!box) return;
+    const t = $('iv-title').value.trim(), st = new Date($('iv-start').value), area = $('iv-area').value.trim();
+    const when = Number.isNaN(st.getTime()) ? '' : st.toLocaleDateString(undefined, DAY) + ' · ' + st.toLocaleTimeString(undefined, HOUR).replace(':00', '');
+    $('ivp-when').textContent = [when, area].filter(Boolean).join(' · ');
+    $('ivp-title').textContent = t || 'Your event';
+    $('ivp-title').classList.toggle('is-empty', !t);
+    $('ivp-addr').textContent = 'kaay.link/' + ($('iv-name').value.trim() || '…');
+    const th = form.querySelector('input[name="iv-theme"]:checked'); box.dataset.theme = th ? th.value : 'night';
+  }
+  form.addEventListener('input', paintPreview); form.addEventListener('change', paintPreview);
   /* Ends sits in the fold, so the maker says it under Starts, and until the host sets an end themself it stays four
      hours after the start. It used to stay on its first Saturday when the start moved EARLIER, which made a week-long event. */
   let endTouched = false;
@@ -127,9 +141,9 @@
       session: (guestSession() || {}).token || '',
       body: { code: (nameTouched || nameOk) ? (nameEl.value.trim() || undefined) : undefined, website: $('iv-website').value || undefined, invite: { ...r.value, reveal: r.value.reveal || undefined } }
     });
-    btn.disabled = false; btn.textContent = 'Make my invitation';
+    btn.disabled = false; btn.textContent = 'Make my RSVP link';
     if (!ok) {
-      setAlert('iv-alert', 'error', friendly(data, 'Could not make the invitation. Please try again.'));
+      setAlert('iv-alert', 'error', friendly(data, 'Could not make the RSVP link. Please try again.'));
       if (data && (data.code === 'ALREADY_EXISTS' || data.code === 'INVALID_CODE')) { $('iv-more').open = true; nameEl.focus(); checkName(); }
       return;
     }
@@ -143,8 +157,10 @@
       delete $('rs-host-copy').dataset.label;
     }
     form.reset(); nameTouched = false; nameOk = false; checkSeq++; say('Leave empty for a random one.', '');
-    $('iv-start').value = local(sat); $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000)); $('iv-pass-field').hidden = true; $('iv-more').open = false; endTouched = false; sayEnd();
+    $('iv-start').value = local(sat); $('iv-end').value = local(new Date(sat.getTime() + 4 * 3600000)); $('iv-pass-field').hidden = true; $('iv-more').open = false; endTouched = false; sayEnd(); paintPreview();
   });
+
+  paintPreview();
 
   /* ── on an invitation's own page (kortex-app.js draws the row; this fills it) ── */
   const THEMES = [['night', 'Night'], ['vice', 'Neon'], ['sun', 'Sun'], ['paper', 'Paper']];

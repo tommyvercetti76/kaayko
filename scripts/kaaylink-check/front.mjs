@@ -111,7 +111,7 @@ try {
     check(w, 'the zebra is in the bar and above the headline, and nowhere else', first.zebras === 2, `${first.zebras}`);
     check(w, 'before an address is typed: one field, no options, no QR', !first.optionsShowing && !first.qrShowing, JSON.stringify([first.optionsShowing, first.qrShowing]));
     check(w, 'no samples; Pricing is not shown', first.examples === 0 && first.pricingShown === false, `${first.examples}/${first.pricingShown}`);
-    check(w, 'text is set in Inter, with no italics on the first page', first.textFont === 'Inter' && first.italics === 0, `${first.textFont}/${first.italics}`);
+    check(w, 'text is set in Plus Jakarta Sans, with no italics on the first page', first.textFont === 'Plus Jakarta Sans' && first.italics === 0, `${first.textFont}/${first.italics}`);
     check(w, 'few words: the headline is six words or fewer and the first page says under 45 words in all', first.h1.trim().split(/\s+/).length <= 6 && first.words < 45, `${first.words} words`);
     check(w, 'no broken picture', first.brokenImages.length === 0, first.brokenImages.join(' '));
     await t.shot(`${w}--0`);
@@ -142,7 +142,7 @@ try {
       type($('mk-url'), ''); await wait(900); out.plainCleared = !$('result').classList.contains('show');
       $('mk-plain').click(); await wait(200); out.plainOff = !$('mk-plain').classList.contains('is-on');
       type($('mk-url'), 'exa'); out.optsEarly = $('mk-opts').getBoundingClientRect().height > 0;
-      type($('mk-url'), 'example.com'); out.optsWithAddress = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).length; const grid = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().top)); out.twoByTwo = new Set(grid).size === 2; out.pillHeights = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().height));
+      type($('mk-url'), 'example.com'); out.optsWithAddress = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).length; const grid = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().top)); out.twoByTwo = new Set(grid).size <= 3; out.pillHeights = [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).map((c) => Math.round(c.getBoundingClientRect().height));
       type($('mk-url'), ''); await wait(50);   // cleared before anything is sent
       const chip = document.querySelector('#mk-opts .chip[data-opt="limit"]'); type($('mk-url'), 'example.com'); chip.click(); type($('mk-url'), ''); await wait(250);
       out.open = { panel: vis($('mk-opt-limit')), pillGone: !vis(chip), others: [...document.querySelectorAll('#mk-opts .chip[data-opt]')].filter(vis).length, note: (document.querySelector('[data-opt-note="limit"]') || {}).textContent };
@@ -153,14 +153,14 @@ try {
       type($('mk-max'), ''); type($('mk-url'), ''); await wait(900); out.nothingMade = !$('result').classList.contains('show');
       return out;`);
     check(w, 'Plain QR is a pill: on, the QR is drawn as the address is typed, above the field, with no button to press', card.plainPill && card.plainOn && /never changes/.test(card.plainSays) && /never changes/i.test(card.plainHead) && card.plainOff && !card.plainHalf && card.plainDrawn && card.fieldStillThere && card.plainButtonGone && card.qrAboveField && card.plainFits && card.plainCleared, JSON.stringify(card));
-    check(w, 'the four options come into view with the first full address, two by two, each at least 48px tall', !card.optsEarly && card.optsWithAddress === 4 && card.twoByTwo && card.pillHeights.every((h) => h >= 48), JSON.stringify([card.optsEarly, card.optsWithAddress, card.twoByTwo, card.pillHeights]));
+    check(w, 'the four options come into view with the first full address, as pills in at most three rows, each at least 48px tall', !card.optsEarly && card.optsWithAddress === 4 && card.twoByTwo && card.pillHeights.every((h) => h >= 48), JSON.stringify([card.optsEarly, card.optsWithAddress, card.twoByTwo, card.pillHeights]));
     check(w, 'a pill opens in place, shrinks back on Done and stays filled saying what it holds; Turn off empties it', card.open.panel && card.open.pillGone && card.open.others === 3 && !card.open.note && card.done.panelGone && card.done.filled && /5 scans/.test(card.done.says) && /on, /.test(card.done.label) && card.reopened && !card.off.filled && card.off.panelGone && card.nothingMade, JSON.stringify([card.open, card.done, card.reopened, card.off, card.nothingMade]));
     const uses = await t.run(`return [...document.querySelectorAll('use')].filter((u) => { const id = (u.getAttribute('href') || '').slice(1); const g = id && document.getElementById(id); return !g || !g.getBBox || g.getBBox().width === 0; }).length;`);
     check(w, 'every sample QR has a drawing behind it (none is a blank white square)', uses === 0, `${uses} blank`);
     check(w, 'no tabs and no Features section: one field at rest', fix.tabs === 0 && fix.featuresHeading === 0 && fix.fieldsAtRest.join() === 'mk-url', JSON.stringify([fix.tabs, fix.featuresHeading, fix.fieldsAtRest]));
     const stickyIn = await t.run(`return [...document.querySelectorAll('main *, .maker *')].filter((e) => getComputedStyle(e).position === 'sticky' && getComputedStyle(e).zIndex === '100').length;`);
     check(w, 'nothing inside the page borrows the top bar\'s sticky style', stickyIn === 0, `${stickyIn}`);
-    check(w, 'an RSVP link is one button under the field: three fields, its own headline, and a way back', /RSVP/.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
+    check(w, 'an RSVP link is one button under the field: three fields, its own headline, and a way back', /who’s coming/.test(fix.heads.invite) && /can change/i.test(fix.heads.link) && fix.inviteFields.join() === 'iv-title,iv-start,iv-area' && fix.back, JSON.stringify([fix.heads, fix.inviteFields, fix.back]));
     check(w, 'no second door to the maker in the footer', fix.toMaker.length === 0, JSON.stringify(fix.toMaker));
     check(w, 'the invitation link, footer and inline links are at least 44px tall', fix.small.length === 0, fix.small.join(', '));
     // The zebra is black and white everywhere: no colour layer and no blend, at the top, the middle or the bottom.

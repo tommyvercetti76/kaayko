@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>kaay.link — links, QR codes and invitations you can change</title>
+  <title>kaay.link — QR codes and RSVP links you can change</title>
   <meta name="description" content="Paste an address, get a QR code and a short kaay.link address. No account. Change where it goes after it is printed, send night scans somewhere else, and see every scan. Free.">
   <meta name="author" content="KAAYKO">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
@@ -12,13 +12,13 @@
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaay.link/">
-  <meta property="og:title" content="kaay.link — links, QR codes and invitations you can change">
+  <meta property="og:title" content="kaay.link — QR codes and RSVP links you can change">
   <meta property="og:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
   <meta property="og:image" content="https://kaay.link/assets/kortex-og-image.png">
   <meta property="og:site_name" content="kaay.link">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="kaay.link — links, QR codes and invitations you can change">
+  <meta name="twitter:title" content="kaay.link — QR codes and RSVP links you can change">
   <meta name="twitter:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
   <meta name="twitter:image" content="https://kaay.link/assets/kortex-twitter-card.png">
 
@@ -51,7 +51,7 @@
         "url": "https://kaay.link/",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
-        "description": "QR codes, short links and invitations on kaay.link whose destination can be changed after printing, with a night address, phone-specific addresses, scan limits, safety checks and scan counts. No account needed.",
+        "description": "QR codes, short links and RSVP links on kaay.link whose destination can be changed after printing, with a night address, phone-specific addresses, scan limits, safety checks and scan counts. No account needed.",
         "publisher": { "@id": "https://kaayko.com/#organization" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "description": "Free, no account: unlimited plain QR codes, 25 links you can change, 7 days of scan detail, lifetime totals" },
         "featureList": [
@@ -78,8 +78,8 @@
   <link rel="dns-prefetch" href="https://api-vwcc5j4qda-uc.a.run.app">
   <!-- The type arrives when it arrives. As a plain stylesheet it held the first paint: with fonts.googleapis.com
        unreachable (a DNS outage, 26 Nov 2026) the page stayed blank until the request timed out. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
   <noscript><style>.feat{display:block!important}.feat-card[hidden]{visibility:visible!important;margin-top:22px}</style></noscript>
 
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=2">
@@ -887,11 +887,54 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 #ws-key-block .btn-row, #ws-newkey .btn-row, #ws-danger .btn-row { margin-top:10px }
 .top-nav #nav-new { color:var(--gold-bright) }
 html.at-maker .top-nav #nav-new { display:none }
+/* 20 Dec 2026: no italics anywhere on this page, the shared scan views (kortex-views.css) included. */
+body * { font-style:normal !important }
 .rs-next { display:flex; flex-wrap:wrap; gap:0 22px; margin-top:6px } .rs-next .link { min-height:44px }
 #rs-expiry { display:none !important }
 .row-go { text-decoration:none !important; font-size:1.3rem !important; font-weight:400 !important; color:var(--muted) !important; transition:transform .15s }
 .row[data-open="true"] .row-go { transform:rotate(90deg) }
 .foot nav { gap:0 22px }
+
+/* ══ 20 Dec 2026, evening (Rohan: "fonts are now too basic", "buttons too boxy, not premium at all").
+   Text, labels and buttons are Plus Jakarta Sans; Cormorant stays for the big headline, Bebas only for the
+   wordmark and the footer mark. Every button, the address row and every option is a pill. ══ */
+:root { --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif }
+body { font-weight:400 }
+.btn { font-family:var(--serif); font-weight:600; font-size:.98rem; letter-spacing:-.005em; text-transform:none; border-radius:999px; min-height:48px; padding:0 24px; border:0;
+  background:linear-gradient(180deg,#f2e0b0 0%,#d9b979 52%,#c69f5e 100%); color:#1b1408;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(90,60,10,.25), 0 14px 30px -16px rgba(217,185,121,.8) }
+.btn:hover:not(:disabled) { background:linear-gradient(180deg,#f7e8c2 0%,#e2c487 52%,#cfa865 100%) }
+.btn.small { min-height:44px; padding:0 18px; font-size:.92rem }
+.btn.second { background:rgba(237,232,223,.06); border:1px solid rgba(237,232,223,.16); color:var(--fg); box-shadow:inset 0 1px 0 rgba(255,255,255,.06) }
+.btn.second:hover:not(:disabled) { background:rgba(237,232,223,.11); border-color:rgba(237,232,223,.3) }
+.btn.danger { background:none; border:1px solid var(--danger-line); color:var(--danger); box-shadow:none }
+.go-row { border-radius:999px; padding:6px 6px 6px 12px }
+.go-row .btn { border-radius:999px; padding:0 22px }
+.field-input, .field-select { border-radius:14px }
+.go-row .field-input { border-radius:0 }
+.field-label, .label, .opts-say, .mini-list h4 { font-family:var(--serif); font-weight:600; font-size:.92rem; letter-spacing:0; text-transform:none; color:var(--fg) }
+.code-label { font-family:var(--serif); font-weight:600; font-size:.78rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim) }
+.rs-title, h2 { font-family:var(--serif); font-weight:700; letter-spacing:-.015em; text-transform:none }
+.rs-title { font-size:1.3rem }
+#mk-opts > .chips { display:flex !important; flex-wrap:wrap; gap:8px }
+#mk-opts .chip { width:auto; min-height:48px; padding:6px 16px 6px 8px; border-radius:999px; white-space:nowrap; font-size:.95rem }
+#mk-opts #mk-plain { flex:1 1 100%; white-space:normal }
+#mk-opts .opt { flex:1 1 100% }
+@media (max-width:359px) { #mk-opts .chip { font-size:.86rem; padding:6px 10px 6px 6px; gap:5px } #mk-opts .chip::before { width:20px; height:20px } }
+/* the RSVP maker shows what a guest will get, as it is filled in */
+.iv-prev { position:relative; margin:4px 0 18px; padding:18px 18px 16px; border-radius:18px; background:#0a0d1c; color:#f3f1ea; --a1:#e3c887; --a2:#b5935a; --on:#17130a;
+  border:1px solid rgba(237,232,223,.12); box-shadow:0 20px 50px -30px rgba(0,0,0,.9); overflow:hidden }
+.iv-prev[data-theme="vice"] { background:#07060f; --a1:#ff2d95; --a2:#ff7a3d; --on:#180810 }
+.iv-prev[data-theme="sun"] { background:#fff8ef; color:#1d1a14; --a1:#ff5a36; --a2:#ffab1a; --on:#fff; border-color:transparent }
+.iv-prev[data-theme="paper"] { background:#f4f1ea; color:#141414; --a1:#141414; --a2:#141414; --on:#f4f1ea; border-color:transparent }
+.iv-prev-tag { display:block; margin:0 0 10px; font-size:.7rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; opacity:.55 }
+.iv-prev-when { margin:0; font-family:'Bebas Neue',Impact,sans-serif; font-size:1rem; letter-spacing:.06em; opacity:.85 }
+.iv-prev-title { margin:2px 0 0; font-family:'Bebas Neue',Impact,sans-serif; font-size:clamp(1.9rem,7vw,2.4rem); line-height:.95; letter-spacing:.02em; overflow-wrap:anywhere }
+.iv-prev-title.is-empty { opacity:.35 }
+.iv-prev-btns { display:flex; gap:8px; margin-top:14px }
+.iv-prev-btns span { flex:1; display:grid; place-items:center; height:38px; border-radius:10px; font-family:'Bebas Neue',Impact,sans-serif; font-size:1.05rem; letter-spacing:.08em; border:1px solid currentColor; opacity:.7 }
+.iv-prev-btns span:first-child { background:linear-gradient(100deg,var(--a1),var(--a2)); color:var(--on); border-color:transparent; opacity:1 }
+.iv-prev-addr { margin:12px 0 0; font-family:var(--mono); font-size:.84rem; opacity:.7; overflow-wrap:anywhere }
   </style>
 </head>
 
@@ -912,7 +955,7 @@ html.at-maker .top-nav #nav-new { display:none }
 
 <!-- ═══ THE FRONT PAGE: make something; see what it can do ═══ -->
 <main id="visitor">
-  <section class="wrap hero" id="make" aria-label="Make a QR code, a link or an invitation">
+  <section class="wrap hero" id="make" aria-label="Make a QR code or an RSVP link">
     <div class="hero-say">
       <div class="zeb zc"><img src="/assets/kaaylink/zebra.webp?v=2" alt="The kaay.link zebra" width="880" height="775" fetchpriority="high" decoding="async"><span class="zeb-scan" aria-hidden="true"></span></div>
       <h1 id="hero-h">A QR code you can change.</h1>
@@ -989,12 +1032,19 @@ html.at-maker .top-nav #nav-new { display:none }
         <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
-        <p class="alt-make"><button type="button" class="btn second" id="to-invite">Make an RSVP link</button></p>
+        <p class="alt-make"><button type="button" class="btn second" id="to-invite">Collect RSVPs</button></p>
         <p class="hint maker-foot" id="mk-foot">Safety-checked as you make it. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
       </form>
 
       <form id="invite-form" autocomplete="off" novalidate hidden>
         <p class="alt-make alt-back"><button type="button" class="link" id="to-link">‹ Make a QR</button></p>
+        <div class="iv-prev" id="iv-prev" data-theme="night" aria-hidden="true">
+          <span class="iv-prev-tag">What guests see</span>
+          <p class="iv-prev-when" id="ivp-when"></p>
+          <p class="iv-prev-title" id="ivp-title"></p>
+          <div class="iv-prev-btns"><span>I'm in</span><span>Can't make it</span></div>
+          <p class="iv-prev-addr" id="ivp-addr"></p>
+        </div>
         <div class="field">
           <label class="field-label" for="iv-title">What is it?</label>
           <input class="field-input" type="text" id="iv-title" maxlength="80" placeholder="Game night. Bring snacks.">
@@ -1082,8 +1132,8 @@ html.at-maker .top-nav #nav-new { display:none }
             <p class="status" id="rs-status"></p>
           </div>
           <div class="code-card" id="rs-host" hidden>
-            <div class="code-label">Guest list link</div>
-            <p class="note">For a co-host. Shown once.</p>
+            <div class="code-label">Your guest list</div>
+            <p class="note">Private. Also in My links.</p>
             <div class="code-value host-url" id="rs-host-url"></div>
             <div class="code-actions">
               <button type="button" class="btn second small" id="rs-host-copy">Copy this link</button>
@@ -1286,7 +1336,7 @@ html.at-maker .top-nav #nav-new { display:none }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261220a"></script>
-<script src="/js/kaaylink-invite.js?v=20261209b"></script>
+<script src="/js/kortex-app.js?v=20261220c"></script>
+<script src="/js/kaaylink-invite.js?v=20261220c"></script>
 </body>
 </html>
