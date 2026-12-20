@@ -78,8 +78,8 @@
   <link rel="dns-prefetch" href="https://api-vwcc5j4qda-uc.a.run.app">
   <!-- The type arrives when it arrives. As a plain stylesheet it held the first paint: with fonts.googleapis.com
        unreachable (a DNS outage, 26 Nov 2026) the page stayed blank until the request timed out. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap"></noscript>
   <noscript><style>.feat{display:block!important}.feat-card[hidden]{visibility:visible!important;margin-top:22px}</style></noscript>
 
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=2">
@@ -115,7 +115,10 @@
   --fg:#ede8df; --muted:rgba(237,232,223,.82); --dim:rgba(237,232,223,.66);
   --gold:#cdab6b; --gold-bright:#e6cd92; --gold-ink:#17120a; --gold-line:rgba(205,171,107,.42);
   --danger:#f29384; --danger-line:rgba(242,147,132,.5); --ok:#93d6a4; --err:#f6a195;
-  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  /* --serif is the TEXT face. It was Cormorant Garamond until 20 Dec 2026 (Rohan: hard to read); it is Inter now, and
+     the old serif is kept for the one big headline only (--head). The name stays so every rule follows. */
+  --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --head:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --display:'Bebas Neue',Impact,'Arial Narrow',sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   --w:1040px; --gut:16px; --r:6px; --top:56px;
@@ -123,8 +126,8 @@
   --gold-dim:rgba(205,171,107,.84); --faint:rgba(237,232,223,.5); --surface:#0c1226;
 }
 *,*::before,*::after { margin:0; padding:0; box-sizing:border-box }
-html { font-size:112.5%; -webkit-text-size-adjust:100%; scroll-padding-top:calc(var(--top) + 16px); overflow-x:clip }
-body { font-family:var(--serif); font-weight:500; font-size:1rem; line-height:1.5; color:var(--fg); -webkit-font-smoothing:antialiased; font-variant-numeric:lining-nums;
+html { font-size:100%; -webkit-text-size-adjust:100%; scroll-padding-top:calc(var(--top) + 16px); overflow-x:clip }
+body { font-family:var(--serif); font-weight:400; font-size:1rem; line-height:1.5; color:var(--fg); -webkit-font-smoothing:antialiased; font-variant-numeric:lining-nums;
   background:#070b18 linear-gradient(180deg,#0a1130 0,#0a1233 360px,#080d22 900px,#070b18 1500px) no-repeat; min-height:100vh; overflow-x:clip }
 img, canvas, svg { max-width:100% }
 [hidden] { display:none !important }
@@ -144,13 +147,13 @@ button, input, select, textarea { font:inherit; color:inherit }
 .sec > .lead { margin-bottom:20px }
 
 /* ── type ── */
-h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.7rem,6.2vw,2.5rem); line-height:1.12; letter-spacing:-.005em }
+h1 { font-family:var(--head); font-weight:600; font-size:clamp(1.7rem,6.2vw,2.5rem); line-height:1.12; letter-spacing:-.005em }
 h2 { font-family:var(--display); font-weight:400; font-size:clamp(1.7rem,4.6vw,2.1rem); line-height:1.05; letter-spacing:.04em; text-transform:uppercase }
 h3 { font-family:var(--serif); font-weight:600; font-size:1.22rem; line-height:1.25 }
 p { max-width:62ch }
 .lead { color:var(--muted); font-size:1.06rem }
 .small { font-size:.94rem; color:var(--muted) }
-.hint { font-style:italic; font-size:.94rem; color:var(--dim); line-height:1.4 }
+.hint { font-size:.9rem; color:var(--dim); line-height:1.4 }
 .label { display:block; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
 .mono { font-family:var(--mono); font-size:.92em; letter-spacing:0 }
 strong, b { font-weight:600 }
@@ -198,7 +201,7 @@ button.link { background:none; border:0; min-height:44px; padding:0 2px; font-we
 input[type="time"], input[type="date"], input[type="datetime-local"] { color-scheme:dark }
 input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .field-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
-.field-help { margin-top:6px; font-style:italic; font-size:.94rem; color:var(--dim); line-height:1.4 }
+.field-help { margin-top:6px; font-size:.9rem; color:var(--dim); line-height:1.4 }
 .check { display:flex; gap:12px; align-items:center; min-height:48px; cursor:pointer; color:var(--fg) }
 .check input { width:24px; height:24px; accent-color:var(--gold); flex:none }
 .go-row { display:flex; gap:10px; align-items:flex-end }
@@ -255,7 +258,6 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .can-name { font-weight:600; line-height:1.3 }
 .can-name span { font-weight:500; color:var(--muted) }
 .can-go { color:var(--gold); font-size:1.5rem; line-height:1; flex:none }
-#feature-slot:not(:empty) { margin-top:24px }
 
 /* three real examples: on a phone the picture sits beside the words, so three fit in a screen */
 .cases { display:grid; gap:14px }
@@ -264,12 +266,7 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .case-pic img { display:block; width:100%; height:auto }
 .case-say { display:grid; gap:6px; justify-items:start }
 .case p { color:var(--muted); font-size:.94rem; line-height:1.35 }
-#example-slot:not(:empty) { margin-top:24px }
 /* it stays in view while the example is scrolled, so what you are looking at is never unexplained */
-.example-bar { position:sticky; top:calc(var(--top) + 8px); z-index:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:12px; padding:8px 8px 8px 14px; border:1px solid var(--gold-line); border-radius:var(--r); background:var(--plate-2); flex-wrap:nowrap }
-.example-bar p { font-size:.94rem; line-height:1.3; color:var(--fg); flex:1 1 auto; min-width:0 }
-.example-bar .btn { flex:none }
-html.ex-open { scroll-padding-top:calc(var(--top) + 96px) }
 
 /* pricing */
 .plans { display:grid; gap:16px; align-items:stretch }
@@ -523,7 +520,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 #visitor { background:radial-gradient(900px 420px at 50% -80px, rgba(205,171,107,.13), transparent 70%) }
 .hero { display:block; padding-top:36px }
 .hero-say { position:static; padding:0; max-width:760px; margin:0 auto 24px; text-align:center }
-.hero h1 { font-size:clamp(2.1rem,8.4vw,3.5rem); line-height:1.04; letter-spacing:-.015em; text-wrap:balance }
+.hero h1 { font-size:clamp(2.3rem,9.4vw,3.9rem); line-height:1.04; letter-spacing:-.015em; text-wrap:balance }
 .hero-say .lead { margin-top:12px; font-size:1.12rem; color:var(--gold-bright) }
 .maker { max-width:680px; margin:0 auto; border-radius:18px; border-color:var(--line-soft); box-shadow:0 30px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(205,171,107,.06) }
 .maker .seg { display:flex; width:max-content; max-width:100%; margin:0 auto 18px; padding:4px; gap:2px; border-radius:999px; border-color:var(--line-soft) }
@@ -599,7 +596,6 @@ details.fold > .fold-in { padding:4px 14px 16px }
 @keyframes zeb-scan-make { from { transform:translateY(-110%) } to { transform:translateY(400%) } }
 .ps-none { display:flex; align-items:center; gap:12px }
 .ps-none::before { content:""; flex:none; width:44px; height:44px; background:url(/assets/kaaylink/zebra-head.webp?v=2) center/contain no-repeat }
-.foot-zeb { display:block; width:64px; height:auto; margin:0 0 6px; opacity:.9; transform:scaleX(-1) }
 @media (prefers-reduced-motion:reduce) { .zeb-scan::before, .zeb:hover .zeb-scan::before, .zeb:active .zeb-scan::before, .zeb.is-scan .zeb-scan::before { animation:none } }
 /* ── motion, 9 Dec 2026: the page answers the scroll. Every rule here is an extra: with no support, with reduced
    motion, or with scripts off, everything is simply there. Only transform and opacity move, so a slow phone
@@ -736,7 +732,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
    ink. Two flat layers cut to the zebra's shape do it: one turns the black into --zeb-a (screen), one turns the white
    into --zeb-b (multiply). kortex-app.js sets the two colours from how far down the page you are, in steps, so a slow
    phone repaints a few small pictures a few dozen times, not every frame. With scripts off it stays black and white. ── */
-.zc { position:relative; isolation:isolate } .zc.feat-zeb, .zc.foot-zeb { position:absolute }
+.zc { position:relative; isolation:isolate } .zc.feat-zeb { position:absolute }
 span.zc { display:block }
 .zc > img { display:block; width:100%; height:auto }
 /* The zebra is black and white everywhere: no colour layers. */
@@ -746,26 +742,6 @@ span.zc { display:block }
 /* ── the sample, 9 Dec 2026 (Rohan: "the sample display is pathetic"). A sample used to open the owner's whole
    settings page, read-only: a screen and a half of rows whose "Change" did nothing. It is now one card: the printed
    tag with the link's real QR, what a scan does, what the owner sees, and one button. ── */
-#sample-dlg { width:min(340px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; border:1px solid var(--gold-line); border-radius:var(--r-lg,16px); background:#0d142b; color:var(--fg); overflow:auto }
-#sample-dlg::backdrop { background:rgba(4,7,18,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px) }
-html:has(#sample-dlg[open]) { overflow:hidden }
-#sample-dlg:focus, #sample-dlg:focus-visible { outline:none }
-#example-slot:not(:empty) { margin:0 }
-#example-slot > .note, #example-slot > .alert { margin:28px 22px }
-.smp { position:relative; display:grid; justify-items:center; gap:14px; padding:26px 22px 22px; text-align:center }
-.smp .feat-x { position:absolute; top:4px; right:12px }
-.smp-tag { width:min(196px, 62vw); padding:10px; border-radius:12px; background:#fff }
-.smp-tag img { display:block; width:100%; height:auto; aspect-ratio:1 }
-.smp-short { font-family:var(--mono); font-size:.86rem; color:var(--gold-bright); overflow-wrap:anywhere }
-.smp h3 { font-family:var(--serif); font-weight:600; font-size:1.35rem; line-height:1.15; color:#fff }
-.smp-meta { color:var(--muted); font-size:.98rem; line-height:1.35 }
-.smp .btn { width:100% }
-.smp-pick { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:none; color:var(--fg); font:inherit; font-size:.98rem; cursor:pointer; white-space:nowrap }
-.smp-pick:hover, .smp-pick:focus-visible { border-color:var(--gold); color:#fff }
-.samples { gap:8px !important } .samples .label { flex:0 0 100%; text-align:center; margin-bottom:2px }
-.samples { display:grid !important; grid-template-columns:repeat(3,auto); justify-content:center } .samples .label { grid-column:1 / -1 } .samples #cases { display:none }
-@media (max-width:419px) { .smp-pick { padding:0 11px; font-size:.92rem } .samples { gap:6px !important } }
-@media (max-width:359px) { .smp-pick { padding:0 8px; font-size:.84rem; min-height:44px } .samples { gap:4px !important } }
 
 /* ── audit fixes, 9 Dec 2026 (rated 6.5/10; Rohan: "yes, fix 1 to 5"): the maker lands under the bar with its address
    field showing; with an add-on open there is ONE make button, under the fields; everything pressed is 44px tall. ── */
@@ -790,11 +766,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .btn.danger { background:none; border-color:var(--danger-line); box-shadow:none }
 .btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
 .go-row .btn { padding-top:0; padding-bottom:0 }
-.example-bar { border-color:var(--line); border-radius:14px; background:rgba(13,20,43,.92); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px) }
-.example-bar p { display:flex; align-items:center; gap:10px }
-.example-bar p::before { content:""; flex:none; width:30px; height:30px; background:url(/assets/kaaylink/zebra-head.webp?v=2) center/contain no-repeat }
-/* a sample link is for looking: what would change it is not drawn */
-.is-sample .btn { display:none }
 /* the zebra again, between the sections */
 .sec-zeb { display:block; width:92px; height:auto; margin:56px auto -28px; opacity:.95 } .sec-zeb.flip { transform:scaleX(-1) }
 /* ── 8 Dec 2026, second pass (Rohan): samples are plain QR tags, because kaay.link makes the code, not the artwork;
@@ -827,7 +798,6 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .foot { margin-top:120px; padding:0 0 36px; border-top:0; position:relative }
 .foot-ground { position:relative; height:14px; margin-bottom:34px;
   background:repeating-linear-gradient(90deg,#ede8df 0 3px,transparent 3px 7px,#ede8df 7px 9px,transparent 9px 16px,#ede8df 16px 22px,transparent 22px 26px,#ede8df 26px 27px,transparent 27px 33px); opacity:.9 }
-.foot-zeb { position:absolute; right:max(16px,calc(50% - 520px)); bottom:100%; width:clamp(96px,22vw,150px); height:auto; margin:0 0 -2px; opacity:1; transform:none }
 .foot-in { display:grid; gap:14px }
 .foot-brand { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap }
 .foot-mark { font-family:var(--display); font-size:clamp(2.4rem,11vw,4.4rem); letter-spacing:.08em; line-height:.9; color:#fff }
@@ -840,14 +810,11 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 /* One job on the first screen: the add-ons show in the maker only once one has been asked for (from Features). */
 #mk-opts:not(.has-opt) { margin:0; padding:0; border:0 }
 #mk-opts:not(.has-opt) > .opts-say, #mk-opts:not(.has-opt) > .chips { display:none }
-.samples { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 18px; max-width:none; margin:18px auto 0 }
-.samples .label { color:var(--dim) } .samples .link { min-height:44px }
 #rs-another { min-height:44px; padding:0 6px }
 /* A link's page: the address it goes to is a field at the top, and the QR is shown once. */
 .row.flat { border:0; padding:0; margin:0 0 16px; background:none } .row.flat .row-body { padding:0; background:none; border-top:0 }
 .lp-goes { display:flex; gap:10px; align-items:flex-end } .lp-goes .field { flex:1 1 auto; margin:0; min-width:0 }
 .row.tool { border:0; background:none; margin:0 } .row.tool[data-open="false"] { display:none } .row.tool .row-body { padding:6px 16px 18px; margin:0 0 16px; border:1px solid var(--line); border-radius:10px; background:var(--plate) }
-.is-sample .lp-goes input { pointer-events:none }
 .detail:has(.row.tool[data-open="true"]) .lp-qr .qr-frame { display:none }
 @media (prefers-reduced-motion:reduce) { .can-row, .go-row, .tag { transition:none } .can-row:hover { transform:none } }
 
@@ -1022,7 +989,7 @@ html.at-maker .top-nav #nav-new { display:none }
         <button type="submit" class="btn wide" id="mk-submit-2" style="margin-top:14px" hidden>Make my QR</button>
         <input class="honey" type="text" name="website" id="mk-website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div id="mk-alert" class="alert" role="alert"></div>
-        <p class="alt-make"><button type="button" class="link" id="to-invite">Make an invitation</button></p>
+        <p class="alt-make"><button type="button" class="btn second" id="to-invite">Make an RSVP link</button></p>
         <p class="hint maker-foot" id="mk-foot">Safety-checked as you make it. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
       </form>
 
@@ -1080,7 +1047,7 @@ html.at-maker .top-nav #nav-new { display:none }
         </details>
         <input type="text" id="iv-website" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <div class="alert" id="iv-alert" role="alert"></div>
-        <button type="submit" class="btn wide" id="iv-submit">Make my invitation</button>
+        <button type="submit" class="btn wide" id="iv-submit">Make my RSVP link</button>
       </form>
 
       <!-- what you made -->
@@ -1143,15 +1110,6 @@ html.at-maker .top-nav #nav-new { display:none }
     </div>
   </section>
 
-  <section class="wrap sec" id="features" aria-label="Samples">
-    <p class="samples" id="examples"><span id="cases"></span><span class="label">Samples</span>
-      <button type="button" class="smp-pick" data-example="KX-DEMO-LAKE">Lake sign</button>
-      <button type="button" class="smp-pick" data-example="KX-DEMO-SHELF">Shop counter</button>
-      <button type="button" class="smp-pick" data-example="KX-DEMO-BAITHAK">Event poster</button>
-    </p>
-    <dialog id="sample-dlg" aria-label="Sample"><div id="example-slot" aria-live="polite"></div></dialog>
-    <div id="feature-slot" aria-live="polite"></div>
-  </section>
 
 
   <section class="wrap sec" id="pricing" aria-labelledby="pricing-h" hidden>
@@ -1311,7 +1269,7 @@ html.at-maker .top-nav #nav-new { display:none }
 </main>
 
 <footer class="foot">
-  <div class="foot-ground" aria-hidden="true"><span class="zc foot-zeb"><img src="/assets/kaaylink/zebra.webp?v=2" alt="" width="880" height="775" loading="lazy" decoding="async"></span></div>
+  <div class="foot-ground" aria-hidden="true"></div>
   <div class="wrap foot-in">
     <div class="foot-brand">
       <span class="foot-mark">KAAY.LINK</span>
@@ -1328,7 +1286,7 @@ html.at-maker .top-nav #nav-new { display:none }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261211b"></script>
+<script src="/js/kortex-app.js?v=20261220a"></script>
 <script src="/js/kaaylink-invite.js?v=20261209b"></script>
 </body>
 </html>
