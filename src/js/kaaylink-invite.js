@@ -38,7 +38,8 @@
     $('ivp-when').textContent = [when, area].filter(Boolean).join(' · ');
     $('ivp-title').textContent = t || 'Your event';
     $('ivp-title').classList.toggle('is-empty', !t);
-    $('ivp-addr').textContent = 'kaay.link/' + ($('iv-name').value.trim() || '…');
+    const nm = $('iv-name').value.trim();
+    $('ivp-addr').textContent = 'kaay.link/' + (nm ? nm + '-····' : '…');
     const th = form.querySelector('input[name="iv-theme"]:checked'); box.dataset.theme = th ? th.value : 'night';
   }
   form.addEventListener('input', paintPreview); form.addEventListener('change', paintPreview);
@@ -59,7 +60,7 @@
 
   /* The name: suggested from the title until the host types their own; checked as they type. */
   const nameEl = $('iv-name'), nameSay = $('iv-name-status');
-  const slug = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '');
+  const slug = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 27).replace(/-+$/, '');
   let nameTouched = false, nameOk = false, checkTimer = 0, checkSeq = 0;
   function say(text, cls) { nameSay.textContent = text; nameSay.className = `field-help name-status${cls ? ` ${cls}` : ''}`; }
   async function checkName() {
@@ -72,6 +73,8 @@
       const d = await r.json().catch(() => null);
       if (seq !== checkSeq) return;
       if (!r.ok || !d || d.success !== true) return say('Could not check the name. It is checked again when you make it.', '');
+      // A free name is anyone's: four characters are added when it is made, so the address is yours alone.
+      if (d.available && d.tagged) { nameOk = true; return say(`kaay.link/${d.name}-····  The last four are added for you.`, 'ok'); }
       if (d.available) { nameOk = true; return say(`kaay.link/${d.name} is yours if you take it now.`, 'ok'); }
       say(`${d.message || 'Not available.'}${d.suggestions && d.suggestions.length ? ` Try ${d.suggestions.join(', ')}.` : ''}`, 'bad');
     } catch { if (seq === checkSeq) say('Could not check the name. It is checked again when you make it.', ''); }
