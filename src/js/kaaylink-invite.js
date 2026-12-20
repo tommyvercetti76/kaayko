@@ -79,7 +79,9 @@
       say(`${d.message || 'Not available.'}${d.suggestions && d.suggestions.length ? ` Try ${d.suggestions.join(', ')}.` : ''}`, 'bad');
     } catch { if (seq === checkSeq) say('Could not check the name. It is checked again when you make it.', ''); }
   }
-  const queueCheck = () => { clearTimeout(checkTimer); checkTimer = setTimeout(checkName, 350); };
+  // Any change to the field retires a check still in flight and un-checks the name at once (20 Dec 2026 review:
+  // an older answer could otherwise land after the value changed and mark the new, unchecked name as checked).
+  const queueCheck = () => { clearTimeout(checkTimer); checkSeq++; nameOk = false; checkTimer = setTimeout(checkName, 350); };
   nameEl.addEventListener('input', () => { nameTouched = true; nameEl.value = nameEl.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''); queueCheck(); });
   // A suggested name is sent only once it has been checked: typing a new title un-checks the old suggestion at once.
   $('iv-title').addEventListener('input', () => { if (!nameTouched) { nameOk = false; nameEl.value = slug($('iv-title').value); queueCheck(); } });
