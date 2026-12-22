@@ -64,13 +64,13 @@ const artOf = (c) => `/assets/cards/art/${c.art || c.slug}.png`;
 // the five moved (the fronts carry no position). Every BACK moved: each prints
 // "N OF 6" now, and the four after Paddling Out each went one place down.
 // Stories is pinned new, on both faces.
+// Re-pinned 22 Dec 2026, when Rohan took Stories and School off the home page.
+// No FRONT moved. Every BACK moved: each prints "N OF 4" now.
 const PINNED = {
-  paddlingout: ['9bc106d58993f93f', '44de42e4cf2cdd67'],
-  stories:     ['4f356546f9651710', '502cca19a3f2e582'],   // back re-pinned when the coyote became the Forge orca
-  forge:       ['2da71419f1d6d133', 'd908a3733e05a546'],
-  kortex:      ['4572020045776f99', '0043d0bad9fdb292'],
-  kaayko:      ['49b36fd9a9a2cb1e', '16d6c31adcae9f83'],
-  alumni:      ['14a94fe6a546b0fb', '57a54d9fed3fb0c2'],
+  paddlingout: ['9bc106d58993f93f', 'c0b0c6ed1dcc1114'],
+  forge:       ['2da71419f1d6d133', 'e48b630e71419607'],
+  kortex:      ['4572020045776f99', '0762834a7e21bf7c'],
+  kaayko:      ['49b36fd9a9a2cb1e', '480ea20ba6962b6a'],
 };
 
 const render = (c) => ({
@@ -78,8 +78,8 @@ const render = (c) => ({
   back:  back(c, { label: idx.label }, { index: c.n, total: idx.cards.length, artHref: artOf(c) }),
 });
 
-test('the index still holds the six cards the hashes were pinned against', () => {
-  assert.equal(idx.cards.length, 6);
+test('the index still holds the four cards the hashes were pinned against', () => {
+  assert.equal(idx.cards.length, 4);
   assert.deepEqual(idx.cards.map((c) => c.slug).sort(), Object.keys(PINNED).sort());
 });
 

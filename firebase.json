@@ -468,23 +468,23 @@
         },
         {
           "source": "/alumni",
-          "destination": "https://kaay.school",
-          "type": 301
+          "destination": "/",
+          "type": 302
         },
         {
           "source": "/alumni.html",
-          "destination": "https://kaay.school",
-          "type": 301
+          "destination": "/",
+          "type": 302
         },
         {
           "source": "/karma",
-          "destination": "https://kaay.school",
-          "type": 301
+          "destination": "/",
+          "type": 302
         },
         {
           "source": "/karma.html",
-          "destination": "https://kaay.school",
-          "type": 301
+          "destination": "/",
+          "type": 302
         },
         {
           "source": "/knowledge",

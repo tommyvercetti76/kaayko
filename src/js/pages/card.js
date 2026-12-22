@@ -682,7 +682,7 @@ const API = apiBase();
 const FALLBACK_BRAND = {
   label: 'KAAYKO',
   tagline: 'BUILDS THINGS, AND PUBLISHES THE FAILURES NEXT TO THE RESULTS',
-  properties: 'Kaayko \u00b7 Paddling Out \u00b7 Stories \u00b7 Forge \u00b7 kaay.link \u00b7 School',
+  properties: 'Kaayko \u00b7 Paddling Out \u00b7 Forge \u00b7 kaay.link',
   contact: 'kaayko.com \u00b7 hello@kaayko.com'
 };
 

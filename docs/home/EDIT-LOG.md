@@ -10,6 +10,21 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-22 · Four cards: Stories and School are off the page
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 22 Dec 2026 (kaayko.com and kaay.store)
+- **Why:** Rohan asked for both cards to go. School (kaay.school) was taken offline the
+  same day, so every link to it was dead.
+- **What:** `kaaykocards/stories` and `kaaykocards/alumni` are `live: false` in Firestore
+  (hidden, not deleted) and the other four are numbered 1 to 4. The offline copy
+  (`assets/cards/index.json`), the plain-link list, the meta descriptions and the JSON-LD
+  match. The 404 page deals the same four. School is also gone from About, the 404 list
+  and the Kortex link builder; `/alumni` and `/karma` now go to `/` (302, so they can
+  change again). The Stories pages, and Stories on About, are untouched.
+- **To undo:** set `live: true` on the two documents and `n` back to paddlingout 1,
+  stories 2, forge 3, kortex 4, kaayko 5, alumni 6; revert this commit; deploy both sites.
+
 ## 2026-11-26 · The page no longer drags or selects under a finger
 
 - **Commit:** the commit carrying this entry

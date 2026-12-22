@@ -45,7 +45,6 @@ const DEST_PAGES = [
 
   // CoolSchools — roots.kaayko.com (coolschools.kaayko.com no longer resolves)
   { id: 'cs_portal', group: 'coolschools', label: 'CoolSchools Home', url: 'https://roots.kaayko.com/' },
-  { id: 'cs_alumni', group: 'coolschools', label: 'Alumni Portal', url: 'https://kaay.school/' },
   { id: 'cs_roots', group: 'coolschools', label: 'ROOTS Request', url: 'https://roots.kaayko.com/request' },
 
   // Kreator — kaayko.com/kreator

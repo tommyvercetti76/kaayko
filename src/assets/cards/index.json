@@ -1,6 +1,6 @@
 {
   "label": "KAAYKO",
-  "v": "1797798493574",
+  "v": "1797982175806",
   "note": "Offline fallback for /card. The live copy is in Firestore; refresh this with scripts/seed-cards.js --snapshot",
   "cards": [
     {
@@ -21,22 +21,6 @@
     },
     {
       "n": 2,
-      "slug": "stories",
-      "name": "Stories",
-      "hook": "The lake was the easy part.",
-      "host": "kaayko.com/stories",
-      "url": "https://kaayko.com/stories",
-      "accent": "#5B3A86",
-      "art": "stories",
-      "line": "Paddling stories, read as a scroll or turned like a book.",
-      "facts": [
-        "Two books, one open",
-        "Scroll or turn pages",
-        "Free to read"
-      ]
-    },
-    {
-      "n": 3,
       "slug": "forge",
       "name": "Forge",
       "hook": "Brahma's blessings and a MacBook.",
@@ -52,7 +36,7 @@
       ]
     },
     {
-      "n": 4,
+      "n": 3,
       "slug": "kortex",
       "name": "kaay.link",
       "hook": "Print it once. Point it anywhere.",
@@ -68,7 +52,7 @@
       ]
     },
     {
-      "n": 5,
+      "n": 4,
       "slug": "kaayko",
       "name": "Store",
       "hook": "Style, at exorbitant prices.",
@@ -81,22 +65,6 @@
         "You pick what runs",
         "Printed to order",
         "No account"
-      ]
-    },
-    {
-      "n": 6,
-      "slug": "alumni",
-      "name": "School",
-      "hook": "From Future, Connecting past with present.",
-      "host": "kaay.school",
-      "url": "https://kaay.school",
-      "accent": "#4E6B3E",
-      "art": "alumni",
-      "line": "The people who went there are the best thing a school has.",
-      "facts": [
-        "Findable by batch",
-        "A teacher makes the intro",
-        "Data stays in India"
       ]
     }
   ]
