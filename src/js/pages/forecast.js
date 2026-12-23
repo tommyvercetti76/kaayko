@@ -104,6 +104,9 @@ function categorize(text) {
       ? { key:'coldwater', label:'Cold water', icon:'thermometer' }
       : { key:'coldair',   label:'Cold air',   icon:'thermometer' };
   }
+  // Same hazard, milder: it joins a cold-air line if there is one, and on its
+  // own it is still called cool, not cold.
+  if (/cool air/.test(t))                    return { key:'coldair', label:'Cool air', icon:'thermometer', mild:true };
   if (/uv|sunburn|solar/.test(t))            return { key:'uv',    label:'UV',         icon:'sun' };
   if (/heat|hot|summer|sun/.test(t))         return { key:'heat',  label:'Heat',       icon:'sun' };
   if (/wind|gust|breeze/.test(t))            return { key:'wind',  label:'Wind',       icon:'wind' };
@@ -112,7 +115,25 @@ function categorize(text) {
   if (/rain|precip|shower/.test(t))          return { key:'rain',  label:'Rain',       icon:'rain' };
   if (/fog|mist|visib/.test(t))              return { key:'vis',   label:'Visibility', icon:'eye' };
   if (/water|current|flow|tide/.test(t))     return { key:'water', label:'Water',      icon:'droplet' };
+  if (/daylight/.test(t))                    return { key:'daylight', label:'Short daylight', icon:'info' };
   return { key:'other', label:'Conditions', icon:'info' };
+}
+
+// Collapse to ONE alert per hazard category. Within a category, prefer the line
+// that carries a number, so 3 near-identical "heat" lines become "Extreme heat (99°F)".
+// A mild line never replaces a stronger one, number or not.
+function collapseAlerts(items) {
+  const byCat = new Map();
+  items.forEach(w => {
+    const cat = categorize(w);
+    const hasNum = /\d/.test(w);
+    const existing = byCat.get(cat.key);
+    const wins = !existing
+      || (!cat.mild && existing.cat.mild)
+      || (!!cat.mild === !!existing.cat.mild && hasNum && !existing.hasNum);
+    if (wins) byCat.set(cat.key, { cat, text: w, hasNum });
+  });
+  return [...byCat.values()];
 }
 
 // Server warning/penalty strings embed metric units (e.g. "Extreme heat (42.5°C)").
@@ -161,16 +182,7 @@ function renderTripBriefing(currentData, forecastData, spot) {
       }
     });
 
-  // Collapse to ONE alert per hazard category. Within a category, prefer the line
-  // that carries a number, so 3 near-identical "heat" lines become "Extreme heat (99°F)".
-  const byCat = new Map();
-  warningItems.forEach(w => {
-    const cat = categorize(w);
-    const hasNum = /\d/.test(w);
-    const existing = byCat.get(cat.key);
-    if (!existing || (hasNum && !existing.hasNum)) byCat.set(cat.key, { cat, text: w, hasNum });
-  });
-  const alerts = [...byCat.values()];
+  const alerts = collapseAlerts(warningItems);
 
   if (!alerts.length && !official.length) {
     container.innerHTML = '';
