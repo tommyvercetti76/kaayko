@@ -16,9 +16,9 @@
  * a reader without scripts, or with a network that drops the module, still
  * gets out.
  */
-import { front, back, SCREEN } from '/js/cards/render.js?v=467cdbd';
-import { artUrl } from '/js/cards/art.js?v=467cdbd';
-import { esc, apiBase } from '/js/kit.js?v=467cdbd';
+import { front, back, SCREEN } from '/js/cards/render.js?v=281a316';
+import { artUrl } from '/js/cards/art.js?v=281a316';
+import { esc, apiBase } from '/js/kit.js?v=281a316';
 
 const hand = document.getElementById('hand');
 const pathEl = document.getElementById('nf-path');
