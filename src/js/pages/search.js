@@ -113,6 +113,22 @@
     }).filter(function (x) { return x.score > 0 && x.all; })
       .sort(function (a, b) { return b.score - a.score; }).slice(0, 4).map(function (x) { return x.s; });
   }
+  /**
+   * The spot someone named outright: every word of its name is there, and every
+   * other word is in its place line. "Turquoise Lake" or "Turquoise Lake, Colorado"
+   * is ours in Leadville; the geocoder alone answered with one in British Columbia.
+   * "Turquoise Lake Banff" is somebody else's and still goes to the geocoder.
+   */
+  function namedCovered(q) {
+    var words = function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/).filter(Boolean); };
+    var typed = words(q);
+    if (!typed.length) return null;
+    return state.covered.find(function (s) {
+      var name = words(s.name), place = words(s.subtitle);
+      return name.length && name.every(function (w) { return typed.indexOf(w) !== -1; }) &&
+        typed.every(function (w) { return name.indexOf(w) !== -1 || place.some(function (p) { return p.indexOf(w) === 0; }); });
+    }) || null;
+  }
   function coveredWithin(lat, lng, radiusKm) {
     return state.covered
       .filter(function (s) { return U.haversineKm(lat, lng, s.lat, s.lng) <= radiusKm; })
@@ -168,10 +184,16 @@
     // name — and with it the "Add <name>" the empty state is supposed to offer.
     state.query = q;
     state.suggestions = []; renderSuggestions();
-    var covered = matchCovered(q);
-    renderCovered(covered);
     setStatus('Finding ' + q + '…', 'loading');
-    G.forward(q).then(function (geo) {
+    var myGen = ++gen;
+    // A ?q= link runs this before our own spots have loaded, so wait for them.
+    coveredReady.then(function () {
+      if (myGen !== gen) return null;
+      renderCovered(matchCovered(q));
+      var ours = namedCovered(q);
+      return ours ? { lat: ours.lat, lng: ours.lng, label: ours.name, radiusKm: 30 } : G.forward(q);
+    }).then(function (geo) {
+      if (myGen !== gen) return;
       if (!geo) { setStatus('Couldn’t find “' + q + '”. Try a nearby town, or tap the map.', 'error'); state.mode = 'error'; return; }
       searchAt(geo.lat, geo.lng, geo.label, geo.radiusKm, { pin: true, fly: true });
     });
@@ -199,13 +221,18 @@
     userMoved = false;
     state.radiusKm = U.clamp(parseInt(radiusKm, 10) || 30, 10, 60);
     state.mode = 'searching'; state.error = ''; state.scoreNote = ''; state.scores = new Map(); rows = new Map(); state._fitted = false;
+    state.coveredNear = []; state.bodies = [];
     if (picker) {
       if (o.pin !== false) picker.setPin(lat, lng, { fly: o.fly !== false, zoom: 11 });
       hintEl.hidden = true; hereBtn.hidden = true;
     }
     render();
     return coveredReady.then(function () {
+      if (myGen !== gen) return { stale: true };
       state.coveredNear = coveredWithin(lat, lng, state.radiusKm);
+      // Our own spots are already here. Show them now: the lookup below can take
+      // 14 s when USGS is slow, and the page sat empty for all of it (23 Dec 2026).
+      if (state.coveredNear.length) { render(); renderPins(); }
       var url = API + '/nearbyWater?lat=' + lat + '&lng=' + lng + '&radius=' + state.radiusKm +
         '&q=' + encodeURIComponent(inputEl.value.trim()) + (o.force ? '&refresh=1' : '');
       // The API waits up to 12 s on USGS before falling back; 15 s here cut
@@ -341,8 +368,8 @@
     popularSection.style.display = (state.mode === 'idle') ? '' : 'none';
     refreshBtn.style.display = (state.mode === 'results') ? 'inline-flex' : 'none';
     if (state.mode === 'searching') {
-      setStatus('Searching near ' + state.label + '…', 'loading');
-      resultsHeader.classList.remove('visible'); renderCovered([]);
+      setStatus((state.coveredNear.length ? 'Looking for more water near ' : 'Searching near ') + state.label + '…', 'loading');
+      resultsHeader.classList.remove('visible'); renderCovered(state.coveredNear);
       resultsList.innerHTML = ''; for (var i = 0; i < 5; i++) { var sk = document.createElement('div'); sk.className = 'pcard-row-skel'; resultsList.appendChild(sk); }
       return;
     }
@@ -418,7 +445,10 @@
         tooltip: b.name + (sm.rating != null ? ' · ' + sm.label : '') + ' · tap to open', onClick: function () { openForecast(b); } };
     }));
     picker.setResults(pins);
-    if (pins.length && state.mode === 'results' && !state._fitted) { picker.fitResults(40); state._fitted = true; }
+    if (!pins.length) return;
+    // Fit once to our own spots while the lookup runs, and once more when it is done.
+    if (state.mode === 'searching') picker.fitResults(40);
+    else if (state.mode === 'results' && !state._fitted) { if (state.bodies.length && !userMoved) picker.fitResults(40); state._fitted = true; }
   }
 
   function renderCovered(list) {

@@ -4,6 +4,21 @@ Newest first. What changed, why, the commit, whether it is live, and how it was 
 
 ---
 
+## 2026-12-23 · Search: our spots show at once, and a lake we cover is found by its name
+
+- **Why:** Rohan: "Fix the search page", before the first "In Focus" Substack post links to it.
+- **Slow list:** the page held back spots we already had loaded until `/nearbyWater` answered, up to 14 s when USGS
+  is slow. Now they and their pins are painted first, with "Looking for more water near ..." while the lookup runs.
+  Before 11 to 15 s, after about 1 s (phone width, preview channel).
+- **Wrong lake:** `?q=Turquoise Lake` went to one in British Columbia: a submitted name only ever went to the geocoder,
+  and a `?q=` link ran before our spots had loaded. `namedCovered()` now picks ours when every word of the name is typed
+  and any other word belongs to its place line. "Colorado", "Leadville, Colorado" and "Turquoise Lake Banff" still geocode.
+- Also: an older search still in flight can no longer overwrite a newer one; the second map fit is skipped once you have moved the map.
+- **File:** `src/js/pages/search.js`. **Tests:** `tests/search-covered-first.test.mjs`. **Checked:** 203/203 unit,
+  `npm run check`, browser-check 61/61 on the preview channel. **Undo:** revert the commit, deploy hosting.
+
+---
+
 ## 2026-11-12 · Scouts launch check: the thank-you code is readable after the email
 
 - **Why:** Rohan: "Can we THOROUGHLY test Scouts feature? … today I want to publish that it's LIVE."
