@@ -97,7 +97,13 @@ function getWarningMeta(text) {
 // Group warnings into hazard categories so near-duplicate lines collapse to one.
 function categorize(text) {
   const t = text.toLowerCase();
-  if (/cold|hypotherm|freez|frost/.test(t))  return { key:'cold',  label:'Cold water', icon:'thermometer' };
+  // Air and water are separate hazards. No spot has a water sensor yet, so a
+  // "Very cold air" line must never be headed "Cold water" (22 Dec 2026).
+  if (/cold|hypotherm|freez|frost/.test(t)) {
+    return /water/.test(t)
+      ? { key:'coldwater', label:'Cold water', icon:'thermometer' }
+      : { key:'coldair',   label:'Cold air',   icon:'thermometer' };
+  }
   if (/uv|sunburn|solar/.test(t))            return { key:'uv',    label:'UV',         icon:'sun' };
   if (/heat|hot|summer|sun/.test(t))         return { key:'heat',  label:'Heat',       icon:'sun' };
   if (/wind|gust|breeze/.test(t))            return { key:'wind',  label:'Wind',       icon:'wind' };
