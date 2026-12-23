@@ -191,7 +191,8 @@ function renderProduct(product, openModalFn) {
   // A piece sold in colours: its row holds the photos of the colour chosen, then the
   // ones that belong to no colour. The other colours wait behind their buttons.
   const colours = coloursOf(product);
-  const owner = new Map(colours.flatMap((c) => [[c.men, `${c.name}, unisex`, c.name], [c.women, `${c.name}, women's`, c.name]].filter(([i]) => Number.isInteger(i)).map(([i, label, name]) => [i, { label, name }])));
+  const VIEWS = { men: 'unisex', women: "women's", youth: 'youth tee', toddler: 'toddler tee', bib: 'bib' };
+  const owner = new Map(colours.flatMap((c) => Object.keys(VIEWS).filter((v) => Number.isInteger(c[v])).map((v) => [c[v], { label: `${c.name}, ${VIEWS[v]}`, name: c.name, view: v }])));
   let colour = colours.length ? defaultSelection(product).color : null;
   const shown = (i) => !owner.has(i) || owner.get(i).name === colour;
   const photoLabel = (i) => (owner.has(i) ? `Show ${owner.get(i).label}` : `Show image ${i + 1} of ${previews.length}`);
@@ -214,7 +215,7 @@ function renderProduct(product, openModalFn) {
             <img id="pg-main-img" src="${esc(previews[0])}" alt="${esc(product.title)}" />
           </div>
         </div>
-        ${previews.length > 1 || has3d ? `<div class="product-thumbs">${has3d ? THUMB_3D_PENDING : ""}${thumbs}</div>` : ""}
+        ${previews.length > 1 || has3d ? `<div class="product-thumbs${colours.length ? " is-mannequins" : ""}">${has3d ? THUMB_3D_PENDING : ""}${thumbs}</div>` : ""}
       </div>
 
       <div class="pdp-buy">
@@ -249,6 +250,11 @@ function renderProduct(product, openModalFn) {
   // all go through it, so the active thumb can never disagree with the image.
   repaint(root);                 // the "You pay $… in US dollars" line, when prices show in ₹
   const mainImg = document.getElementById('pg-main-img');
+  const soon = document.createElement('p');
+  soon.className = 'pdp-soon';
+  soon.setAttribute('role', 'status');
+  soon.hidden = true;
+  root.querySelector('.pdp-stage').append(soon);
   const thumbEls = [...root.querySelectorAll('.product-thumb:not(.product-thumb-3d)')];
   let frame = 0;
   function setFrame(i) {
@@ -256,6 +262,10 @@ function renderProduct(product, openModalFn) {
     frame = ((i % n) + n) % n;
     for (let hops = 0; !shown(frame) && hops < n; hops++) frame = (frame + dir + n) % n;   // skip the other colours
     mainImg.src = previews[frame];
+    // Youth, toddler and bib are pictures for now: say so, or someone buys an S for a toddler.
+    const view = owner.get(frame)?.view, only = view && view !== 'men' && view !== 'women';
+    soon.hidden = !only;
+    if (only) soon.textContent = `${VIEWS[view][0].toUpperCase()}${VIEWS[view].slice(1)} · not on sale yet`;
     thumbEls.forEach((x, k) => {
       x.classList.toggle('active', k === frame);
       x.setAttribute('aria-pressed', k === frame ? 'true' : 'false');
@@ -265,8 +275,11 @@ function renderProduct(product, openModalFn) {
   thumbEls.forEach(t => t.addEventListener('click', () => setFrame(parseInt(t.dataset.idx, 10))));
   const inspect = mountInspectFrame(product, root, thumbEls);
   function showChoice(sel) {
-    const i = photoIndexOf(product, sel.color, sel.gender);
+    let i = photoIndexOf(product, sel.color, sel.gender);
     if (i === null) return;
+    // A new colour keeps the picture being looked at: a toddler tee stays a toddler tee.
+    const view = owner.get(frame)?.view;
+    if (sel.color !== colour && view) i = colours.find((c) => c.name === sel.color)[view] ?? i;
     colour = sel.color;
     thumbEls.forEach((x, k) => { x.hidden = !shown(k); });
     setFrame(i);

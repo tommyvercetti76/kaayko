@@ -115,6 +115,16 @@ body.product-v2 {
 }
 
 .product-v2 .product-thumb[hidden] { display: none; }
+/* men, women, youth, toddler, bib: five in one row at any width (23 Dec 2026) */
+.product-v2 .product-thumbs.is-mannequins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.product-v2 .product-thumbs.is-mannequins .product-thumb { width: 100%; height: auto; aspect-ratio: 4 / 5; }
+.product-v2 .pdp-soon {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  margin: 0; padding: 8px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: rgba(255, 255, 255, .92); color: #1a1815;
+  font: 14px/1.2 'Josefin_Medium', 'Josefin Sans', Arial, sans-serif;
+}
+.product-v2 .pdp-soon[hidden] { display: none; }
 .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--fg); }
 /* in the dark theme --fg is light, and a light ring round a light tile is no ring at all */
 html.dark-theme .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--gold); }

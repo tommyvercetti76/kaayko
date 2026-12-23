@@ -139,12 +139,12 @@ export function coloursOf(product) {
 
 /**
  * The photos a store card pages through, as positions in imgSrc: one per colour, then
- * the ones that belong to no colour. The women's view of each colour is on the
- * product page; here it would only double the dots.
+ * the ones that belong to no colour. The women's, youth, toddler and bib views of each
+ * colour are on the product page.
  */
 export function cardPhotos(product) {
   const all = (product?.imgSrc || []).map((_, i) => i);
-  const second = new Set(coloursOf(product).filter((c) => Number.isInteger(c.men)).map((c) => c.women));
+  const second = new Set(coloursOf(product).filter((c) => Number.isInteger(c.men)).flatMap((c) => [c.women, c.youth, c.toddler, c.bib]));
   return all.filter((i) => !second.has(i));
 }
 

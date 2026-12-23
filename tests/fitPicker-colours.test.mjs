@@ -23,6 +23,12 @@ test('a card pages one photo per colour, then the photos that belong to none', (
   assert.deepEqual(cardPhotos(tee), [0, 1, 4, 5]);
 });
 
+test('youth, toddler and bib pictures stay off the store card and are never a fit', () => {
+  const five = { imgSrc: [...'abcdefghij'], colorOptions: [{ name: 'Black', men: 0, women: 2, youth: 4, toddler: 6, bib: 8 }, { name: 'Navy', men: 1, women: 3, youth: 5, toddler: 7, bib: 9 }] };
+  assert.deepEqual(cardPhotos(five), [0, 1]);
+  assert.equal(photoIndexOf(five, 'Navy', 'Unisex'), 1);
+});
+
 test('a product with no colours is untouched', () => {
   const mug = { imgSrc: ['a', 'b'] };
   assert.deepEqual(coloursOf(mug), []);
