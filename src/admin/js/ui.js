@@ -12,12 +12,12 @@ export function showModal(title, content) {
   
   if (modalTitle) modalTitle.textContent = title;
   if (modalBody) modalBody.innerHTML = content;
-  if (modal) modal.classList.add('active');
+  if (modal) modal.classList.add('open'); // kortex-base.css shows .modal.open
 }
 
 export function closeModal() {
   const modal = document.getElementById('modal');
-  if (modal) modal.classList.remove('active');
+  if (modal) modal.classList.remove('open');
 }
 
 export function showQRCodeModal(link) {

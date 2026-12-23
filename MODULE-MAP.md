@@ -297,6 +297,7 @@ GET/POST/PUT/DELETE /api/billing/subscriptions
 - `kaayko-api/functions/api/kortex/smartLinkService.js` — short link CRUD and V2 field storage
 - `kaayko-api/functions/api/kortex/redirectHandler.js` — device-aware and intent-aware redirect logic
 - `kaayko-api/functions/api/kortex/clickTracking.js` — click event recording
+- `kaayko-api/functions/api/kortex/channelAnalytics.js` — visits by where a link was posted (`src`/`campaign` tags): `GET /kortex/analytics/channels`, `GET /kortex/links/:code/channels`; console panel and "Copy link for…" in `src/admin/js/channels.js`
 - `kaayko-api/functions/api/kortex/linkAnalytics.js` — per-link analytics drilldown (reads raw `click_events`)
 - `kaayko-api/functions/api/kortex/portfolioAnalytics.js` — portfolio-wide analytics rollup
 - `kaayko-api/functions/api/campaigns/*` — campaign management and public namespace resolver
@@ -576,7 +577,7 @@ POST /api/presets                      → create preset (auth required)
 | `link_answer_stats` | kortex | Totals per code (counts, waiting, heads, per day) |
 | `link_answer_nets` | kortex | Per-network answer and wrong-code counts per code |
 | `retired_link_names` | kortex | Names of deleted links, held a year |
-| `kortex_rollups` | kortex | Counts-only daily totals per link (outlive the 30-day event TTL; paid history reads them) |
+| `kortex_rollups` | kortex | Counts-only daily totals per link (outlive the 30-day event TTL; paid history reads them). `bySource` = visits per channel + campaign tag, read by `channelAnalytics.js` |
 | `kortex_status` | kortex | `probe`: what the 15-minute redirect probe saw; read by GET /kortex/guest/status |
 | `install_events` | kortex | App install tracking |
 | `custom_events` | kortex | Custom event logging |

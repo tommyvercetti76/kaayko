@@ -13,6 +13,7 @@
 import * as utils from '../../js/utils.js';
 import { apiFetch } from '../../js/config.js';
 import * as router from '../../js/router.js';
+import { mountChannels } from '../../js/channels.js';
 
 /** Hover copy for a mark; the shared tip layer reads [data-tip]. */
 const tip = (title, body) => `data-tip="<b>${esc(title)}</b>${body ? ` · ${esc(body)}` : ''}"`;
@@ -75,6 +76,7 @@ async function loadPortfolio(el) {
     if (!payload) return;
     el.innerHTML = render(payload.analytics);
     attachDrilldown(el);
+    mountChannels(el.querySelector('[data-pf-channels]'));
     if (window.KortexViews) window.KortexViews.attachTips(el);
   } catch (err) {
     el.innerHTML = `<div class="pf-error">Couldn't load analytics: ${esc(err.message)}</div>`;
@@ -233,10 +235,12 @@ function render(a) {
   if (!a || !a.timeline?.length) {
     return `<div class="pf-root">${kpis(a || { totals: {}, window: {} })}
       <section class="pf-card"><p class="pf-none">No scan events retained in the ${esc(a?.window?.retentionDays || 30)}-day window yet.</p></section>
+      <section class="kx-channels" data-pf-channels></section>
       ${ledger(a?.totals, a?.unavailable)}</div>`;
   }
   return `<div class="pf-root">
     ${kpis(a)}
+    <section class="kx-channels" data-pf-channels></section>
     ${ribbon(a.timeline, a.unique)}
     ${topLinks(a.topLinks)}
     ${campaigns(a.campaigns)}

@@ -24,6 +24,7 @@ import * as router from '../../js/router.js';
 import * as utils from '../../js/utils.js';
 import * as ui from '../../js/ui.js';
 import { STATE } from '../../js/kortex-core.js';
+import { mountChannels, openCopyFor } from '../../js/channels.js';
 
 const esc = (v) => utils.escapeHtml(String(v ?? ''));
 const RELIABILITY_ISO = '2026-08-17';
@@ -332,6 +333,7 @@ function renderHeader(link, analytics) {
   return `<header class="ld-header">
     <div class="ld-toolbar">
       <button type="button" class="ld-back" data-ld-back>← Back</button>
+      <button type="button" class="ld-back" data-ld-copyfor>Copy link for…</button>
       <button type="button" class="ld-back" data-ld-csv>Download CSV</button>
       ${shareControls(link)}
     </div>
@@ -422,6 +424,7 @@ function render(payload) {
   return `<div class="ld-root">
     ${renderHeader(link, a)}
     ${renderAnswers(payload.answers)}
+    <section class="kx-channels" data-ld-channels></section>
     <div class="ld-insights" id="ld-insights"></div>
     ${evidence}
     ${renderMeta(link, a)}
@@ -581,6 +584,8 @@ export async function showLinkDetail(code, container) {
     mountGuarded('action center', () => mountActionCenter(payload, container, code));
     mountGuarded('shared views', () => mountViews(payload));
     bindToolbar(container, code);
+    container.querySelector('[data-ld-copyfor]').addEventListener('click', () => openCopyFor(payload.link.shortUrl || `kaay.link/${code}`));
+    mountChannels(container.querySelector('[data-ld-channels]'), { code });
   } catch (err) {
     container.innerHTML = `<div class="ld-root">
       <button type="button" class="ld-back" data-ld-back>← Back</button>

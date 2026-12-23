@@ -260,7 +260,8 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     <h3>Kortex scan data</h3>
     <ul>
       <li>Dashboards and exports show at most 30 days of scan detail (7 on the free tier); lifetime totals stay on the link.</li>
-      <li>Scan records are marked to expire 30 days after they are written. Scheduled deletion of expired records is not yet enabled, so older records currently remain in our database until it is; they are not used for anything else. Ask us and we will delete a workspace's records.</li>
+      <li>Daily totals per link are kept after that: how many scans, and how many by device type, country, hour, QR code or link, and the channel and campaign tags on the address (for example "substack"). They are numbers only and hold nothing about a visitor.</li>
+      <li>Scan records expire 30 days after they are written and are then deleted automatically, usually within a day or two. Ask us and we will delete a workspace's records.</li>
       <li>A free workspace that is not opened with its key for 365 days has its links switched off, not deleted; opening it with the key restores them.</li>
     </ul>
     <h2 data-kicon="link">Third-Party Services</h2>
