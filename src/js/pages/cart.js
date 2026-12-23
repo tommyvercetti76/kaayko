@@ -74,7 +74,7 @@ const toast = (message, kind = 'error', action = null) => showToast(message, { k
 // A stable fingerprint of what is in the bag. If this changes after
 // an intent exists, the intent was priced for a different bag.
 const signature = (items) => items
-  .map(i => `${i.productId}|${i.size ?? ''}|${i.gender ?? ''}`)
+  .map(i => `${i.productId}|${i.size ?? ''}|${i.gender ?? ''}|${i.color ?? ''}`)
   .sort()
   .join('~');
 
@@ -85,6 +85,7 @@ const metaLine = (item) => {
   // A lesson's "size" is the session booked (27 Oct 2026).
   if (item.kind === 'lesson') return `Lesson · ${esc(item.size || '')}`;
   const parts = [];
+  if (item.color) parts.push(esc(item.color));
   if (item.gender && item.gender !== 'null') parts.push(esc(item.gender));
   // A magnet's option is its shape (24 Oct 2026); everything else has a size.
   if (item.size) parts.push(`${/^(round|square)$/i.test(item.size) ? 'Shape' : 'Size'} ${esc(item.size)}`);
@@ -507,6 +508,7 @@ async function prepare() {
         productId: i.productId,
         size: i.size ?? null,
         gender: i.gender ?? null,
+        color: i.color ?? null,
         quantity: i.quantity || 1
       }))
     });

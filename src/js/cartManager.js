@@ -110,7 +110,7 @@ class CartManager {
    * (null when the product cannot be priced — the server will refuse it at checkout).
    * @returns {boolean} false when the bag is full
    */
-  addItem({ productId, title, subtitle, priceCents = null, imgSrc, size, gender, storeName = null, sellerTeam = false, kind = null }) {
+  addItem({ productId, title, subtitle, priceCents = null, imgSrc, size, gender, color = null, storeName = null, sellerTeam = false, kind = null }) {
     const existingIndex = this.cart.findIndex((i) => i.productId === productId);
     const item = {
       productId,
@@ -120,6 +120,8 @@ class CartManager {
       imgSrc: Array.isArray(imgSrc) ? imgSrc[0] : imgSrc,
       size,
       gender,
+      // The shirt colour, for a piece sold in a choice of them; null otherwise.
+      color: typeof color === 'string' && color ? color.slice(0, 40) : null,
       // An independent maker's name, so the bag and checkout say who sells it.
       storeName: typeof storeName === 'string' && storeName ? storeName.slice(0, 80) : null,
       sellerTeam: sellerTeam === true,

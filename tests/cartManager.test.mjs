@@ -80,3 +80,14 @@ test('clear empties the bag and announces count 0', () => {
   assert.equal(cartManager.getCount(), 0);
   assert.equal(events.at(-1).detail.count, 0);
 });
+
+test('the shirt colour is kept with the piece, changes in place, and is null when there is none', () => {
+  const tee = { productId: 'tee', title: 'Tee', subtitle: '', priceCents: 2499, imgSrc: ['a.webp'], size: 'M', gender: 'Unisex' };
+  cartManager.addItem({ ...tee, color: 'Navy' });
+  assert.equal(cartManager.getItem('tee').color, 'Navy');
+  cartManager.addItem({ ...tee, color: 'Maroon' });
+  assert.equal(cartManager.getItem('tee').color, 'Maroon');
+  cartManager.addItem(tee);
+  assert.equal(cartManager.getItem('tee').color, null);
+  cartManager.removeItem('tee');
+});

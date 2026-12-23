@@ -653,7 +653,7 @@ function orderCard(shipment) {
     const lineRefund = orderLeft > 0 && items.length > 1 && lineLeft > 0 && !['cancelled', 'returned'].includes(String(it.orderStatus || '').toLowerCase())
       ? `<button type="button" class="order-line-refund" data-action="refund-line" data-id="${jsAttr(id)}" data-item="${jsAttr(it.orderId || '')}">Refund this line</button>`
       : '';
-    const variant = [it.gender, it.size]
+    const variant = [it.color, it.gender, it.size]
       .filter((v) => v != null && String(v).trim() !== '')
       .map((v) => escapeHtml(v))
       .join(' · ');

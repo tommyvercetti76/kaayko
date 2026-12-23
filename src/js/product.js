@@ -15,7 +15,7 @@
 
 import { priceCents } from "/js/priceMap.js";
 import { priceSpan, repaint, currencyReady, mountCurrencySwitch } from "/js/services/currency.js";
-import { createFitPicker, needsPicker, addDirect, inBagAsShown, isSoldOut, isLessonItem } from "/js/fitPicker.js";
+import { createFitPicker, needsPicker, coloursOf, photoIndexOf, defaultSelection, addDirect, inBagAsShown, isSoldOut, isLessonItem } from "/js/fitPicker.js";
 import { satireFor } from "/js/store-satire.js";
 import { sellerNote } from "/js/seller.js";
 import { productFirst, catalogueFirst, friendlyMessage } from "/js/services/storeApi.js";
@@ -188,8 +188,15 @@ function renderProduct(product, openModalFn) {
   // a mug, magnet or bottle gets its "3D" thumb in the first paint, waiting, so the row
   // never reflows when the 3D view arrives (it shifted the page 0.06 on a phone)
   const has3d = INSPECT_TYPES.has(product.productType);
+  // A piece sold in colours: its row holds the photos of the colour chosen, then the
+  // ones that belong to no colour. The other colours wait behind their buttons.
+  const colours = coloursOf(product);
+  const owner = new Map(colours.flatMap((c) => [[c.men, `${c.name}, unisex`, c.name], [c.women, `${c.name}, women's`, c.name]].filter(([i]) => Number.isInteger(i)).map(([i, label, name]) => [i, { label, name }])));
+  let colour = colours.length ? defaultSelection(product).color : null;
+  const shown = (i) => !owner.has(i) || owner.get(i).name === colour;
+  const photoLabel = (i) => (owner.has(i) ? `Show ${owner.get(i).label}` : `Show image ${i + 1} of ${previews.length}`);
   const thumbs = previews.map((url, i) => `
-    <button type="button" class="product-thumb${i === 0 ? ' active' : ''}" data-idx="${i}" aria-label="Show image ${i + 1} of ${previews.length}" aria-pressed="${i === 0}">
+    <button type="button" class="product-thumb${i === 0 ? ' active' : ''}" data-idx="${i}" aria-label="${esc(photoLabel(i))}" aria-pressed="${i === 0}"${shown(i) ? '' : ' hidden'}>
       <img src="${esc(url)}" alt="" loading="lazy" />
     </button>`).join("");
 
@@ -245,8 +252,9 @@ function renderProduct(product, openModalFn) {
   const thumbEls = [...root.querySelectorAll('.product-thumb:not(.product-thumb-3d)')];
   let frame = 0;
   function setFrame(i) {
-    const n = previews.length;
+    const n = previews.length, dir = i < frame ? -1 : 1;
     frame = ((i % n) + n) % n;
+    for (let hops = 0; !shown(frame) && hops < n; hops++) frame = (frame + dir + n) % n;   // skip the other colours
     mainImg.src = previews[frame];
     thumbEls.forEach((x, k) => {
       x.classList.toggle('active', k === frame);
@@ -256,6 +264,13 @@ function renderProduct(product, openModalFn) {
   }
   thumbEls.forEach(t => t.addEventListener('click', () => setFrame(parseInt(t.dataset.idx, 10))));
   const inspect = mountInspectFrame(product, root, thumbEls);
+  function showChoice(sel) {
+    const i = photoIndexOf(product, sel.color, sel.gender);
+    if (i === null) return;
+    colour = sel.color;
+    thumbEls.forEach((x, k) => { x.hidden = !shown(k); });
+    setFrame(i);
+  }
 
   // Zoom on click, and on Enter/Space since the wrapper acts as a button.
   // Share the page as the shopper sees it: the phone's own share sheet where
@@ -273,14 +288,20 @@ function renderProduct(product, openModalFn) {
   });
 
   const main = document.getElementById('pg-main');
+  // The zoom opens on the photo being looked at, and never mixes in another colour.
+  const zoomable = () => {
+    if (!colours.length) return product;
+    const order = previews.map((_, k) => k).filter(shown), at = order.indexOf(frame);
+    return { ...product, imgSrc: [...order.slice(at), ...order.slice(0, at)].map((k) => product.imgSrc[k]) };
+  };
   // The piece can be loved on its own page. The heart was only on the cards, so
   // someone who opened a piece to look at it had to go back to the store to say so.
   const loveStage = root.querySelector('.pdp-stage');
   if (loveStage) loveStage.append(createLikeButton(product));
   let swiped = false;
-  main.addEventListener('click', () => { if (swiped) { swiped = false; return; } openModalFn(product); });
+  main.addEventListener('click', () => { if (swiped) { swiped = false; return; } openModalFn(zoomable()); });
   main.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModalFn(product); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModalFn(zoomable()); }
     if (previews.length > 1 && e.key === 'ArrowRight') { e.preventDefault(); setFrame(frame + 1); }
     if (previews.length > 1 && e.key === 'ArrowLeft') { e.preventDefault(); setFrame(frame - 1); }
   });
@@ -330,7 +351,9 @@ function renderProduct(product, openModalFn) {
   }
 
   if (needsPicker(product)) {
-    slot.appendChild(createFitPicker(product).el);
+    const picker = createFitPicker(product, { onChange: showChoice });
+    slot.appendChild(picker.el);
+    if (colours.length) showChoice(picker.selection());
     return;
   }
 
@@ -358,7 +381,8 @@ function renderProduct(product, openModalFn) {
    so the photo's own zoom and swipe never see the stage's drags). Nothing loads —
    not the index, not three.js — for any other product, and if WebGL is missing the
    thumb never appears. The magnet's Round / Square choice turns the stage's shape. */
-const INSPECT_TYPES = new Set(['mug', 'magnet', 'bottle', 'tshirt', 'tote']);
+// Not the T-shirts: Rohan took their 3D view off on 23 Dec 2026. They are shown on mannequins.
+const INSPECT_TYPES = new Set(['mug', 'magnet', 'bottle', 'tote']);
 const THUMB_3D_PENDING = '<button type="button" class="product-thumb product-thumb-3d is-pending" aria-pressed="false" disabled aria-label="3D view loading"><span aria-hidden="true">3D</span></button>';
 
 function mountInspectFrame(product, root, thumbEls) {

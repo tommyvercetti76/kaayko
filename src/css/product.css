@@ -114,6 +114,7 @@ body.product-v2 {
   transition: box-shadow 160ms ease;
 }
 
+.product-v2 .product-thumb[hidden] { display: none; }
 .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--fg); }
 /* in the dark theme --fg is light, and a light ring round a light tile is no ring at all */
 html.dark-theme .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--gold); }

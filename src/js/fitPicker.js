@@ -125,7 +125,35 @@ export function optionLabel(product) {
 }
 
 export function needsPicker(product) {
-  return stockedSizes(product).length > 1;
+  return stockedSizes(product).length > 1 || coloursOf(product).length > 0;
+}
+
+/**
+ * The colours this piece is sold in: [{name, hex, men, women}], where men/women are
+ * positions in imgSrc (23 Dec 2026; services/colorOptions.js on the API). Empty for a
+ * piece with no choice, and nothing about colour is then shown or sent.
+ */
+export function coloursOf(product) {
+  return Array.isArray(product?.colorOptions) ? product.colorOptions : [];
+}
+
+/**
+ * The photos a store card pages through, as positions in imgSrc: one per colour, then
+ * the ones that belong to no colour. The women's view of each colour is on the
+ * product page; here it would only double the dots.
+ */
+export function cardPhotos(product) {
+  const all = (product?.imgSrc || []).map((_, i) => i);
+  const second = new Set(coloursOf(product).filter((c) => Number.isInteger(c.men)).map((c) => c.women));
+  return all.filter((i) => !second.has(i));
+}
+
+/** Which photo shows this colour on this fit, or null. */
+export function photoIndexOf(product, color, gender) {
+  const c = coloursOf(product).find((o) => o.name === color);
+  if (!c) return null;
+  const i = gender === "Female" ? (c.women ?? c.men) : (c.men ?? c.women);
+  return product.imgSrc?.[i] ? i : null;
 }
 
 /** The fits this SKU can actually be shipped in, in catalogue order. */
@@ -175,7 +203,8 @@ export function defaultSelection(product) {
 
   return {
     gender: wanted || fits[0]?.wire || null,
-    size: wantedSize || sizes[0] || "One Size"
+    size: wantedSize || sizes[0] || "One Size",
+    color: (coloursOf(product).find((c) => c.name === inBag?.color) || coloursOf(product)[0])?.name || null
   };
 }
 
@@ -204,7 +233,9 @@ export function bagCapReached(product) {
  * onto the order (pricing.imageForChoice). The bag drew a 3600px original as a 70px
  * thumbnail; the preview is what it needs.
  */
-function photoFor(product, size) {
+function photoFor(product, size, color, gender) {
+  const shown = photoIndexOf(product, color, gender);
+  if (shown !== null) return product.previewSrc?.[shown] || product.imgSrc[shown];
   const sizes = Array.isArray(product?.availableSizes) ? product.availableSizes : [];
   // House magnets only; a maker's photos are in the maker's own order (26 Oct 2026).
   const i = !product?.byMaker && String(product?.productType || "").toLowerCase() === "magnet" && sizes.length > 1 ? Math.max(0, sizes.indexOf(size)) : 0;
@@ -217,7 +248,7 @@ function photoFor(product, size) {
  * bag cap can never drift apart.
  * @returns {boolean} whether the item made it into the bag
  */
-export function addToBag(product, { size, gender } = {}) {
+export function addToBag(product, { size, gender, color } = {}) {
   const cm = cartManager;
   if (!cm) return false;
   if (isSoldOut(product)) return false;
@@ -229,9 +260,10 @@ export function addToBag(product, { size, gender } = {}) {
     title: product.title,
     subtitle: product.description,
     priceCents: priceCents(product),
-    imgSrc: photoFor(product, chosen),
+    imgSrc: photoFor(product, chosen, color, gender),
     size: chosen,
     gender: gender || null,
+    color: color || null,
     storeName: product.byMaker ? product.storeName : null,
     sellerTeam: product.byMaker && product.sellerTeam === true,
     kind: isLessonItem(product) ? "lesson" : null
@@ -331,10 +363,11 @@ function wireRadioGroup(group, onSelect) {
  * @param {object} [opts]
  * @param {(sel: {size: string, gender: string|null}) => void} [opts.onConfirm]
  *        called when the shopper commits; omit to use the built-in add-to-bag
+ * @param {(sel: object) => void} [opts.onChange] called with every new choice, so a page can show it
  * @param {boolean} [opts.showAction] render the confirm button (default true)
  * @returns {{el: HTMLElement, selection: () => object, focusFirst: () => void, refresh: () => void}}
  */
-export function createFitPicker(product, { onConfirm, showAction = true } = {}) {
+export function createFitPicker(product, { onConfirm, onChange, showAction = true } = {}) {
   const uid = ++pickerSeq;
   const sizes = stockedSizes(product);
   const fits = fitsFor(product);
@@ -351,12 +384,22 @@ export function createFitPicker(product, { onConfirm, showAction = true } = {}) 
       </div>
     </div>` : "";
 
+  const colours = coloursOf(product);
+  const colourRow = colours.length ? `
+    <div class="fitp-row">
+      <div class="fitp-legend"><span id="fitp-colour-${uid}">Colour</span><span class="fitp-colour-name">${esc(sel.color)}</span></div>
+      <div class="fitp-opts fitp-colours" role="radiogroup" aria-labelledby="fitp-colour-${uid}" data-group="color">
+        ${colours.map((c) => `<button type="button" class="fitp-swatch${c.name === sel.color ? " is-selected" : ""}" role="radio" aria-checked="${c.name === sel.color}" tabindex="${c.name === sel.color ? 0 : -1}" data-value="${esc(c.name)}" aria-label="${esc(c.name)}" title="${esc(c.name)}" style="--swatch:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : "#888888"}"></button>`).join("")}
+      </div>
+    </div>` : "";
+
   const guideRows = (product?.byMaker ? [] : sizes)
     .filter((s) => SIZE_GUIDE[s.toUpperCase()])
     .map((s) => `<tr><th scope="row">${esc(s)}</th><td>${SIZE_GUIDE[s.toUpperCase()]}"</td></tr>`)
     .join("");
 
   el.innerHTML = `
+    ${colourRow}
     ${fitRow}
     <div class="fitp-row">
       <div class="fitp-legend" id="fitp-size-${uid}">
@@ -394,9 +437,11 @@ export function createFitPicker(product, { onConfirm, showAction = true } = {}) 
   }
 
   el.querySelectorAll('[role="radiogroup"]').forEach((group) => {
-    const key = group.dataset.group === "fit" ? "gender" : "size";
+    const key = { fit: "gender", color: "color" }[group.dataset.group] || "size";
     wireRadioGroup(group, (value) => {
       sel = { ...sel, [key]: value };
+      if (key === "color") el.querySelector(".fitp-colour-name").textContent = value;
+      onChange?.({ ...sel });
       syncConfirm();
     });
   });
@@ -465,6 +510,70 @@ document.addEventListener("keydown", (e) => {
  * @param {object} args.product
  * @returns {{open: Function, close: Function, isOpen: Function}}
  */
+/* On a phone a tile is half the screen, too narrow for the choices. There the tile
+   lifts out of the wall and grows to the full width, then shrinks back into its own
+   place (Rohan, 23 Dec 2026). A placeholder holds that place, so nothing else moves. */
+const PHONE = "(max-width: 640px)";
+
+function growTile(host, onClose) {
+  const place = document.createElement("div");
+  place.setAttribute("aria-hidden", "true");
+  const row = host.style.gridRowEnd;
+  place.style.cssText = `height:${host.offsetHeight}px;grid-row-end:${row || "auto"}`;
+  const scrim = document.createElement("div");
+  scrim.className = "fitp-scrim";
+  scrim.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  const shut = document.createElement("button");
+  shut.type = "button";
+  shut.className = "fitp-close image-overlay-control";
+  shut.setAttribute("aria-label", "Close");
+  shut.textContent = "\u00d7";
+  shut.addEventListener("click", (e) => { e.stopPropagation(); onClose(); });
+
+  const from = host.getBoundingClientRect();
+  host.before(place, scrim);
+  host.append(shut);
+  host.classList.add("is-sheet");
+
+  // Scaled by width, with the rest clipped away: the type is never stretched.
+  const move = (tile, opening) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !host.animate) return null;
+    host.scrollTop = 0;
+    const to = host.getBoundingClientRect(), k = tile.width / to.width;
+    const small = { transformOrigin: "0 0", transform: `translate(${tile.left - to.left}px, ${tile.top - to.top}px) scale(${k})`, clipPath: `inset(0 0 ${Math.max(0, to.height - tile.height / k)}px 0 round 16px)` };
+    const full = { transformOrigin: "0 0", transform: "none", clipPath: "inset(0 0 0 0 round 16px)" };
+    const timing = { duration: opening ? 280 : 220, easing: "cubic-bezier(.2,.8,.2,1)", fill: opening ? "none" : "forwards" };
+    scrim.animate({ opacity: opening ? [0, 1] : [1, 0] }, timing);
+    return host.animate(opening ? [small, full] : [full, small], timing);
+  };
+
+  let anim = null, done = false;
+  const settle = () => {
+    if (done) return;
+    done = true;
+    anim?.cancel();
+    // The choices fold while the tile is still off the wall: folding on it would
+    // push the other tiles about.
+    host.classList.remove("is-picking");
+    void host.offsetHeight;
+    host.classList.remove("is-sheet");
+    host.style.gridRowEnd = row;
+    place.remove(); scrim.remove(); shut.remove();
+  };
+  return {
+    grow() { anim = move(from, true); },
+    /** Back into its place; `after` runs once it is there. */
+    shrink(after) {
+      anim?.cancel();
+      anim = move(place.getBoundingClientRect(), false);
+      const end = () => { if (!done) { settle(); after(); } };
+      if (!anim) { end(); return; }
+      anim.onfinish = end;
+    },
+    settle
+  };
+}
+
 export function attachExpandingPicker({ host, trigger, product }) {
   // Slot stays in the DOM at zero height so the open/close transition has
   // something stable to animate; `inert` keeps the collapsed controls out of
@@ -476,24 +585,34 @@ export function attachExpandingPicker({ host, trigger, product }) {
   slot.inert = true;
   host.appendChild(slot);
 
-  let picker = null;
-  const controller = { host, open, close, isOpen: () => host.classList.contains("is-picking") };
+  let picker = null, sheet = null;
+  const controller = { host, open, close, isOpen: () => openPickers.has(controller) };
 
   function open() {
     if (controller.isOpen()) return;
     if (bagCapReached(product)) return;
     closeAll(controller);
+    sheet?.settle();   // reopened while still shrinking
+    sheet = null;
+    host.classList.remove("is-picking");
 
     // Rebuilt on every open: the bag may have changed since last time.
     picker?.destroy();
     inner.replaceChildren();
     picker = createFitPicker(product, {
-      onConfirm: (sel) => { if (addToBag(product, sel)) close({ restoreFocus: true }); }
+      onConfirm: (sel) => { if (addToBag(product, sel)) close({ restoreFocus: true }); },
+      // the card's own photo turns to the colour being picked
+      onChange: (sel) => {
+        const at = cardPhotos(product).indexOf(photoIndexOf(product, sel.color, "Unisex"));
+        if (at >= 0) host.querySelectorAll(".indicator-dot")[at]?.click();
+      }
     });
     inner.appendChild(picker.el);
 
     slot.inert = false;
+    if (matchMedia(PHONE).matches) sheet = growTile(host, () => close({ restoreFocus: true }));
     host.classList.add("is-picking");
+    sheet?.grow();
     trigger.setAttribute("aria-expanded", "true");
     openPickers.add(controller);
     picker.focusFirst();
@@ -501,13 +620,23 @@ export function attachExpandingPicker({ host, trigger, product }) {
 
   function close({ restoreFocus = false } = {}) {
     if (!controller.isOpen()) return;
-    // Move focus out before `inert` applies, or the browser drops it to <body>.
-    if (restoreFocus || slot.contains(document.activeElement)) trigger.focus();
-    slot.inert = true;
-    host.classList.remove("is-picking");
+    const refocus = restoreFocus || host.contains(document.activeElement);
+    const fold = () => {
+      host.classList.remove("is-picking");
+      // Move focus out before `inert` applies, or the browser drops it to <body>.
+      if (refocus) trigger.focus({ preventScroll: true });
+      slot.inert = true;
+    };
     trigger.setAttribute("aria-expanded", "false");
     openPickers.delete(controller);
+    if (sheet) { const s = sheet; s.shrink(() => { if (sheet === s) sheet = null; fold(); }); }
+    else fold();
   }
+
+  // Tabbing out of the full-width tile puts it away.
+  host.addEventListener("focusout", (e) => {
+    if (sheet && e.relatedTarget && !host.contains(e.relatedTarget)) close();
+  });
 
   trigger.setAttribute("aria-haspopup", "true");
   trigger.setAttribute("aria-expanded", "false");

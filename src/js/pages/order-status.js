@@ -65,7 +65,7 @@ function lines(order) {
         <span class="os-line-meta">Lesson · ${esc(it.lesson.label || it.size || '')}${esc(yourTime(it.lesson.startsAt, it.lesson.timeZone))} · ${esc(lengthText(it.lesson.durationMin))}${it.status === 'cancelled' ? ' · cancelled' : ''}</span>
         <span class="os-line-meta">${esc(it.lesson.format === 'online' ? 'Online' : (it.lesson.area || 'In person'))}${it.lesson.details ? ` · ${it.lesson.format === 'online' ? 'How to join' : 'Where to meet'}: ${linkify(esc(it.lesson.details))}` : ''}</span>
         ${it.lesson.calendarUrl && it.status !== 'cancelled' ? `<span class="os-line-meta"><a href="${esc(it.lesson.calendarUrl)}" target="_blank" rel="noopener">Add to Google Calendar</a></span>` : ''}` : `
-        <span class="os-line-meta">${esc([it.gender, it.size].filter(Boolean).join(' · ') || 'One size')} · Qty ${esc(String(it.quantity))}${it.status === 'cancelled' ? ' · cancelled' : ''}</span>`}
+        <span class="os-line-meta">${esc([it.color, it.gender, it.size].filter(Boolean).join(' · ') || 'One size')} · Qty ${esc(String(it.quantity))}${it.status === 'cancelled' ? ' · cancelled' : ''}</span>`}
       </span>
       <span class="os-line-money">${esc(money(it.lineTotalCents))}</span>
     </li>`).join('')}</ul>`;

@@ -208,3 +208,75 @@ html.dark-theme .fitp-confirm { color: #0d0f0d; }
   html.fx-inr .fitp-actions .fitp-confirm .fitp-confirm-label,
   html.fx-inr .fitp-actions .fitp-confirm .fitp-confirm-price { display: block; }
 }
+
+/* ── Colour (23 Dec 2026): a disc of the cloth inside a 44px target ───────── */
+.fitp-colour-name { opacity: .75; letter-spacing: .02em; text-transform: none; }
+.fitp-swatch {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.fitp-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, .65);
+}
+.fitp-swatch.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--fg);
+}
+.fitp-swatch:hover::before { box-shadow: 0 0 0 1px var(--gold); }
+.fitp-swatch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── The full-width tile on a phone (23 Dec 2026; fitPicker.js growTile) ───── */
+.fitp-scrim { position: fixed; inset: 0; z-index: 1190; background: rgba(10, 9, 8, .58); }
+.store-v2 .carousel-item.is-sheet {
+  position: fixed;
+  z-index: 1200;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-lg, 16px);
+  background: var(--bg);
+  animation: none;
+}
+.store-v2 .store-grid .carousel-item.is-sheet .img-container { padding-top: 0; height: min(38dvh, 330px); border-radius: 0; }
+.store-v2 .carousel-item.is-sheet .carousel-image { object-fit: cover; object-position: 50% 38%; }
+.store-v2 .carousel-item.is-sheet > :not(.img-container):not(.fitp-close) { padding-left: 16px; padding-right: 16px; }
+.store-v2 .carousel-item.is-sheet .fitp-slot { transition: none; padding-bottom: 16px; }
+.carousel-item.is-sheet .cart-link { display: none; }
+.is-sheet .fitp-box { min-width: 60px; }
+.fitp-close {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  color: #1a1815;
+  font: 26px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.fitp-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

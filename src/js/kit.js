@@ -8,8 +8,8 @@
  *
  * Money helpers come from priceMap.js, the client's one price authority.
  */
-import '/js/util.js?v=09b3944';
-export { money, priceCents, priceText } from '/js/priceMap.js?v=09b3944';
+import '/js/util.js?v=467cdbd';
+export { money, priceCents, priceText } from '/js/priceMap.js?v=467cdbd';
 
 const U = window.KaaykoUtil;
 

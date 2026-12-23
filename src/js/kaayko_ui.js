@@ -12,7 +12,7 @@
 import { voteOnProduct, noteVotes, friendlyMessage } from "/js/services/storeApi.js";
 import { show as showToast } from "/js/components/Toast.js";
 import { cartManager, carryBag } from "/js/cartManager.js";
-import { attachExpandingPicker, needsPicker, isSoldOut, soldOutText } from "/js/fitPicker.js";
+import { attachExpandingPicker, needsPicker, coloursOf, cardPhotos, isSoldOut, soldOutText } from "/js/fitPicker.js";
 
 // Price: priceMap.js is the client's one authority (a mirror of the server's).
 import { priceCents } from "/js/priceMap.js";
@@ -735,7 +735,7 @@ function createCarouselItem(item) {
     flag.textContent = soldOutText(item);
     imgContainer.append(flag);
   }
-  const indicator = createImageIndicator(item.imgSrc.length, 0);
+  const indicator = createImageIndicator(cardPhotos(item).length, 0);
   if (indicator) {
     imgContainer.append(indicator);
   }
@@ -806,8 +806,8 @@ function createCarouselItem(item) {
   content.append(footer);
   card.append(imgContainer, content);
 
-  if (item.imgSrc.length > 1) {
-    addSwipe(imgContainer, item.imgSrc.length, indicator);
+  if (cardPhotos(item).length > 1) {
+    addSwipe(imgContainer, cardPhotos(item).length, indicator);
   }
 
   // Photo → product page (retail convention). The zoom modal stays available on
@@ -890,9 +890,10 @@ function buildImageContainer(item, heartButton) {
   // Use the 1600px preview tier for carousel cards. Falls back to the full
   // imgSrc for legacy products without previews. The zoom modal still opens
   // the full 3600px imgSrc — see openModal().
-  const previews = (item.previewSrc && item.previewSrc.length === item.imgSrc.length)
+  const every = (item.previewSrc && item.previewSrc.length === item.imgSrc.length)
     ? item.previewSrc
     : item.imgSrc;
+  const previews = cardPhotos(item).map((i) => every[i]);
   // Only the cover carries a real src. display:none does NOT stop a browser
   // fetching an <img>, so the grid used to pull every photo of every product
   // (143 files) before the shopper scrolled. Hidden slides get their src the
@@ -1348,8 +1349,8 @@ function createBuyButton(item) {
     icon.style.display = inBag ? "inline-flex" : "none";
     trigger.setAttribute("aria-label",
       inBag
-        ? (choosable ? `Change size for ${item.title}` : `${item.title} is in your bag — view bag`)
-        : (choosable ? `Choose a size for ${item.title}` : `Add ${item.title} to bag`));
+        ? (choosable ? `Change ${coloursOf(item).length ? 'colour or size' : 'size'} for ${item.title}` : `${item.title} is in your bag — view bag`)
+        : (choosable ? `Choose ${coloursOf(item).length ? 'a colour and size' : 'a size'} for ${item.title}` : `Add ${item.title} to bag`));
   }
 
   container._syncBag = syncBag;
