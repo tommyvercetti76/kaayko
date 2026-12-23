@@ -15,7 +15,7 @@
 
 import { priceCents } from "/js/priceMap.js";
 import { priceSpan, repaint, currencyReady, mountCurrencySwitch } from "/js/services/currency.js";
-import { createFitPicker, needsPicker, coloursOf, photoIndexOf, defaultSelection, addDirect, inBagAsShown, isSoldOut, isLessonItem } from "/js/fitPicker.js";
+import { createFitPicker, needsPicker, coloursOf, photoIndexOf, kidsCutOf, defaultSelection, addDirect, inBagAsShown, isSoldOut, isLessonItem } from "/js/fitPicker.js";
 import { satireFor } from "/js/store-satire.js";
 import { sellerNote } from "/js/seller.js";
 import { productFirst, catalogueFirst, friendlyMessage } from "/js/services/storeApi.js";
@@ -255,6 +255,18 @@ function renderProduct(product, openModalFn) {
   soon.setAttribute('role', 'status');
   soon.hidden = true;
   root.querySelector('.pdp-stage').append(soon);
+  let picker = null, picking = false;
+  // The picture is the choice: looking at the toddler tee with Unisex S still picked
+  // is how someone buys the wrong shirt.
+  const WIRE = { men: 'Unisex', women: 'Female', youth: 'Youth', toddler: 'Toddler', bib: 'Bib' };
+  const priceEl = root.querySelector('.pdp-price'), chargeEl = root.querySelector('.pdp-fx-charge');
+  function showPrice(gender) {
+    const c = kidsCutOf(product, gender)?.priceCents ?? cents;
+    if (chargeEl.dataset.chargeCents === String(c || '')) return;
+    priceEl.innerHTML = priceSpan(c);
+    chargeEl.dataset.chargeCents = c || '';
+    repaint(root);
+  }
   const thumbEls = [...root.querySelectorAll('.product-thumb:not(.product-thumb-3d)')];
   let frame = 0;
   function setFrame(i) {
@@ -262,8 +274,8 @@ function renderProduct(product, openModalFn) {
     frame = ((i % n) + n) % n;
     for (let hops = 0; !shown(frame) && hops < n; hops++) frame = (frame + dir + n) % n;   // skip the other colours
     mainImg.src = previews[frame];
-    // Youth, toddler and bib are pictures for now: say so, or someone buys an S for a toddler.
-    const view = owner.get(frame)?.view, only = view && view !== 'men' && view !== 'women';
+    // A cut that is not on sale yet says so on its own picture.
+    const view = owner.get(frame)?.view, only = view && view !== 'men' && view !== 'women' && !kidsCutOf(product, WIRE[view])?.onSale;
     soon.hidden = !only;
     if (only) soon.textContent = `${VIEWS[view][0].toUpperCase()}${VIEWS[view].slice(1)} · not on sale yet`;
     thumbEls.forEach((x, k) => {
@@ -271,18 +283,22 @@ function renderProduct(product, openModalFn) {
       x.setAttribute('aria-pressed', k === frame ? 'true' : 'false');
     });
     inspect?.hide();
+    if (view && picker && !picking) picker.chooseFit(WIRE[view]);
   }
   thumbEls.forEach(t => t.addEventListener('click', () => setFrame(parseInt(t.dataset.idx, 10))));
   const inspect = mountInspectFrame(product, root, thumbEls);
   function showChoice(sel) {
     let i = photoIndexOf(product, sel.color, sel.gender);
+    showPrice(sel.gender);
     if (i === null) return;
     // A new colour keeps the picture being looked at: a toddler tee stays a toddler tee.
     const view = owner.get(frame)?.view;
     if (sel.color !== colour && view) i = colours.find((c) => c.name === sel.color)[view] ?? i;
     colour = sel.color;
     thumbEls.forEach((x, k) => { x.hidden = !shown(k); });
+    picking = true;
     setFrame(i);
+    picking = false;
   }
 
   // Zoom on click, and on Enter/Space since the wrapper acts as a button.
@@ -364,7 +380,7 @@ function renderProduct(product, openModalFn) {
   }
 
   if (needsPicker(product)) {
-    const picker = createFitPicker(product, { onChange: showChoice });
+    picker = createFitPicker(product, { onChange: showChoice, showComing: true });
     slot.appendChild(picker.el);
     if (colours.length) showChoice(picker.selection());
     return;

@@ -35,3 +35,9 @@ test('a product with no colours is untouched', () => {
   assert.deepEqual(cardPhotos(mug), [0, 1]);
   assert.deepEqual(cardPhotos({ ...mug, colorOptions: null }), [0, 1]);
 });
+
+test('a children\'s cut shows its own picture in the colour chosen', () => {
+  const p = { imgSrc: [...'abcd'], kidsCuts: [{ wire: 'Toddler', view: 'toddler' }], colorOptions: [{ name: 'Black', men: 0, toddler: 2 }, { name: 'Navy', men: 1, toddler: 3 }] };
+  assert.equal(photoIndexOf(p, 'Navy', 'Toddler'), 3);
+  assert.equal(photoIndexOf(p, 'Navy', 'Unisex'), 1);
+});

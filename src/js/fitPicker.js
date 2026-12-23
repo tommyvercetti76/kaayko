@@ -152,7 +152,8 @@ export function cardPhotos(product) {
 export function photoIndexOf(product, color, gender) {
   const c = coloursOf(product).find((o) => o.name === color);
   if (!c) return null;
-  const i = gender === "Female" ? (c.women ?? c.men) : (c.men ?? c.women);
+  const cut = (product.kidsCuts || []).find((k) => k.wire === gender);
+  const i = cut ? c[cut.view] : gender === "Female" ? (c.women ?? c.men) : (c.men ?? c.women);
   return product.imgSrc?.[i] ? i : null;
 }
 
@@ -161,6 +162,15 @@ export function fitsFor(product) {
   if (!isApparel(product)) return [];
   const sizes = stockedSizes(product).map((s) => s.toUpperCase());
   return FITS.filter((f) => f.sizes.some((s) => sizes.includes(s.toUpperCase())));
+}
+
+/**
+ * Youth, toddler and bib (24 Dec 2026): cuts of the same design with their own sizes and
+ * price, sent by the API (config/kidsCuts.js there). `onSale: false` can be looked at on
+ * the product page and never bought; checkout refuses it too.
+ */
+export function kidsCutOf(product, gender) {
+  return (Array.isArray(product?.kidsCuts) ? product.kidsCuts : []).find((k) => k.wire === gender) || null;
 }
 
 /* ==========================================================================
@@ -188,8 +198,7 @@ export function saveFitPref(gender, size) {
  * "Add to bag" is live the moment the picker opens.
  */
 export function defaultSelection(product) {
-  const sizes = stockedSizes(product);
-  const fits = fitsFor(product);
+  const fits = [...fitsFor(product), ...(product.kidsCuts || []).filter((k) => k.onSale)];
   const inBag = cartManager.getItem(product.id) || null;
   const pref = readFitPref() || {};
 
@@ -197,12 +206,14 @@ export function defaultSelection(product) {
     .filter(Boolean)
     .find((w) => fits.some((f) => f.wire === w));
 
+  const gender = wanted || fits[0]?.wire || null;
+  const sizes = kidsCutOf(product, gender)?.sizes || stockedSizes(product);
   const wantedSize = [inBag?.size, pref.size]
     .filter(Boolean)
     .find((s) => sizes.some((x) => x.toLowerCase() === String(s).toLowerCase()));
 
   return {
-    gender: wanted || fits[0]?.wire || null,
+    gender,
     size: wantedSize || sizes[0] || "One Size",
     color: (coloursOf(product).find((c) => c.name === inBag?.color) || coloursOf(product)[0])?.name || null
   };
@@ -252,6 +263,8 @@ export function addToBag(product, { size, gender, color } = {}) {
   const cm = cartManager;
   if (!cm) return false;
   if (isSoldOut(product)) return false;
+  const cut = kidsCutOf(product, gender);
+  if (cut && !cut.onSale) return false;
   if (bagCapReached(product)) return false;
 
   const chosen = size || stockedSizes(product)[0] || "One Size";
@@ -259,7 +272,7 @@ export function addToBag(product, { size, gender, color } = {}) {
     productId: product.id,
     title: product.title,
     subtitle: product.description,
-    priceCents: priceCents(product),
+    priceCents: cut ? cut.priceCents : priceCents(product),
     imgSrc: photoFor(product, chosen, color, gender),
     size: chosen,
     gender: gender || null,
@@ -364,17 +377,20 @@ function wireRadioGroup(group, onSelect) {
  * @param {(sel: {size: string, gender: string|null}) => void} [opts.onConfirm]
  *        called when the shopper commits; omit to use the built-in add-to-bag
  * @param {(sel: object) => void} [opts.onChange] called with every new choice, so a page can show it
+ * @param {boolean} [opts.showComing] also offer the children's cuts not on sale yet, to look at
  * @param {boolean} [opts.showAction] render the confirm button (default true)
  * @returns {{el: HTMLElement, selection: () => object, focusFirst: () => void, refresh: () => void}}
  */
-export function createFitPicker(product, { onConfirm, onChange, showAction = true } = {}) {
+export function createFitPicker(product, { onConfirm, onChange, showComing = false, showAction = true } = {}) {
   const uid = ++pickerSeq;
   const sizes = stockedSizes(product);
-  const fits = fitsFor(product);
+  const fits = [...fitsFor(product), ...(product.kidsCuts || []).filter((k) => showComing || k.onSale)];
   const el = document.createElement("div");
   el.className = "fitp";
 
   let sel = defaultSelection(product);
+  const sizesNow = () => kidsCutOf(product, sel.gender)?.sizes || sizes;
+  const sizeBoxes = () => sizesNow().map((s) => `<button type="button" class="fitp-box${s === sel.size ? " is-selected" : ""}" role="radio" aria-checked="${s === sel.size}" tabindex="${s === sel.size ? 0 : -1}" data-value="${esc(s)}">${esc(s)}</button>`).join("");
 
   const fitRow = fits.length > 1 ? `
     <div class="fitp-row">
@@ -407,7 +423,7 @@ export function createFitPicker(product, { onConfirm, onChange, showAction = tru
         ${guideRows ? `<button type="button" class="fitp-guide-toggle" aria-expanded="false" aria-controls="fitp-guide-${uid}">Size guide</button>` : ""}
       </div>
       <div class="fitp-opts fitp-sizes" role="radiogroup" aria-labelledby="fitp-size-${uid}" data-group="size">
-        ${sizes.map((s) => `<button type="button" class="fitp-box${s === sel.size ? " is-selected" : ""}" role="radio" aria-checked="${s === sel.size}" tabindex="${s === sel.size ? 0 : -1}" data-value="${esc(s)}">${esc(s)}</button>`).join("")}
+        ${sizeBoxes()}
       </div>
     </div>
     ${guideRows ? `
@@ -427,19 +443,36 @@ export function createFitPicker(product, { onConfirm, onChange, showAction = tru
   function syncConfirm() {
     if (!confirmBtn) return;
     const inBag = !!cartManager.hasProduct(product.id);
-    const cents = priceCents(product);
+    const cut = kidsCutOf(product, sel.gender);
+    const cents = cut ? cut.priceCents : priceCents(product);
     // the price is a repaintable span: a $ / ₹ switch updates the button in place
-    if (inBag) confirmBtn.textContent = "Update bag";
+    if (cut && !cut.onSale) confirmBtn.textContent = "Not on sale yet";
+    else if (inBag) confirmBtn.textContent = "Update bag";
     // label and price are separate pieces, so a narrow card can put the price on its own
     // line instead of cutting it off ("ADD TO BAG · ≈ ₹2,3" at 320 px; audit, 26 Oct 2026)
     else confirmBtn.innerHTML = `<span class="fitp-confirm-label">Add to bag</span>${cents ? `<span class="fitp-confirm-price"><span class="fitp-sep"> · </span>${priceSpan(cents)}</span>` : ""}`;
-    confirmBtn.disabled = !sel.size;
+    confirmBtn.disabled = !sel.size || (!!cut && !cut.onSale);
+    confirmBtn.classList.toggle("is-coming", !!cut && !cut.onSale);
   }
 
+  /** Each cut has its own sizes, and the chest guide is the adult shirt's. */
+  function syncSizes() {
+    const list = sizesNow();
+    if (!list.includes(sel.size)) sel.size = list[0] || "One Size";
+    el.querySelector('[data-group="size"]').innerHTML = sizeBoxes();
+    const adult = !kidsCutOf(product, sel.gender);
+    const toggle = el.querySelector(".fitp-guide-toggle");
+    if (!toggle) return;
+    toggle.hidden = !adult;
+    if (!adult) { toggle.setAttribute("aria-expanded", "false"); el.querySelector(".fitp-guide").hidden = true; }
+  }
+
+  const groups = {};
   el.querySelectorAll('[role="radiogroup"]').forEach((group) => {
     const key = { fit: "gender", color: "color" }[group.dataset.group] || "size";
-    wireRadioGroup(group, (value) => {
+    groups[key] = wireRadioGroup(group, (value) => {
       sel = { ...sel, [key]: value };
+      if (key === "gender") syncSizes();
       if (key === "color") el.querySelector(".fitp-colour-name").textContent = value;
       onChange?.({ ...sel });
       syncConfirm();
@@ -458,12 +491,13 @@ export function createFitPicker(product, { onConfirm, onChange, showAction = tru
 
   if (confirmBtn) {
     confirmBtn.addEventListener("click", () => {
-      if (!sel.size) return;
+      if (confirmBtn.disabled) return;
       if (onConfirm) onConfirm({ ...sel });
       else addToBag(product, sel);
     });
   }
 
+  if (kidsCutOf(product, sel.gender)) syncSizes();
   syncConfirm();
   // cartManager.subscribe returns its own unsubscribe; hold onto it so a
   // picker that is rebuilt (every card open) does not leave a listener behind.
@@ -472,6 +506,11 @@ export function createFitPicker(product, { onConfirm, onChange, showAction = tru
   return {
     el,
     selection: () => ({ ...sel }),
+    /** Pick a fit from outside: the page's photos are the same choice. */
+    chooseFit: (wire) => {
+      const chip = [...el.querySelectorAll('[data-group="fit"] [role="radio"]')].find((r) => r.dataset.value === wire);
+      if (chip && sel.gender !== wire) groups.gender.select(chip);
+    },
     focusFirst: () => el.querySelector('[role="radio"][aria-checked="true"], [role="radio"]')?.focus(),
     refresh: () => { sel = defaultSelection(product); syncConfirm(); },
     destroy: () => unsubscribe()

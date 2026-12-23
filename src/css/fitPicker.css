@@ -163,6 +163,8 @@ html.dark-theme .fitp-confirm { color: #0d0f0d; }
 .fitp-slot .fitp-confirm { padding: 0 10px; font-size: 12px; letter-spacing: .07em; white-space: nowrap; }
 .fitp-confirm:hover { opacity: .88; }
 .fitp-confirm:disabled { opacity: .5; cursor: not-allowed; }
+/* Not on sale yet: a statement to read, not a faded button. */
+.fitp-confirm.is-coming { opacity: 1; background: transparent; color: var(--fg); border: 1px dashed currentColor; }
 
 /* ==========================================================================
    Expanding card
