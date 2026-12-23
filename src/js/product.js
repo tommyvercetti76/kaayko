@@ -193,11 +193,15 @@ function renderProduct(product, openModalFn) {
   const colours = coloursOf(product);
   const VIEWS = { men: 'unisex', women: "women's", youth: 'youth tee', toddler: 'toddler tee', bib: 'bib' };
   const owner = new Map(colours.flatMap((c) => Object.keys(VIEWS).filter((v) => Number.isInteger(c[v])).map((v) => [c[v], { label: `${c.name}, ${VIEWS[v]}`, name: c.name, view: v }])));
-  let colour = colours.length ? defaultSelection(product).color : null;
+  // Card slide numbers omit secondary views. The shared photo uses its
+  // catalogue index, so opening another colour never flashes the cover first.
+  const opened = window.kaaykoMotion?.openingFrame(previews);
+  const initial = opened ?? 0;
+  let colour = owner.get(opened)?.name ?? (colours.length ? defaultSelection(product).color : null);
   const shown = (i) => !owner.has(i) || owner.get(i).name === colour;
   const photoLabel = (i) => (owner.has(i) ? `Show ${owner.get(i).label}` : `Show image ${i + 1} of ${previews.length}`);
   const thumbs = previews.map((url, i) => `
-    <button type="button" class="product-thumb${i === 0 ? ' active' : ''}" data-idx="${i}" aria-label="${esc(photoLabel(i))}" aria-pressed="${i === 0}"${shown(i) ? '' : ' hidden'}>
+    <button type="button" class="product-thumb${i === initial ? ' active' : ''}" data-idx="${i}" aria-label="${esc(photoLabel(i))}" aria-pressed="${i === initial}"${shown(i) ? '' : ' hidden'}>
       <img src="${esc(url)}" alt="" loading="lazy" />
     </button>`).join("");
 
@@ -212,7 +216,7 @@ function renderProduct(product, openModalFn) {
       <div class="pdp-gallery">
         <div class="pdp-stage">
           <div class="product-gallery-main pdp-main" id="pg-main" role="button" tabindex="0" aria-label="${esc(product.title)} — open full-size image">
-            <img id="pg-main-img" src="${esc(previews[0])}" alt="${esc(product.title)}" />
+            <img id="pg-main-img" src="${esc(previews[initial])}" alt="${esc(product.title)}" />
           </div>
         </div>
         ${previews.length > 1 || has3d ? `<div class="product-thumbs${colours.length ? " is-mannequins" : ""}">${has3d ? THUMB_3D_PENDING : ""}${thumbs}</div>` : ""}
@@ -268,7 +272,7 @@ function renderProduct(product, openModalFn) {
     repaint(root);
   }
   const thumbEls = [...root.querySelectorAll('.product-thumb:not(.product-thumb-3d)')];
-  let frame = 0;
+  let frame = initial;
   function setFrame(i) {
     const n = previews.length, dir = i < frame ? -1 : 1;
     frame = ((i % n) + n) % n;
@@ -380,9 +384,10 @@ function renderProduct(product, openModalFn) {
   }
 
   if (needsPicker(product)) {
-    picker = createFitPicker(product, { onChange: showChoice, showComing: true });
+    picker = createFitPicker(product, { onChange: showChoice, showComing: true, initialColor: colour });
     slot.appendChild(picker.el);
-    if (colours.length) showChoice(picker.selection());
+    if (opened != null) setFrame(opened);
+    else if (colours.length) showChoice(picker.selection());
     return;
   }
 
@@ -449,6 +454,7 @@ function mountInspectFrame(product, root, thumbEls) {
   }
 
   (async () => {
+    await window.kaaykoMotion?.landed();   // building the scene takes the page's full attention
     let entry;
     try {
       const res = await fetch('/js/inspect/index.json');

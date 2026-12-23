@@ -1,67 +1,37 @@
-/*─────────────────────────────────────────────────────────────────────────────
-  Store ⇄ product transition.
-
-  One effect: the tapped photograph grows from its card into the product frame,
-  and shrinks back into the card on the way out, while the page cross-fades
-  under it. js/pdp-motion.js draws the photograph (.hero-fly) and moves it;
-  this file only places it above the browser's page fade.
-
-  Removed, because together they read as a jumbled mess: per-region staggered
-  entrances, scroll-driven parallax on the hero, scroll-driven fades on every
-  section, and a press-scale on the cards.
-  ─────────────────────────────────────────────────────────────────────────────*/
-
-@view-transition { navigation: auto; }
-
-/* The page underneath: a plain, quick cross-fade. */
-::view-transition-old(root) { animation: pdp-out 160ms ease-in both; }
-::view-transition-new(root) { animation: pdp-in 220ms ease-out both; }
-@keyframes pdp-in  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pdp-out { from { opacity: 1; } to { opacity: 0; } }
-
-/* The photograph in flight. It is where it should be from frame one, so it
-   never fades in, and it rides above the page fade. */
+/* Real page navigations. One live, clipped photograph handles both directions.
+   A second cross-document snapshot would freeze that image during its own fade. */
+.hero-fly,
+.hero-fly > img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
 .hero-fly {
   position: fixed;
   z-index: 2147483000;
-  margin: 0;
-  object-fit: cover;
-  background: var(--v2-image-bg);
+  overflow: hidden;
   pointer-events: none;
-  view-transition-name: hero-fly;
 }
-::view-transition-group(hero-fly) { animation: none; z-index: 5; }
-::view-transition-new(hero-fly) { animation: none; }
 
-/* What it flew from. Untouched, it fades with its page; once the flyer is
-   up, the slot it left is empty. On the way home that means a 3D view gives
-   way to the photograph on the first frame: dissolving one into the other
-   instead was filmed and read as a double exposure. */
-::view-transition-old(hero-src) { animation: pdp-out 160ms ease-in both; }
-html[data-hero-flying]::view-transition-old(hero-src) { display: none; }
-
-/* While it flies, what it will land on stays hidden, so there is one
-   photograph on screen, never two. */
 html[data-hero-flying] [data-hero-land],
 html[data-hero-flying="out"] .product-gallery-main img,
-html[data-hero-flying="out"] .product-gallery-skeleton img,
-html[data-hero-flying="out"] .an-art img { visibility: hidden; }
+html[data-hero-flying="out"] .product-gallery-skeleton img { visibility: hidden; }
 
-/* Coming back to a store that was reloaded rather than restored (iPhone Safari,
-   every time): its page waits, unseen, until the card the photo is going home to
-   is drawn and scrolled into place, then fades in under the landing photo. It
-   used to fade in as a skeleton at the top and jump to the shopper's place — the
-   flash Rohan saw on 25 Oct 2026. The header is the same on both pages and stays. */
 html[data-hero-wait] body > main,
-html[data-hero-wait] body > footer { opacity: 0; }
-html[data-hero-unwait] body > main,
-html[data-hero-unwait] body > footer { transition: opacity 260ms ease-out; }
+html[data-hero-wait] body > footer { visibility: hidden; }
 
-/* Where it lands while the product loads. The skeleton stops pulsing under it,
-   or the photo would breathe with it (it turned a black tee grey). */
-.pdp-hero-preview { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-.animal-v2 .an-hero.is-product .pdp-hero-preview,
-.product-v2 .pdp-hero-preview { width: 100%; height: 100%; object-fit: cover; }
+.pdp-hero-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .product-v2 .product-shell.skeleton .product-gallery-skeleton:has(.pdp-hero-preview) {
   position: relative;
   overflow: hidden;
@@ -69,13 +39,54 @@ html[data-hero-unwait] body > footer { transition: opacity 260ms ease-out; }
   background: var(--v2-image-bg);
 }
 
-/* When the product itself arrives, its words fade in over the skeleton's bars
-   rather than popping in. The gallery does not: the photo is already there. */
-.product-v2 .pdp-buy,
-.product-v2 .pdp-file { animation: pdp-in 240ms ease-out both; }
-
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pdp-in { from { opacity: 0; } to { opacity: 1; } }
   .product-v2 .pdp-buy,
-  .product-v2 .pdp-file { animation: none; }
+  .product-v2 .pdp-file { animation: pdp-in 220ms ease-out both; }
+}
+
+/* An empty cream rectangle is very visible against the dark shop.
+   Remove it only while the real photograph covers the trip. */
+html[data-hero-flying="out"] .product-v2 .product-gallery-main,
+html[data-hero-flying="out"] .product-v2 .product-shell.skeleton .product-gallery-skeleton,
+html[data-hero-flying="home"] .store-v2 .img-container:has([data-hero-land]) {
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+/* Whatever sits on the photo (heart, dots, badge) arrives after it lands. */
+html[data-hero-flying="out"] .product-v2 .pdp-stage > .heart-button,
+html[data-hero-flying="home"] .store-v2 .img-container:has([data-hero-land]) > :not(img) { opacity: 0; }
+.title-link[data-hero-quiet]:focus { outline: none; }
+.hero-plane {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hero-plane > .hero-fly { position: absolute; }
+
+/* Only the outgoing page fades. JS owns the photograph's crop and geometry.
+   Without a cross-document transition the same JS flight works on its own. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  [data-hero-source] { view-transition-name: kaay-source; }
+  .hero-plane { view-transition-name: kaay-flight; }
+  ::view-transition-group(kaay-source) { display: none; animation: none; z-index: 2; }
+  ::view-transition-old(kaay-source) { animation: none; opacity: 1; mix-blend-mode: normal; }
+  ::view-transition-group(kaay-flight) { animation: none; z-index: 3; }
+  /* Until the photo is ready to leave, the old page stands complete and still. */
+  html[data-hero-hold]::view-transition-group(kaay-source) { display: block; }
+  html[data-hero-hold]::view-transition-old(root) { animation-play-state: paused; }
+  ::view-transition-new(kaay-flight),
+  ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-group(root) { animation: none; z-index: 1; }
+  ::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: kaay-backdrop 380ms ease-in-out both;
+  }
+  html[data-hero-flying="home"]::view-transition-old(root) { animation-duration: 320ms; }
+  @keyframes kaay-backdrop { from { opacity: 1; } to { opacity: 0; } }
 }

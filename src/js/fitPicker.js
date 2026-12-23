@@ -378,10 +378,11 @@ function wireRadioGroup(group, onSelect) {
  *        called when the shopper commits; omit to use the built-in add-to-bag
  * @param {(sel: object) => void} [opts.onChange] called with every new choice, so a page can show it
  * @param {boolean} [opts.showComing] also offer the children's cuts not on sale yet, to look at
+ * @param {string} [opts.initialColor] colour of the photo opened on the shelf
  * @param {boolean} [opts.showAction] render the confirm button (default true)
  * @returns {{el: HTMLElement, selection: () => object, focusFirst: () => void, refresh: () => void}}
  */
-export function createFitPicker(product, { onConfirm, onChange, showComing = false, showAction = true } = {}) {
+export function createFitPicker(product, { onConfirm, onChange, showComing = false, showAction = true, initialColor } = {}) {
   const uid = ++pickerSeq;
   const sizes = stockedSizes(product);
   const fits = [...fitsFor(product), ...(product.kidsCuts || []).filter((k) => showComing || k.onSale)];
@@ -389,6 +390,7 @@ export function createFitPicker(product, { onConfirm, onChange, showComing = fal
   el.className = "fitp";
 
   let sel = defaultSelection(product);
+  if (coloursOf(product).some(c => c.name === initialColor)) sel.color = initialColor;
   const sizesNow = () => kidsCutOf(product, sel.gender)?.sizes || sizes;
   const sizeBoxes = () => sizesNow().map((s) => `<button type="button" class="fitp-box${s === sel.size ? " is-selected" : ""}" role="radio" aria-checked="${s === sel.size}" tabindex="${s === sel.size ? 0 : -1}" data-value="${esc(s)}">${esc(s)}</button>`).join("");
 

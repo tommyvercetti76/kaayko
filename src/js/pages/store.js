@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (patron && /^[a-f0-9]{32}\.[A-Za-z0-9_-]{32}$/.test(patron)) {
     keepForCheckout("kaayko.patron", patron);
     params.delete("patron");
-    history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : "") + location.hash);
+    history.replaceState(history.state, "", location.pathname + (params.toString() ? `?${params}` : "") + location.hash);
   }
   // A maker's shelf: kaay.store/kreator/<handle> (a Kreator shop's own address,
   // also kaay.link/<handle>), the older kaay.store/s/<slug>, or /store?store=<slug>.

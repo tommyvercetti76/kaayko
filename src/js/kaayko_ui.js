@@ -94,6 +94,7 @@ export function populateCarousel(items) {
   if (carousel.classList.contains("single-card") && visibleItems.length === 1) {
     carousel.appendChild(createCarouselItem(visibleItems[0]));
     animateCarouselItems();
+    window.kaaykoMotion?.gridReady();
     return;
   }
 
@@ -116,6 +117,7 @@ export function populateCarousel(items) {
 
   applyBrowseState(carousel);
   animateCarouselItems();
+  window.kaaykoMotion?.gridReady();
 }
 
 /**
@@ -129,6 +131,7 @@ export function mountProductGrid(container, items) {
   items.forEach((item, i) => grid.appendChild(decorateCard(item, i)));
   container.appendChild(grid);
   stagger(grid);
+  window.kaaykoMotion?.gridReady();
   return grid;
 }
 
@@ -317,6 +320,13 @@ export function resetBrowse() {
 
 /** ?q= and ?type= deep links (a QR can land on "the magnets"); kept in the URL as the shopper narrows. */
 function readBrowseFromUrl() {
+  // A history traversal can rebuild the document. Restore the *same* wall,
+  // including refinements and sort which aren't part of a shared store URL.
+  const saved = window.kaaykoMotion?.returnBrowse();
+  if (saved) {
+    Object.assign(BROWSE_STATE, saved);
+    return;
+  }
   const p = new URLSearchParams(location.search);
   const q = p.get("q");
   const type = p.get("type");
@@ -333,7 +343,7 @@ function syncBrowseToUrl() {
     if (searchWords(BROWSE_STATE.query).length) p.set("q", BROWSE_STATE.query.trim());
     if (BROWSE_STATE.type !== "all") p.set("type", BROWSE_STATE.type);
     const qs = p.toString();
-    history.replaceState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}`);
+    history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
   }, 250);
 }
 
@@ -745,6 +755,25 @@ function createCarouselItem(item) {
   // headings; that page now forwards here. /store/p/:id resolves the Firestore
   // DOC id (item.id), the same identifier the cart uses.
   const pdpUrl = item.id ? `/store/p/${encodeURIComponent(item.id)}` : null;
+  const restore = window.kaaykoMotion?.returnFrame(pdpUrl);
+  if (restore != null && indicator) {
+    const index = cardPhotos(item).indexOf(restore);
+    if (index > 0) {
+      showSlide(imgContainer.querySelectorAll(".carousel-image"), index);
+      setActiveDot(indicator, index);
+    }
+  }
+  // Only the three controls that actually open a product can arm a return.
+  // This runs after the swipe guard and never on a vote, shop link or picker.
+  function rememberProduct(e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    window.kaaykoMotion?.leaveCard(imgContainer, pdpUrl, getBrowseState());
+  }
+  function openProduct(e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    rememberProduct(e);
+    window.location.href = carryBag(pdpUrl);
+  }
 
   // The card says the name and one line under it; the paragraph belongs on the
   // product page. "Bengal Tiger Bottle" + a two-line description that truncated
@@ -756,6 +785,7 @@ function createCarouselItem(item) {
     const titleLink = document.createElement("a");
     titleLink.href = pdpUrl;
     titleLink.className = "title-link";
+    titleLink.addEventListener("click", rememberProduct);
     titleLink.textContent = cardName(item);
     titleEl.appendChild(titleLink);
   } else {
@@ -780,7 +810,7 @@ function createCarouselItem(item) {
   // Description text is also a link to the PDP — wider tap target.
   if (pdpUrl) {
     descEl.style.cursor = "pointer";
-    descEl.addEventListener("click", () => { window.location.href = carryBag(pdpUrl); });
+    descEl.addEventListener("click", openProduct);
   }
 
   const footer = document.createElement("div");
@@ -824,7 +854,7 @@ function createCarouselItem(item) {
       return;
     }
     if (pdpUrl) {
-      window.location.href = carryBag(pdpUrl);   // the bag goes along where storage is blocked
+      openProduct(e);
       return;
     }
     openModal(item);
@@ -893,7 +923,8 @@ function buildImageContainer(item, heartButton) {
   const every = (item.previewSrc && item.previewSrc.length === item.imgSrc.length)
     ? item.previewSrc
     : item.imgSrc;
-  const previews = cardPhotos(item).map((i) => every[i]);
+  const frames = cardPhotos(item);
+  const previews = frames.map((i) => every[i]);
   // Only the cover carries a real src. display:none does NOT stop a browser
   // fetching an <img>, so the grid used to pull every photo of every product
   // (143 files) before the shopper scrolled. Hidden slides get their src the
@@ -905,6 +936,7 @@ function buildImageContainer(item, heartButton) {
     img.decoding   = "async";
     img.alt        = galleryAlt(item.title, i, previews.length);
     img.className  = "carousel-image";
+    img.dataset.frame = String(frames[i]);
     img.style.display = i === 0 ? "block" : "none";
     container.append(img);
   });
@@ -930,10 +962,10 @@ function setActiveDot(dots, idx) {
 function showSlide(imgs, i) {
   const img = imgs[i];
   if (!img) return;
+  imgs.forEach(other => { other.style.display = other === img ? "block" : "none"; });
   if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
   const next = imgs[(i + 1) % imgs.length];
   if (next && next.dataset.src) { next.src = next.dataset.src; delete next.dataset.src; }
-  img.style.display = "block";
 }
 
 function createImageIndicator(count, current) {
@@ -954,7 +986,6 @@ function createImageIndicator(count, current) {
     dot.setAttribute("aria-pressed", String(i === current));
     dot.addEventListener("click", () => {
       const imgs = dots.parentElement.querySelectorAll(".carousel-image");
-      imgs.forEach(img => (img.style.display = "none"));
       showSlide(imgs, i);
       setActiveDot(dots, i);
     });
@@ -968,7 +999,7 @@ function createImageIndicator(count, current) {
 const TAP_SLOP = 24;
 
 function addSwipe(container, count, indicator) {
-  let startX = 0, startY = 0, idx = 0, threshold = 50;
+  let startX = 0, startY = 0, threshold = 50;
   let isDragging = false;
   let hasSwiped = false;
   // Axis lock for the touch fallback: once a gesture is judged vertical we never
@@ -981,8 +1012,8 @@ function addSwipe(container, count, indicator) {
     hasSwiped = true;
     const imgs = container.querySelectorAll(".carousel-image");
 
-    imgs[idx].style.display = "none";
-    idx = dx < 0 ? (idx + 1) % count : (idx - 1 + count) % count;
+    const current = Array.from(imgs).findIndex(img => img.style.display !== "none");
+    const idx = dx < 0 ? (current + 1) % count : (current - 1 + count) % count;
     showSlide(imgs, idx);
     if (indicator) {
       setActiveDot(indicator, idx);

@@ -405,7 +405,7 @@ html.dark-theme .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--
 
 .product-v2 .product-shell {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 56px;
   align-items: start;
   padding: 32px 0 64px;
@@ -437,7 +437,7 @@ html.dark-theme .product-v2 .product-thumb.active { box-shadow: 0 0 0 2px var(--
   .product-v2 .pdp-gallery { position: static; }
   .product-v2 .pdp-buy,
   .product-v2 .pdp-file { max-width: none; }
-  .product-v2 .product-shell { grid-template-columns: 1fr; gap: 28px; padding: 20px 0 40px; }
+  .product-v2 .product-shell { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 20px 0 40px; }
 }
 
 /* Sold out replaces the buy control entirely — see js/product.js. */
@@ -550,3 +550,17 @@ body.product-v2 { overflow-x: hidden; }
   text-transform: uppercase;
 }
 .pdp-missing-cta:hover, .pdp-missing-cta:focus-visible { border-color: var(--gold); color: var(--gold); }
+
+/* Entry side belongs to the product's history entry. Keep the hero column
+   the same width before and after the product API replaces the skeleton. */
+@media (min-width: 901px) {
+  html[data-hero-right] .product-v2 .pdp,
+  html[data-hero-right] .product-v2 .product-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+  html[data-hero-right] .product-v2 .pdp {
+    grid-template-areas: "buy gallery" "file gallery";
+  }
+  html[data-hero-right] .product-v2 .product-gallery-skeleton { grid-area: 1 / 2; }
+  html[data-hero-right] .product-v2 .product-info-skeleton { grid-area: 1 / 1; }
+}

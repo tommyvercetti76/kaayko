@@ -463,25 +463,8 @@ function shakeModal(modal) {
   }, 1000);
 }
 
-// Also protect store navigation links
-document.addEventListener('click', function(e) {
-  const target = e.target;
-  const isStoreLink = target.tagName === 'A' && 
-                     (target.getAttribute('href') === 'store' || 
-                      target.getAttribute('href') === '/store' || 
-                      target.textContent.trim() === 'Store');
-  
-  if (isStoreLink) {
-    const hasAccess = hasStoreAccess();
-    if (!hasAccess) {
-      e.preventDefault();
-      console.log('🔐 Store link clicked without access, redirecting to keyword entry');
-      // Redirect to the store page which will show the modal. MUST be absolute:
-      // a relative 'store' resolves to /store/p/store from a PDP URL.
-      window.location.href = '/store';
-    }
-  }
-});
+// The store is public. Leave store anchors to the browser and pdp-motion.js.
+// A second navigation to /store here used to override the breadcrumb's Back.
 
 // Development utility (obfuscated)
 window[atob('Y2xlYXJTdG9yZUFjY2Vzcw==')] = function() {

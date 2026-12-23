@@ -932,11 +932,14 @@ body.store-v2 {
 
 .store-v2 .carousel-image {
   border-radius: 8px;
-  transition: transform 200ms ease;
 }
 
-.store-v2 .carousel-item:hover .carousel-image {
-  transform: scale(1.02);
+/* The photo has to meet the very same crop in both directions. Give the
+   frame a hover affordance without zooming the photo inside that frame. */
+@media (hover: hover) {
+  .store-v2 .carousel-item:hover .img-container {
+    box-shadow: 0 0 0 1px var(--v2-image-border), 0 4px 14px rgba(0,0,0,.09);
+  }
 }
 
 .store-v2 .image-meta-pill {
