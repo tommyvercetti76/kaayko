@@ -56,6 +56,8 @@ Hidden, not deleted: Stories and School (`live: false`).
    deploy checks this and stops if the words are out of date.
 2. Fixed 24 Dec: the JSON-LD card list carries the live words.
 3. Fixed 24 Dec: the Store link reads `kaay.store`.
+   The About page carries its own copy of two card lines (`kicker` in
+   `src/about.html`), matched by hand the same day; `cards-check` does not read it.
 4. Closed 24 Dec: the "people vote, the winners get printed" claim is gone.
    To confirm with Rohan: "Mogs in public" (slang, or a typo for "Mugs"?).
 5. Full stops: Paddling Out and kaay.link have one on the front line, Forge and
