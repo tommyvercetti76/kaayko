@@ -370,6 +370,24 @@
     scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'instant' });
   }
 
+  // Browser scroll restoration, the staggered wall and late fonts can each
+  // nudge the rows above. Hold the card still while the photo lands, and let
+  // go the moment the shopper takes over.
+  let placing = null;
+  function keepPlace(container, top) {
+    const until = performance.now() + 700, hold = placing = {};
+    (function again() {
+      requestAnimationFrame(() => {
+        if (placing !== hold || departed || !container.isConnected || performance.now() > until) return;
+        restoreTop(container, top);
+        again();
+      });
+    })();
+  }
+  for (const input of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    window.addEventListener(input, () => { placing = null; }, { passive: true, capture: true });
+  }
+
   function restoreGrid() {
     if (!returnCard || !gridBuilt || (!shown && 'onpagereveal' in window)) return;
     const b = returnCard, trip = incoming;
@@ -391,11 +409,7 @@
       link.addEventListener('blur', () => link.removeAttribute('data-hero-quiet'), { once: true });
     }
     if (b.keyboard || !touch) link.focus({ preventScroll: true });
-    // Reconcile browser scroll restoration and the masonry ResizeObserver
-    // once before the next paint, independently of the animation budget.
-    requestAnimationFrame(() => {
-      if (!departed && container.isConnected) restoreTop(container, b.top);
-    });
+    keepPlace(container, b.top);
     if (trip && (swap || Date.now() - trip.time < 900)) fly(trip, () => container, img);
     else release();
   }

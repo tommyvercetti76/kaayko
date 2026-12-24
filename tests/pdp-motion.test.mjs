@@ -182,7 +182,9 @@ for (const width of [390, 1440]) {
     const returning = grid.flight();
     assert.equal(returning._frame.y, 130);
     grid.tile.top += 12; // the grid's first resize pass moves the tile
-    grid.frame(100);
+    grid.frame(80);
+    grid.tile.top += 4;  // then late fonts do
+    grid.frame(20);
     assert.equal(grid.tile.getBoundingClientRect().top, 174);
     grid.frame(220);
     assert.ok(Math.abs(returning._frame.w - w) < 1e-6);
@@ -391,4 +393,14 @@ test('focus returns to the card with a mouse or keyboard, never after a tap', ()
     store.emit('pageshow');
     assert.equal(store.link.focused, touch ? 0 : 1);
   }
+});
+
+test('a returning shopper who scrolls at once is never pulled back', () => {
+  const page = tab(), store = page('/');
+  store.api.gridReady(); store.open();
+  page(url).emit('pagehide');
+  store.emit('pageshow'); store.frame(50);
+  store.emit('wheel');
+  store.body.scrollTop += 90; store.frame(16);
+  assert.equal(store.tile.getBoundingClientRect().top, 84);
 });
