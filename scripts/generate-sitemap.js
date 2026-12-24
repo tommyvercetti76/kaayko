@@ -34,8 +34,7 @@ const routes = [
   // It is marked noindex for the same reason.
   // /privacy is out since 9 Nov 2026 and marked noindex,follow: it was taking a
   // sitelink slot under the kaayko.com result. /store/privacy stays listed.
-  { loc: '/forge', source: 'src/forge.html', changefreq: 'monthly', priority: '0.5' },
-  { loc: '/forge-gallery', source: 'src/forge-gallery.html', changefreq: 'monthly', priority: '0.6' },
+  { loc: '/forge', source: 'src/forge.html', changefreq: 'monthly', priority: '0.6' },
   { loc: '/kreator', source: 'src/kreator/index.html', changefreq: 'monthly', priority: '0.6' },
   { loc: '/kreator/apply', source: 'src/kreator/apply.html', changefreq: 'monthly', priority: '0.5' },
   // NOTE: /kortex is absent since 24 Oct 2026 — its canonical is https://kaay.link/,

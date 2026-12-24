@@ -1,7 +1,7 @@
-/* brand.css: the look About and Privacy share (24 Dec 2026).
+/* brand.css: the look About, Privacy and Forge share (24 Dec 2026).
    One typeface (Plus Jakarta Sans, the one kaay.link reads in), one left edge, two
    columns that line up down the whole page. Gold marks a name or something you can
-   press, nothing else. Change it here and both pages change together.
+   press, nothing else. Change it here and all of them change together.
    Load it after footer.css. */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 /* Arial at Jakarta's width, so the headline does not move when the font lands. */

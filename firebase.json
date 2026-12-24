@@ -378,6 +378,16 @@
       ],
       "redirects": [
         {
+          "source": "/forge-gallery",
+          "destination": "/forge",
+          "type": 301
+        },
+        {
+          "source": "/forge-gallery.html",
+          "destination": "/forge",
+          "type": 301
+        },
+        {
           "source": "/gtavi",
           "destination": "https://kaay.link/gtavi",
           "type": 302

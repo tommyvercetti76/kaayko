@@ -1,7 +1,7 @@
 // scripts/footer-links.js
 //
 // The definitive footer link sets. One footer component (src/css/footer.css),
-// four contextual link sets so each page only offers what is relevant to it.
+// five contextual link sets so each page only offers what is relevant to it.
 //
 // Rules:
 //   - Every set ends with Privacy. It is the one link that is always relevant.
@@ -45,15 +45,6 @@ const SETS = {
     ['/paddlingout', 'Paddling Out'],
     ['/paddlingout/scouts', 'Scouts'],
     ['/paddlingout/methodology', 'Methodology'],
-    ['/about', 'About'],
-    ['/privacy', 'Privacy'],
-  ],
-
-  // Forge pages: the product, the renders, the source.
-  forge: [
-    ['/forge', 'Forge'],
-    ['/forge-gallery', 'Gallery'],
-    ['https://github.com/tommyvercetti76/Forge', 'Source'],
     ['/about', 'About'],
     ['/privacy', 'Privacy'],
   ],
@@ -106,8 +97,7 @@ const PAGES = {
   // into search?mode=add, no body to put a footer under) and kortex.html (Kortex
   // has its own designed .foot — brand, Terms, Privacy, Support, Report — shared
   // with kaay.link's copy). Both were listed until 24 Oct 2026 and failed every run.
-  'forge.html': 'forge',
-  'forge-gallery.html': 'forge',
+  'forge.html': 'brand',
 
   'legal/kortex-terms.html': 'kortex',
   'tenant.html': 'kortex',

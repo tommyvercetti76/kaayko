@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Forge by Kaayko — local-first generative AI for Apple Silicon. MIT-licensed, runs entirely on your own machine. Browse the render gallery and the source." />
+  <meta name="description" content="Forge is free, open-source software that makes art on your own Mac. See the gallery, copy the prompts and get the code." />
   <title>Forge — Local-First Generative AI for Apple Silicon | Kaayko</title>
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
   <link rel="canonical" href="https://kaayko.com/forge" />
@@ -11,14 +11,14 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaayko.com/forge">
   <meta property="og:title" content="Forge — Local-First Generative AI for Apple Silicon">
-  <meta property="og:description" content="MIT-licensed generative AI that runs entirely on your own Apple Silicon machine. No cloud, no API keys, no telemetry.">
-  <meta property="og:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
+  <meta property="og:description" content="Forge is free, open-source software that makes art on your own Mac. See the gallery, copy the prompts and get the code.">
+  <meta property="og:image" content="https://kaayko.com/assets/forge/voted_peacock.png">
   <meta property="og:site_name" content="Kaayko">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Forge — Local-First Generative AI for Apple Silicon">
-  <meta name="twitter:description" content="MIT-licensed generative AI that runs entirely on your own Apple Silicon machine. No cloud, no API keys, no telemetry.">
-  <meta name="twitter:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
+  <meta name="twitter:description" content="Forge is free, open-source software that makes art on your own Mac. See the gallery, copy the prompts and get the code.">
+  <meta name="twitter:image" content="https://kaayko.com/assets/forge/voted_peacock.png">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -27,7 +27,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://kaayko.com/forge#app",
       "name": "Forge",
-      "description": "Local-first generative AI for Apple Silicon. MIT-licensed; runs entirely on your own machine — no cloud, no API keys, no telemetry.",
+      "description": "Free, open-source software that makes art on your own Mac. MIT licensed; works offline.",
       "url": "https://kaayko.com/forge",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "macOS (Apple Silicon)",
@@ -45,6 +45,20 @@
       "publisher": {
         "@id": "https://kaayko.com/#organization"
       }
+    },
+    {
+      "@type": "ImageGallery",
+      "@id": "https://kaayko.com/forge#gallery",
+      "name": "Forge gallery",
+      "description": "Ten Indian animals in the Madhubani style, made with Forge on a Mac.",
+      "url": "https://kaayko.com/forge",
+      "isPartOf": {
+        "@id": "https://kaayko.com/#website"
+      },
+      "about": {
+        "@id": "https://kaayko.com/forge#app"
+      },
+      "inLanguage": "en-US"
     },
     {
       "@type": "BreadcrumbList",
@@ -67,367 +81,268 @@
 }
   </script>
 
+  <link rel="icon" type="image/png" href="/favicon-32x32.png">
+  <meta name="theme-color" content="#0b0a08">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #070806;
-      --panel-left: #0f120f;
-      --panel-right: #0b1014;
-      --ink: #efe7dc;
-      --muted: rgba(239, 231, 220, 0.62);
-      --line: rgba(180, 146, 92, 0.7);
-      --gold: #d1b073;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html,
-    body {
-      width: 100%;
-      min-height: 100%;
-      background: radial-gradient(circle at 15% 80%, rgba(209, 176, 115, 0.16), transparent 40%), var(--bg);
-      color: var(--ink);
-    }
-
-    body {
-      min-height: 100vh;
-      font-family: "Cormorant Garamond", Georgia, serif;
-      overflow: hidden;
-    }
-
-    .shell {
-      position: relative;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .topbar {
-      position: absolute;
-      z-index: 4;
-      top: 1.1rem;
-      left: 1.2rem;
-      right: 1.2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .topbar a {
-      color: var(--muted);
-      text-decoration: none;
-      border-bottom: 1px solid transparent;
-      transition: border-color 180ms ease, color 180ms ease;
-    }
-
-    .topbar a:hover {
-      color: var(--ink);
-      border-color: var(--line);
-    }
-
-    .split {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .choice {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      color: inherit;
-      overflow: hidden;
-      transition: filter 260ms ease;
-      isolation: isolate;
-    }
-
-    .choice-glow {
-      position: absolute;
-      left: 0;
-      top: 0;
-      z-index: 0;
-      width: clamp(220px, 34vw, 500px);
-      aspect-ratio: 1;
-      border-radius: 50%;
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(-50%, -50%, 0);
-      background: radial-gradient(circle, rgba(209, 176, 115, 0.42), rgba(209, 176, 115, 0.16) 38%, transparent 68%);
-      transition: opacity 240ms ease;
-      will-change: transform, opacity;
-    }
-
-    .choice::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      transition: opacity 260ms ease;
-      background: linear-gradient(130deg, rgba(255, 255, 255, 0.08), transparent 44%);
-      z-index: 0;
-    }
-
-    .choice:hover::before {
-      opacity: 1;
-    }
-
-    .choice:hover {
-      filter: brightness(1.08);
-    }
-
-    .choice.is-hot .choice-glow {
-      opacity: 1;
-    }
-
-    .choice.gallery {
-      background: var(--panel-left);
-    }
-
-    .choice.code {
-      background: var(--panel-right);
-    }
-
-    .choice + .choice {
-      border-top: 1px solid var(--line);
-    }
-
-    .label-wrap {
-      position: relative;
-      z-index: 1;
-      text-align: center;
-      max-width: 86%;
-    }
-
-    .label {
-      font-family: "Bebas Neue", Impact, sans-serif;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      font-size: clamp(3.1rem, 10vw, 8rem);
-      line-height: 0.9;
-      color: var(--ink);
-      white-space: nowrap;
-      perspective: 520px;
-    }
-
-    .char {
-      display: inline-block;
-      transform: translateY(30px) rotateX(92deg);
-      transform-origin: 50% 100%;
-      opacity: 0;
-      animation: flipIn 620ms cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
-      animation-delay: calc(var(--delay) * 42ms + 100ms);
-    }
-
-    .kicker {
-      margin-top: 1rem;
-      color: var(--muted);
-      letter-spacing: 0.14em;
-      font-style: italic;
-      text-transform: none;
-      font-size: clamp(0.84rem, 1.8vw, 1rem);
-    }
-
-    .mark {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 3;
-      padding: 0.35rem 0.55rem;
-      color: var(--gold);
-      letter-spacing: 0.42em;
-      text-transform: uppercase;
-      font-size: 0.66rem;
-      background: var(--bg);
-    }
-
-    @keyframes flipIn {
-      0% {
-        transform: translateY(30px) rotateX(92deg);
-        opacity: 0;
-      }
-      70% {
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(0) rotateX(0deg);
-        opacity: 1;
-      }
-    }
-
-    @media (min-width: 760px) {
-      .split {
-        flex-direction: row;
-      }
-
-      .choice + .choice {
-        border-top: 0;
-        border-left: 1px solid var(--line);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .char {
-        animation: none;
-        transform: none;
-        opacity: 1;
-      }
-
-      .choice,
-      .choice::before,
-      .topbar a,
-      .choice-glow {
-        transition: none;
-      }
-    }
-  </style>
+  <!-- Loaded without holding the first paint, as on kaay.link. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"></noscript>
   <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/brand.css">
+  <style>
+    /* css/brand.css carries the look; this is only the gallery and the code. */
+    h1 .big { margin-left: -0.075em; font-size: 34vw; font-size: 38.5cqw; }
+    h2 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+    .say { max-width: 46ch; color: var(--muted); text-wrap: pretty; }
+    .gallery > .say { margin-bottom: 1.5rem; color: var(--fg); }
+
+    .grid { display: grid; gap: 1.75rem; }
+    .fcard { position: relative; width: 100%; aspect-ratio: 1; perspective: 1400px; cursor: pointer; --rx: 0deg; --ry: 0deg; --flip: 0deg; }
+    .fcard:focus-visible { border-radius: var(--r-lg); }
+    .fcard.is-flipped { --flip: 180deg; }
+    .fface { position: absolute; inset: 0; overflow: hidden; border-radius: var(--r-lg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip))); transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .front { background: #fdfbe9; }
+    .front img { width: 100%; height: 100%; object-fit: cover; }
+    .back { transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--flip) + 180deg)); display: flex; flex-direction: column; gap: 0.75rem; padding: 1.1rem;
+      background: #191713; border: 1px solid rgba(237, 232, 223, 0.14); }
+    .fmeta { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    .fprompt { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; color: var(--fg); font: 0.8rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .fbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.1rem; }
+    .flink { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: 500 0.9rem var(--sans); text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+    .flink:hover { color: var(--gold-bright); }
+    .fnote { color: var(--gold-bright); font-size: 0.85rem; }
+    .grid h3 { margin-top: 0.8rem; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; }
+    .place { color: var(--muted); font-size: 0.95rem; }
+
+    .code { margin-top: var(--between); padding-bottom: clamp(4rem, 9vw, 8rem); display: grid; gap: 1.75rem; }
+    .code > div { min-width: 0; }
+    .cmd { margin-top: 1.5rem; padding: 1.1rem 1.25rem; overflow-x: auto; border-radius: var(--r-lg); background: #191713; color: var(--fg); font: 0.9rem/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; }
+    .small { margin-top: 1.75rem; font-size: 0.95rem; }
+
+    @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 1rem; } }
+    @media (min-width: 1000px) {
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* two large, eight small: four full rows */
+      .big-card { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; }
+      .big-card.right { grid-column: 3 / span 2; }
+      .big-card .fcard { flex: 1; aspect-ratio: auto; }
+      .big-card .fprompt { font-size: 0.9rem; }
+    }
+    @media (min-width: 820px) { .code { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 6vw, 5.5rem); } }
+  </style>
 </head>
 <body>
-  <main class="shell" aria-label="Forge options">
-    <div class="topbar">
-      <a href="/">Back to Kaayko</a>
-      <span>Forge</span>
+  <a class="skip" href="#gallery">Skip to the gallery</a>
+
+  <header class="top wrap">
+    <a href="/">Kaayko</a>
+    <a href="#code">Code</a>
+  </header>
+
+  <main class="wrap">
+    <div class="open">
+      <h1><span class="name">Kaayko</span> <span class="big">Forge</span></h1>
+      <p class="lead">Free, open-source software that makes art on your own Mac.</p>
     </div>
 
-    <h1 class="mark">forge</h1>
+    <section class="gallery" id="gallery" aria-label="Gallery">
+      <p class="say">Ten Indian animals in the Madhubani style. Tap one to see its prompt.</p>
+      <div class="grid">
+        <article class="big-card">
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Brown-winged Kingfisher: show the prompt">
+            <div class="fface front"><img src="/assets/forge/brown-winged-kingfisher.jpg" alt="Brown-winged Kingfisher, painted in the Madhubani style by Forge" width="1000" height="1000" fetchpriority="high" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9340 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Brown-winged Kingfisher in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, beak forward. body filled with saturated warm-orange folk color, NOT natural species photography. MASSIVE coral-red beak (longer than head); vivid orange head + neck + breast + belly; dark brown wings and back (chocolate brown, NOT blue like other kingfishers); large head relative to body; short tail; red feet; almond folk-eye. large stocky kingfisher, vivid orange head + breast, dark brown wings and back, massive coral-red beak, short tail, found only in mangroves. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones — (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR — no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Brown-winged Kingfisher in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, beak forward. body filled with saturated warm-orange folk color, NOT natural species photography. MASSIVE coral-red beak (longer than head); vivid orange head + neck + breast + belly; dark brown wings and back (chocolate brown, NOT blue like other kingfishers); large head relative to body; short tail; red feet; almond folk-eye. large stocky kingfisher, vivid orange head + breast, dark brown wings and back, massive coral-red beak, short tail, found only in mangroves. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9340 --width 1024 --height 1024 --subject \"single centered Brown-winged Kingfisher in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, beak forward. body filled with saturated warm-orange folk color, NOT natural species photography. MASSIVE coral-red beak (longer than head); vivid orange head + neck + breast + belly; dark brown wings and back (chocolate brown, NOT blue like other kingfishers); large head relative to body; short tail; red feet; almond folk-eye. large stocky kingfisher, vivid orange head + breast, dark brown wings and back, massive coral-red beak, short tail, found only in mangroves. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Brown-winged Kingfisher</h3>
+          <p class="place">Sundarbans, West Bengal</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Chinkara: show the prompt">
+            <div class="fface front"><img src="/assets/forge/chinkara.jpg" alt="Chinkara, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 24 steps · guidance 5.5 · seed 15103 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Chinkara (Indian Gazelle) in complete full-body side profile for a premium Madhubani T-shirt print. leaping in a graceful arc with all four legs gathered close beneath the body in mid-stride, head and horns lifted forward. EXACTLY TWO unbranched horns, each a single smooth tapering rod with folk ring-bands, never forked, never antler tines. All four legs drawn as four separate double-contour outlines with cream gaps between them, never a merged mass. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. horns are slender, gently S-curved with visible rings, and present on BOTH sexes (males longer than females). body filled with saturated deep-indigo folk color, NOT natural species photography. elegantly slender legs, slightly S-curved ringed horns carried by both sexes (longer in males). almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones — (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. inside the circle only: a thin ring of Indian neem leaf sprigs and dry-deciduous Gir forest grass dots at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Chinkara (Indian Gazelle) in complete full-body side profile for a premium Madhubani T-shirt print. leaping in a graceful arc with all four legs gathered close beneath the body in mid-stride, head and horns lifted forward. EXACTLY TWO unbranched horns, each a single smooth tapering rod with folk ring-bands, never forked, never antler tines. All four legs drawn as four separate double-contour outlines with cream gaps between them, never a merged mass. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. horns are slender, gently S-curved with visible rings, and present on BOTH sexes (males longer than females). body filled with saturated deep-indigo folk color, NOT natural species photography. elegantly slender legs, slightly S-curved ringed horns carried by both sexes (longer in males). almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. inside the circle only: a thin ring of Indian neem leaf sprigs and dry-deciduous Gir forest grass dots at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 15103 --width 1280 --height 1280 --subject \"single centered Chinkara (Indian Gazelle) in complete full-body side profile for a premium Madhubani T-shirt print. leaping in a graceful arc with all four legs gathered close beneath the body in mid-stride, head and horns lifted forward. EXACTLY TWO unbranched horns, each a single smooth tapering rod with folk ring-bands, never forked, never antler tines. All four legs drawn as four separate double-contour outlines with cream gaps between them, never a merged mass. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. horns are slender, gently S-curved with visible rings, and present on BOTH sexes (males longer than females). body filled with saturated deep-indigo folk color, NOT natural species photography. elegantly slender legs, slightly S-curved ringed horns carried by both sexes (longer in males). almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. inside the circle only: a thin ring of Indian neem leaf sprigs and dry-deciduous Gir forest grass dots at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Chinkara</h3>
+          <p class="place">Thar Desert, Rajasthan</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Greater Flamingo: show the prompt">
+            <div class="fface front"><img src="/assets/forge/greater-flamingo.jpg" alt="Greater Flamingo, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 24 steps · guidance 5.5 · seed 14001 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Greater Flamingo in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head dipped low and neck curved into a deep S, one long leg lifted forward. matte flat folk fills with black double-contour keylines and lotus panels on the body; NO gloss, NO gradient shading. Exactly TWO legs, both fully drawn: one planted on the ground line. Only the near wing is raised, as ONE flat decorated panel lifted over the back. body filled with saturated deep-indigo folk color, NOT natural species photography. BILL is DOWNWARD-BENT (sharply kinked roughly halfway along its length with a BLACK tip) — defining field mark across all flamingo species and rendered here as a saffron-and-indigo folk wedge. extraordinarily long graceful S-curved neck, very long stilt-like legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones — (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Chilika brackish-lagoon reed sprigs, Nalabana sea-grass tussocks and water-lily dots, small folk sun disk and tiny scattered red-and-saffron flowers in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Greater Flamingo in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head dipped low and neck curved into a deep S, one long leg lifted forward. matte flat folk fills with black double-contour keylines and lotus panels on the body; NO gloss, NO gradient shading. Exactly TWO legs, both fully drawn: one planted on the ground line. Only the near wing is raised, as ONE flat decorated panel lifted over the back. body filled with saturated deep-indigo folk color, NOT natural species photography. BILL is DOWNWARD-BENT (sharply kinked roughly halfway along its length with a BLACK tip) \u2014 defining field mark across all flamingo species and rendered here as a saffron-and-indigo folk wedge. extraordinarily long graceful S-curved neck, very long stilt-like legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Chilika brackish-lagoon reed sprigs, Nalabana sea-grass tussocks and water-lily dots, small folk sun disk and tiny scattered red-and-saffron flowers in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 14001 --width 1280 --height 1280 --subject \"single centered Greater Flamingo in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head dipped low and neck curved into a deep S, one long leg lifted forward. matte flat folk fills with black double-contour keylines and lotus panels on the body; NO gloss, NO gradient shading. Exactly TWO legs, both fully drawn: one planted on the ground line. Only the near wing is raised, as ONE flat decorated panel lifted over the back. body filled with saturated deep-indigo folk color, NOT natural species photography. BILL is DOWNWARD-BENT (sharply kinked roughly halfway along its length with a BLACK tip) \u2014 defining field mark across all flamingo species and rendered here as a saffron-and-indigo folk wedge. extraordinarily long graceful S-curved neck, very long stilt-like legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Chilika brackish-lagoon reed sprigs, Nalabana sea-grass tussocks and water-lily dots, small folk sun disk and tiny scattered red-and-saffron flowers in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Greater Flamingo</h3>
+          <p class="place">Rann of Kutch, Gujarat</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Grey-headed Fish Eagle: show the prompt">
+            <div class="fface front"><img src="/assets/forge/grey-headed-fish-eagle.jpg" alt="Grey-headed Fish Eagle, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9333 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Grey-headed Fish Eagle in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, wings folded. body filled with saturated warm-brown folk color, NOT natural species photography. GREY head + neck + breast (NOT white like white-bellied-sea-eagle); dark warm-brown back and wings; pale rufous-brown belly; distinctive WHITE tail with broad BLACK terminal band (visible perched or in flight); large hooked yellow beak with dark tip; yellow legs. large fish eagle, GREY HEAD AND NECK, dark brown back and wings, WHITE TAIL with broad black terminal band, pale buff-rufous breast, found along Pench&#x27;s lakes and forested streams. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones — (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR — no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Mahua flower sprigs and dry-deciduous bamboo grass dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Grey-headed Fish Eagle in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, wings folded. body filled with saturated warm-brown folk color, NOT natural species photography. GREY head + neck + breast (NOT white like white-bellied-sea-eagle); dark warm-brown back and wings; pale rufous-brown belly; distinctive WHITE tail with broad BLACK terminal band (visible perched or in flight); large hooked yellow beak with dark tip; yellow legs. large fish eagle, GREY HEAD AND NECK, dark brown back and wings, WHITE TAIL with broad black terminal band, pale buff-rufous breast, found along Pench's lakes and forested streams. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Mahua flower sprigs and dry-deciduous bamboo grass dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9333 --width 1024 --height 1024 --subject \"single centered Grey-headed Fish Eagle in complete full-body side profile for a premium Madhubani T-shirt print. perched watching water below, head tilted down, wings folded. body filled with saturated warm-brown folk color, NOT natural species photography. GREY head + neck + breast (NOT white like white-bellied-sea-eagle); dark warm-brown back and wings; pale rufous-brown belly; distinctive WHITE tail with broad BLACK terminal band (visible perched or in flight); large hooked yellow beak with dark tip; yellow legs. large fish eagle, GREY HEAD AND NECK, dark brown back and wings, WHITE TAIL with broad black terminal band, pale buff-rufous breast, found along Pench's lakes and forested streams. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Mahua flower sprigs and dry-deciduous bamboo grass dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Grey-headed Fish Eagle</h3>
+          <p class="place">Kaziranga, Assam</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Indian Giant Squirrel: show the prompt">
+            <div class="fface front"><img src="/assets/forge/indian-giant-squirrel.jpg" alt="Indian Giant Squirrel, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 24 steps · guidance 5.5 · seed 15105 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Indian Giant Squirrel (Malabar Giant Squirrel) in complete full-body side profile for a premium Madhubani T-shirt print. leaping between folk-pattern canopy branches with body fully extended, long bushy tail streaming behind as a counterbalance. the figure floats on clean empty white — NO frame, NO border, NO background tile, NO card. NO skin membrane between the limbs — this is NOT a flying squirrel; all four legs are free, separate. all four legs distinctly outlined in the profile plane — two forelimbs forward, two hindlimbs trailing. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. TAIL is EXTREMELY long and bushy (equal to or longer than the body — defining feature, this is one of the largest squirrels on Earth). body filled with saturated deep-indigo folk color, NOT natural species photography. extraordinarily long bushy tail equal to or longer than the body rendered as a flowing saffron-and-vermillion folk plume. almond eye, bold black double-contour keylines, matte saturated folk fills. MADHUBANI DECORATIVE PANELS at 6 zones — forehead tikka, neck dot-band, LARGE chest lotus medallion, LARGE flank paisley panel, LARGE hindquarter floral medallion, leg-anklet bands; each panel a different colour, body between panels FLAT SOLID, no stippling. inside the circle only: a thin ring of Anamalai wet-evergreen Cullenia and ironwood leaf sprigs, shola grass tufts at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Indian Giant Squirrel (Malabar Giant Squirrel) in complete full-body side profile for a premium Madhubani T-shirt print. leaping between folk-pattern canopy branches with body fully extended, long bushy tail streaming behind as a counterbalance. the figure floats on clean empty white \u2014 NO frame, NO border, NO background tile, NO card. NO skin membrane between the limbs \u2014 this is NOT a flying squirrel; all four legs are free, separate. all four legs distinctly outlined in the profile plane \u2014 two forelimbs forward, two hindlimbs trailing. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. TAIL is EXTREMELY long and bushy (equal to or longer than the body \u2014 defining feature, this is one of the largest squirrels on Earth). body filled with saturated deep-indigo folk color, NOT natural species photography. extraordinarily long bushy tail equal to or longer than the body rendered as a flowing saffron-and-vermillion folk plume. almond eye, bold black double-contour keylines, matte saturated folk fills. MADHUBANI DECORATIVE PANELS at 6 zones \u2014 forehead tikka, neck dot-band, LARGE chest lotus medallion, LARGE flank paisley panel, LARGE hindquarter floral medallion, leg-anklet bands; each panel a different colour, body between panels FLAT SOLID, no stippling. inside the circle only: a thin ring of Anamalai wet-evergreen Cullenia and ironwood leaf sprigs, shola grass tufts at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 15105 --width 1280 --height 1280 --subject \"single centered Indian Giant Squirrel (Malabar Giant Squirrel) in complete full-body side profile for a premium Madhubani T-shirt print. leaping between folk-pattern canopy branches with body fully extended, long bushy tail streaming behind as a counterbalance. the figure floats on clean empty white \u2014 NO frame, NO border, NO background tile, NO card. NO skin membrane between the limbs \u2014 this is NOT a flying squirrel; all four legs are free, separate. all four legs distinctly outlined in the profile plane \u2014 two forelimbs forward, two hindlimbs trailing. COMPOSED FOR A ROUND MAGNET: everything inside ONE circle, animal centred, ground drawn as an arc along the lower rim; NO straight horizon, NO rectangle, NO frame, white outside the circle. TAIL is EXTREMELY long and bushy (equal to or longer than the body \u2014 defining feature, this is one of the largest squirrels on Earth). body filled with saturated deep-indigo folk color, NOT natural species photography. extraordinarily long bushy tail equal to or longer than the body rendered as a flowing saffron-and-vermillion folk plume. almond eye, bold black double-contour keylines, matte saturated folk fills. MADHUBANI DECORATIVE PANELS at 6 zones \u2014 forehead tikka, neck dot-band, LARGE chest lotus medallion, LARGE flank paisley panel, LARGE hindquarter floral medallion, leg-anklet bands; each panel a different colour, body between panels FLAT SOLID, no stippling. inside the circle only: a thin ring of Anamalai wet-evergreen Cullenia and ironwood leaf sprigs, shola grass tufts at the rim, folk sun high, red flowers on the lower arc. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Indian Giant Squirrel</h3>
+          <p class="place">Western Ghats</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Indian Skimmer: show the prompt">
+            <div class="fface front"><img src="/assets/forge/indian-skimmer.jpg" alt="Indian Skimmer, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9609 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Indian Skimmer in complete full-body side profile for a premium Madhubani T-shirt print. skimming low over folk-pattern water with the long lower mandible slicing the surface in a horizontal line, wings angled upward, water dots scattering along the wake. ONE single closed bill - the two mandibles meet along one line and the lower simply projects further forward; never two separate beaks. both short orange-red legs are drawn tucked visibly under the tail. body filled with saturated deep-indigo folk color, NOT natural species photography. LOWER MANDIBLE is DISTINCTLY LONGER than the upper mandible — the unique defining field mark of skimmers (Rynchopidae); bill is bright orange with the lower jaw clearly extended forward. the only Indian bird with a LOWER mandible distinctly LONGER than the upper. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones — (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Gulf-of-Kutch grey-mangrove leaf sprigs, seagrass tufts, and coral-and-saltpan dust dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Indian Skimmer in complete full-body side profile for a premium Madhubani T-shirt print. skimming low over folk-pattern water with the long lower mandible slicing the surface in a horizontal line, wings angled upward, water dots scattering along the wake. ONE single closed bill - the two mandibles meet along one line and the lower simply projects further forward; never two separate beaks. both short orange-red legs are drawn tucked visibly under the tail. body filled with saturated deep-indigo folk color, NOT natural species photography. LOWER MANDIBLE is DISTINCTLY LONGER than the upper mandible \u2014 the unique defining field mark of skimmers (Rynchopidae); bill is bright orange with the lower jaw clearly extended forward. the only Indian bird with a LOWER mandible distinctly LONGER than the upper. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Gulf-of-Kutch grey-mangrove leaf sprigs, seagrass tufts, and coral-and-saltpan dust dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9609 --width 1024 --height 1024 --subject \"single centered Indian Skimmer in complete full-body side profile for a premium Madhubani T-shirt print. skimming low over folk-pattern water with the long lower mandible slicing the surface in a horizontal line, wings angled upward, water dots scattering along the wake. ONE single closed bill - the two mandibles meet along one line and the lower simply projects further forward; never two separate beaks. both short orange-red legs are drawn tucked visibly under the tail. body filled with saturated deep-indigo folk color, NOT natural species photography. LOWER MANDIBLE is DISTINCTLY LONGER than the upper mandible \u2014 the unique defining field mark of skimmers (Rynchopidae); bill is bright orange with the lower jaw clearly extended forward. the only Indian bird with a LOWER mandible distinctly LONGER than the upper. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Gulf-of-Kutch grey-mangrove leaf sprigs, seagrass tufts, and coral-and-saltpan dust dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Indian Skimmer</h3>
+          <p class="place">Chambal River</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Wild Water Buffalo: show the prompt">
+            <div class="fface front"><img src="/assets/forge/wild-water-buffalo.jpg" alt="Wild Water Buffalo, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9313 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Wild Water Buffalo in complete full-body side profile for a premium Madhubani T-shirt print. wading through marshland water with head lowered, horns sweeping wide, water dots scattering. body filled with saturated deep-indigo folk color, NOT natural species photography. MASSIVE crescent horns that curve outward then back (the widest natural horns of any bovid, NEVER short stubby cattle horns); thicker heavier build than a domestic buffalo; both horns visible even in side profile due to their wide arc. enormous backward-sweeping crescent horns wider than the body, heavy shoulders, drooping dewlap simplified into folk panel, broad black muzzle. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones — (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR — no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Brahmaputra tall elephant-grass tussocks and mustard-flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Wild Water Buffalo in complete full-body side profile for a premium Madhubani T-shirt print. wading through marshland water with head lowered, horns sweeping wide, water dots scattering. body filled with saturated deep-indigo folk color, NOT natural species photography. MASSIVE crescent horns that curve outward then back (the widest natural horns of any bovid, NEVER short stubby cattle horns); thicker heavier build than a domestic buffalo; both horns visible even in side profile due to their wide arc. enormous backward-sweeping crescent horns wider than the body, heavy shoulders, drooping dewlap simplified into folk panel, broad black muzzle. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Brahmaputra tall elephant-grass tussocks and mustard-flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9313 --width 1024 --height 1024 --subject \"single centered Wild Water Buffalo in complete full-body side profile for a premium Madhubani T-shirt print. wading through marshland water with head lowered, horns sweeping wide, water dots scattering. body filled with saturated deep-indigo folk color, NOT natural species photography. MASSIVE crescent horns that curve outward then back (the widest natural horns of any bovid, NEVER short stubby cattle horns); thicker heavier build than a domestic buffalo; both horns visible even in side profile due to their wide arc. enormous backward-sweeping crescent horns wider than the body, heavy shoulders, drooping dewlap simplified into folk panel, broad black muzzle. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Brahmaputra tall elephant-grass tussocks and mustard-flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Wild Water Buffalo</h3>
+          <p class="place">Kaziranga, Assam</p>
+        </article>
+        <article class="big-card right">
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Painted Stork: show the prompt">
+            <div class="fface front"><img src="/assets/forge/painted-stork.jpg" alt="Painted Stork, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 10007 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Painted Stork in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head lifted and bill pointed slightly upward, one leg lifted forward in a courtship step, pink tertials fanned. body filled with saturated deep-indigo folk color, NOT natural species photography. the body MUST be UNAMBIGUOUSLY a Painted Stork (Mycteria leucocephala): THE NAMESAKE PINK FLIGHT-PLUMES — the wings show a PINK-CORAL BAND on the inner secondaries (visible in folded wing as a coral patch on the back/shoulder); MAINLY WHITE BODY with BLACK-AND-WHITE BARRED WING-COVERTS visible on the closed wing; LONG SLENDER YELLOW BILL curving slightly down at the tip; BARE ORANGE-RED FACE; LONG ORANGE-RED LEGS; S-CURVED NECK (storks fly with neck extended, stand with neck slightly arched). Render standing in a wetland habitat, side profile showing the back-shoulder pink patch. long downcurved yellow bill rendered as a saffron folk wedge, bare orange-yellow face skin translated into a saffron folk facial panel, mainly white body translated as indigo body fill with cream chest panel, pink tertial flight feathers translated into vermillion folk panels along the lower back and rump, long pink legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones — (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR — no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of wetland-reed sprigs and water-hyacinth flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Painted Stork in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head lifted and bill pointed slightly upward, one leg lifted forward in a courtship step, pink tertials fanned. body filled with saturated deep-indigo folk color, NOT natural species photography. the body MUST be UNAMBIGUOUSLY a Painted Stork (Mycteria leucocephala): THE NAMESAKE PINK FLIGHT-PLUMES \u2014 the wings show a PINK-CORAL BAND on the inner secondaries (visible in folded wing as a coral patch on the back/shoulder); MAINLY WHITE BODY with BLACK-AND-WHITE BARRED WING-COVERTS visible on the closed wing; LONG SLENDER YELLOW BILL curving slightly down at the tip; BARE ORANGE-RED FACE; LONG ORANGE-RED LEGS; S-CURVED NECK (storks fly with neck extended, stand with neck slightly arched). Render standing in a wetland habitat, side profile showing the back-shoulder pink patch. long downcurved yellow bill rendered as a saffron folk wedge, bare orange-yellow face skin translated into a saffron folk facial panel, mainly white body translated as indigo body fill with cream chest panel, pink tertial flight feathers translated into vermillion folk panels along the lower back and rump, long pink legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of wetland-reed sprigs and water-hyacinth flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 10007 --width 1024 --height 1024 --subject \"single centered Painted Stork in complete full-body side profile for a premium Madhubani T-shirt print. wings half-spread in display with head lifted and bill pointed slightly upward, one leg lifted forward in a courtship step, pink tertials fanned. body filled with saturated deep-indigo folk color, NOT natural species photography. the body MUST be UNAMBIGUOUSLY a Painted Stork (Mycteria leucocephala): THE NAMESAKE PINK FLIGHT-PLUMES \u2014 the wings show a PINK-CORAL BAND on the inner secondaries (visible in folded wing as a coral patch on the back/shoulder); MAINLY WHITE BODY with BLACK-AND-WHITE BARRED WING-COVERTS visible on the closed wing; LONG SLENDER YELLOW BILL curving slightly down at the tip; BARE ORANGE-RED FACE; LONG ORANGE-RED LEGS; S-CURVED NECK (storks fly with neck extended, stand with neck slightly arched). Render standing in a wetland habitat, side profile showing the back-shoulder pink patch. long downcurved yellow bill rendered as a saffron folk wedge, bare orange-yellow face skin translated into a saffron folk facial panel, mainly white body translated as indigo body fill with cream chest panel, pink tertial flight feathers translated into vermillion folk panels along the lower back and rump, long pink legs rendered as vermillion folk verticals. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of wetland-reed sprigs and water-hyacinth flower dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Painted Stork</h3>
+          <p class="place">Keoladeo, Rajasthan</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Red Panda: show the prompt">
+            <div class="fface front"><img src="/assets/forge/red-panda.jpg" alt="Red Panda, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9601 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Red Panda in complete full-body side profile for a premium Madhubani T-shirt print. balanced upright on a folk-pattern bamboo branch with forepaws raised in defensive &#x27;kung-fu&#x27; stance, tail extended for balance, head alert. Exactly four legs — two hind feet planted on the branch and two forepaws raised, each drawn as a separate black-keylined outline — one tail, two ears, no horns. body filled with saturated walnut-brown folk color, NOT natural species photography. TAIL is LONG and BUSHY with CLEAR ALTERNATING RINGS (rendered as folk bands of cream and walnut alternately — this is the defining field mark); WHITE FACIAL MARKINGS (cheeks, brows. russet-red coat translated as warm walnut folk fill with rich vermillion and saffron accent panels. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones — (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Eastern-Himalayan rhododendron leaf sprigs, mossy fir-and-bamboo tufts, and wild-orchid dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Red Panda in complete full-body side profile for a premium Madhubani T-shirt print. balanced upright on a folk-pattern bamboo branch with forepaws raised in defensive 'kung-fu' stance, tail extended for balance, head alert. Exactly four legs \u2014 two hind feet planted on the branch and two forepaws raised, each drawn as a separate black-keylined outline \u2014 one tail, two ears, no horns. body filled with saturated walnut-brown folk color, NOT natural species photography. TAIL is LONG and BUSHY with CLEAR ALTERNATING RINGS (rendered as folk bands of cream and walnut alternately \u2014 this is the defining field mark); WHITE FACIAL MARKINGS (cheeks, brows. russet-red coat translated as warm walnut folk fill with rich vermillion and saffron accent panels. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Eastern-Himalayan rhododendron leaf sprigs, mossy fir-and-bamboo tufts, and wild-orchid dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9601 --width 1024 --height 1024 --subject \"single centered Red Panda in complete full-body side profile for a premium Madhubani T-shirt print. balanced upright on a folk-pattern bamboo branch with forepaws raised in defensive 'kung-fu' stance, tail extended for balance, head alert. Exactly four legs \u2014 two hind feet planted on the branch and two forepaws raised, each drawn as a separate black-keylined outline \u2014 one tail, two ears, no horns. body filled with saturated walnut-brown folk color, NOT natural species photography. TAIL is LONG and BUSHY with CLEAR ALTERNATING RINGS (rendered as folk bands of cream and walnut alternately \u2014 this is the defining field mark); WHITE FACIAL MARKINGS (cheeks, brows. russet-red coat translated as warm walnut folk fill with rich vermillion and saffron accent panels. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 zones \u2014 (1) forehead tikka medallion, (2) neck dot-band, (3) LARGE chest lotus medallion, (4) LARGE flank paisley panel, (5) LARGE hindquarter floral medallion, (6) leg-anklet bands at each joint. Each panel is dominant and uses a different colour combination; between the panels the body stays FLAT SOLID COLOR, no stippling.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Eastern-Himalayan rhododendron leaf sprigs, mossy fir-and-bamboo tufts, and wild-orchid dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Red Panda</h3>
+          <p class="place">Singalila, Sikkim</p>
+        </article>
+        <article>
+          <div class="fcard" role="button" tabindex="0" aria-pressed="false" aria-label="Oriental Pied Hornbill: show the prompt">
+            <div class="fface front"><img src="/assets/forge/oriental-pied-hornbill.jpg" alt="Oriental Pied Hornbill, painted in the Madhubani style by Forge" width="1000" height="1000" loading="lazy" decoding="async"></div>
+            <div class="fface back" inert>
+              <p class="fmeta">FLUX.1 [dev] · 14 steps · guidance 5.5 · seed 9335 · on-device, Apple M5 Max</p>
+              <pre class="fprompt" tabindex="0">single centered Oriental Pied Hornbill in complete full-body side profile for a premium Madhubani T-shirt print. perched with head turned to side, beak forward, wings folded. body filled with saturated deep-black folk color, NOT natural species photography. very large yellow-cream beak (about ½ head length) with small casque rising on top; black head + back + wings; white belly + lower breast; black tail with white tip; small fluffy throat patch; almond folk-eye with pale skin around it. medium hornbill, black-and-white plumage, large yellow-cream beak topped with small casque (yellow above), white belly and tail-tip, fluffy white throat patch. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones — (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR — no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape</pre>
+              <p class="fbtns"><button type="button" class="flink" data-copy="prompt">Copy the prompt</button><button type="button" class="flink" data-copy="cmd">Copy the command</button><span class="fnote" aria-live="polite"></span></p>
+              <script type="application/json" class="fdata">{"prompt": "single centered Oriental Pied Hornbill in complete full-body side profile for a premium Madhubani T-shirt print. perched with head turned to side, beak forward, wings folded. body filled with saturated deep-black folk color, NOT natural species photography. very large yellow-cream beak (about \u00bd head length) with small casque rising on top; black head + back + wings; white belly + lower breast; black tail with white tip; small fluffy throat patch; almond folk-eye with pale skin around it. medium hornbill, black-and-white plumage, large yellow-cream beak topped with small casque (yellow above), white belly and tail-tip, fluffy white throat patch. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape", "cmd": "forge engine render minimalist-tshirt --profile madhubani --seed 9335 --width 1024 --height 1024 --subject \"single centered Oriental Pied Hornbill in complete full-body side profile for a premium Madhubani T-shirt print. perched with head turned to side, beak forward, wings folded. body filled with saturated deep-black folk color, NOT natural species photography. very large yellow-cream beak (about \u00bd head length) with small casque rising on top; black head + back + wings; white belly + lower breast; black tail with white tip; small fluffy throat patch; almond folk-eye with pale skin around it. medium hornbill, black-and-white plumage, large yellow-cream beak topped with small casque (yellow above), white belly and tail-tip, fluffy white throat patch. almond eye, bold black double-contour keylines, matte saturated folk fills. PROMINENT MADHUBANI DECORATIVE PANELS at 6 anatomical zones \u2014 (1) small forehead tikka medallion, (2) collar/neck dot-band, (3) LARGE chest medallion (lotus or concentric mandala, saffron + vermillion + indigo, occupying the lower chest), (4) LARGE flank panel (paisley vine or rosette, mid-body), (5) LARGE hindquarter medallion (circular floral, saffron + green), (6) rhythmic leg-anklet bands at each joint. Each panel is a DOMINANT visual element, each panel uses a DIFFERENT color combination so the eye finds detail across the body. Between the panels the body interior remains FLAT SOLID COLOR \u2014 no stippling, no scatter dots on the smooth body areas.. AROUND the subject (negative space only, NOT on the body): subtle habitat aura of Sundari mangrove leaf sprigs and mudflat hibiscus dots, small folk sun disk in the sky, sparse folk-grass tufts and tiny scattered red-and-saffron 5-petal flowers ONLY in the empty space around the subject. no text, no scenery, no full landscape\""}</script>
+            </div>
+          </div>
+          <h3>Oriental Pied Hornbill</h3>
+          <p class="place">Nameri, Assam</p>
+        </article>
+      </div>
+    </section>
 
-    <section class="split">
-      <a class="choice gallery" href="/forge-gallery" aria-label="Open Forge Gallery">
-        <div class="label-wrap">
-          <div class="label" data-text="Gallery">Gallery</div>
-          <div class="kicker">A visual vault in progress</div>
+    <section class="code" id="code">
+      <h2>Code</h2>
+      <div>
+        <p class="say">Forge needs a Mac with Apple Silicon and Python 3.11 or newer. It works offline, needs no account and is MIT licensed. Every picture above came from this command, each with its own subject and seed:</p>
+        <pre class="cmd" tabindex="0">forge engine render \
+  minimalist-tshirt \
+  --profile madhubani \
+  --subject "your subject" \
+  --seed 9340</pre>
+        <div class="links">
+          <a class="go" href="https://github.com/tommyvercetti76/Forge" rel="noopener noreferrer">Get the code</a>
+          <a class="more" href="https://github.com/tommyvercetti76/Forge#install" rel="noopener noreferrer">How to install</a>
+          <a class="more" href="https://github.com/tommyvercetti76/Forge/tree/main/docs/gallery" rel="noopener noreferrer">More pictures</a>
         </div>
-      </a>
-
-      <a class="choice code" href="https://github.com/tommyvercetti76/Forge" target="_blank" rel="noopener noreferrer" aria-label="Open Forge GitHub repository">
-        <div class="label-wrap">
-          <div class="label" data-text="Code">Code</div>
-          <div class="kicker">Source, scripts, and commits</div>
-        </div>
-      </a>
+        <p class="say small">These ten were made with FLUX.1 [dev], whose licence is non-commercial, so they are shown and not sold. Forge now uses FLUX.2 klein 4B (Apache 2.0) by default.</p>
+      </div>
     </section>
   </main>
 
-  <script>
-    (function () {
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-      function buildFlipLetters(label) {
-        const text = label.dataset.text || label.textContent.trim();
-        label.dataset.text = text;
-        label.textContent = "";
-
-        Array.from(text).forEach((char, idx) => {
-          const span = document.createElement("span");
-          span.className = "char";
-          span.style.setProperty("--delay", idx.toString());
-          span.textContent = char === " " ? "\u00A0" : char;
-          label.appendChild(span);
-        });
-      }
-
-      function scrambleLabel(label) {
-        if (prefersReducedMotion) return;
-
-        const target = label.dataset.text || label.textContent.trim();
-        const chars = Array.from(target);
-        const locked = chars.map((c) => c === " ");
-
-        chars.forEach((char, idx) => {
-          if (char === " ") return;
-          window.setTimeout(() => {
-            locked[idx] = true;
-          }, 260 + idx * 46);
-        });
-
-        const timer = window.setInterval(() => {
-          label.textContent = chars
-            .map((char, idx) => {
-              if (char === " ") return " ";
-              if (locked[idx]) return char;
-              return POOL[Math.floor(Math.random() * POOL.length)];
-            })
-            .join("");
-
-          if (locked.every(Boolean)) {
-            window.clearInterval(timer);
-            buildFlipLetters(label);
-          }
-        }, 42);
-      }
-
-      function attachCursorGlow(choice) {
-        const glow = document.createElement("span");
-        const state = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
-        glow.className = "choice-glow";
-        glow.setAttribute("aria-hidden", "true");
-        choice.prepend(glow);
-
-        const render = () => {
-          state.x += (state.tx - state.x) * 0.18;
-          state.y += (state.ty - state.y) * 0.18;
-          glow.style.transform = "translate3d(" + state.x + "px," + state.y + "px,0) translate(-50%,-50%)";
-          if (choice.classList.contains("is-hot")) {
-            state.raf = window.requestAnimationFrame(render);
-            return;
-          }
-          state.raf = 0;
-        };
-
-        const updateTarget = (event) => {
-          const rect = choice.getBoundingClientRect();
-          state.tx = event.clientX - rect.left;
-          state.ty = event.clientY - rect.top;
-        };
-
-        choice.addEventListener("pointerenter", (event) => {
-          updateTarget(event);
-          state.x = state.tx;
-          state.y = state.ty;
-          choice.classList.add("is-hot");
-          if (!state.raf) state.raf = window.requestAnimationFrame(render);
-        });
-
-        choice.addEventListener("pointermove", updateTarget);
-        choice.addEventListener("pointerleave", () => {
-          choice.classList.remove("is-hot");
-        });
-      }
-
-      const labels = Array.from(document.querySelectorAll(".label"));
-      labels.forEach(buildFlipLetters);
-      labels.forEach((label, idx) => {
-        window.setTimeout(() => scrambleLabel(label), 520 + idx * 130);
-      });
-
-      document.querySelectorAll(".choice").forEach(attachCursorGlow);
-    })();
-  </script>
-  <footer class="site-footer">
+  <footer class="site-footer is-colophon">
     <nav aria-label="Footer">
-      <a href="/forge-gallery">Gallery</a>
-      <a href="https://github.com/tommyvercetti76/Forge" rel="noopener noreferrer">Source</a>
+      <a href="https://www.youtube.com/@travelingout" rel="noopener noreferrer">YouTube</a>
       <a href="/about">About</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <p>&copy; <span id="year">2026</span> Kaayko. All rights reserved.</p>
   </footer>
 
+  <script>
+  (function () {
+    /* Tap or Enter turns a card over; it leans a little with a mouse; the back copies the prompt or the command. */
+    var lean = matchMedia("(hover: hover)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll(".fcard").forEach(function (card) {
+      var back = card.querySelector(".back"), note = card.querySelector(".fnote");
+      var data = JSON.parse(card.querySelector(".fdata").textContent);
+      function flip() {
+        var on = card.classList.toggle("is-flipped");
+        card.setAttribute("aria-pressed", String(on));
+        back.inert = !on;
+      }
+      card.addEventListener("click", function (e) { if (!e.target.closest(".flink, .fprompt")) flip(); });
+      card.addEventListener("keydown", function (e) {
+        if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); }
+      });
+      if (lean) {
+        card.addEventListener("pointermove", function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty("--ry", ((e.clientX - r.left) / r.width - 0.5) * 8 + "deg");
+          card.style.setProperty("--rx", (0.5 - (e.clientY - r.top) / r.height) * 6 + "deg");
+        });
+        card.addEventListener("pointerleave", function () { card.style.setProperty("--ry", "0deg"); card.style.setProperty("--rx", "0deg"); });
+      }
+      card.querySelectorAll("[data-copy]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(data[b.dataset.copy]) : Promise.reject())
+            .then(function () { note.textContent = "Copied"; }, function () { note.textContent = "Select the text to copy it"; });
+          setTimeout(function () { note.textContent = ""; }, 2500);
+        });
+      });
+    });
+  })();
+  </script>
   <script src="/js/util.js"></script>
 
 </body>

@@ -10,6 +10,20 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · Forge: one page, the gallery and the code
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026
+- **Why:** Rohan: remove the kaayko.com/forge landing page, make the gallery the Forge page,
+  and give it the same font treatment as About.
+- **What:** `src/forge.html` is now the gallery plus a Code section, on `css/brand.css`
+  (Plus Jakarta Sans). The old two-door landing page and `src/forge-gallery.html` are gone;
+  `/forge-gallery` and `/forge-gallery.html` redirect (301) to `/forge`. The ten cards still
+  turn over to the exact prompt, with Copy the prompt and Copy the command. The essays and
+  the test and speed figures are gone; the FLUX.1 [dev] "shown and not sold" line stays.
+  Footer is the brand one, like About. The sitemap lists `/forge` only.
+- **To undo:** revert this commit, deploy.
+
 ## 2026-12-24 · About: the same four services as the home page, 60% fewer words
 
 - **Commit:** the commit carrying this entry
