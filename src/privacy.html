@@ -1,8 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" class="dark-theme">
+<html lang="en">
 <head>
-  <script>document.documentElement.classList.add('dark-theme');</script>
-  <script src="/js/site-features.js"></script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Privacy Policy — Kaayko</title>
@@ -71,89 +69,60 @@
 }
   </script>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <meta name="theme-color" content="#d4af37">
+  <meta name="theme-color" content="#0b0a08">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Josefin+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/storestyle.css">
-  <link rel="stylesheet" href="/css/header.css">
-<style>
-:root {
-  --bg: #080808;
-  --surface: #18160f;
-  --fg: #ede8df;
-  --muted: rgba(237,232,223,0.55);
-  --gold: #b5935a;
-  --gold-bright: #d9bd7b;
-  --line: rgba(181,147,90,0.20);
-  --font-serif: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Josefin Sans', Arial, sans-serif;
-}
-html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-height: 100vh; -webkit-font-smoothing: antialiased; }
-.theme-toggle-icon { display: none !important; }
-
-.pp-wrap { max-width: 680px; margin: 0 auto; padding: 0 1.5rem 2rem; }
-
-.pp-back {
-  display: inline-flex; align-items: center; gap: 0.4rem;
-  margin: 1.5rem 0 0.5rem; font: 400 0.78rem var(--font-sans);
-  color: var(--gold); text-decoration: none; letter-spacing: 0.12em; text-transform: uppercase;
-}
-.pp-back:hover { color: var(--gold-bright); }
-.pp-back svg { width: 16px; height: 16px; }
-
-.pp-header { text-align: center; padding: 1.5rem 0 2rem; }
-.pp-eyebrow { font: 400 0.7rem var(--font-sans); letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.3rem; }
-.pp-title { font: 600 clamp(1.4rem, 4vw, 2rem) var(--font-sans); color: var(--fg); margin: 0; text-transform: uppercase; }
-.pp-subtitle { font: 400 italic clamp(0.85rem, 2vw, 0.95rem) var(--font-serif); color: var(--muted); margin-top: 0.4rem; }
-
-.pp-section { margin-bottom: 2.2rem; }
-.pp-section h2 {
-  font: 600 0.75rem var(--font-sans); letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--gold); margin: 0 0 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line);
-}
-.pp-section h3 {
-  font: 600 0.9rem var(--font-sans); color: var(--gold-bright); margin: 1.2rem 0 0.5rem;
-}
-.pp-section p, .pp-section li {
-  font: 400 1rem var(--font-serif); color: var(--fg); line-height: 1.7; margin: 0 0 0.7rem;
-}
-.pp-section ul { padding-left: 1.2rem; margin: 0 0 1rem; }
-.pp-section li { margin-bottom: 0.4rem; }
-.pp-section strong { color: var(--gold-bright); font-weight: 600; }
-.pp-section a { color: var(--gold); }
-.pp-section a:hover { color: var(--gold-bright); }
-.pp-callout {
-  background: rgba(181,147,90,0.06); border-left: 3px solid var(--gold);
-  padding: 1rem 1.2rem; margin: 1rem 0; border-radius: 4px;
-}
-.pp-callout p { margin: 0; }
-
-
-</style>
+  <!-- Loaded without holding the first paint, as on kaay.link. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"></noscript>
   <link rel="stylesheet" href="/css/footer.css">
-  <script src="/js/kaayko-icons.js" defer></script>
+  <link rel="stylesheet" href="/css/brand.css">
+  <style>
+    /* css/brand.css carries the look; this is only the long text. */
+    h1 .big { margin-left: -0.055em; font-size: 27vw; font-size: 31.5cqw; }
+    .updated { margin-top: 1.25rem; color: var(--muted); font-size: 0.95rem; }
+    .sec { display: grid; gap: 1.25rem; padding: clamp(2.5rem, 5vw, 4rem) 0; border-top: 1px solid rgba(237, 232, 223, 0.14); scroll-margin-top: 0; }
+    h2 { font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance; }
+    h3 { margin: 2.75rem 0 1rem; font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; scroll-margin-top: 1.5rem; }
+    .text { min-width: 0; max-width: 42rem; overflow-wrap: break-word; }
+    .text > :first-child { margin-top: 0; }
+    .text > :last-child { margin-bottom: 0; }
+    .text p, .text li { color: var(--muted); text-wrap: pretty; }
+    .text p { margin-bottom: 1rem; }
+    .text ul { list-style: disc; margin-bottom: 1.5rem; padding-left: 1.15rem; }
+    .text li { margin-bottom: 0.8rem; padding-left: 0.2rem; scroll-margin-top: 1.5rem; }
+    .text li::marker { color: rgba(237, 232, 223, 0.4); }
+    .text strong { color: var(--fg); font-weight: 600; }
+    .text code { font: 0.88em ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--fg); overflow-wrap: anywhere; }
+    .text a { color: var(--fg); text-decoration-color: rgba(237, 232, 223, 0.4); text-underline-offset: 0.25em; }
+    .text a:hover { color: var(--gold-bright); }
+    .last { padding-bottom: clamp(3rem, 7vw, 6rem); }
+    @media (min-width: 820px) {
+      .sec { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 6vw, 5.5rem); }
+      h2 { position: sticky; top: 2rem; align-self: start; }   /* a long section keeps its name beside it */
+    }
+  </style>
 </head>
 <body>
 
-<div class="pp-wrap">
+  <header class="top wrap">
+    <a href="/">Kaayko</a>
+    <a href="#contact">Contact</a>
+  </header>
 
-  <a class="pp-back" href="/">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
-    Kaayko
-  </a>
+  <main class="wrap">
+    <div class="open">
+      <h1><span class="name">Kaayko</span> <span class="big">Privacy Policy</span></h1>
+      <div>
+        <p class="lead">We do not sell your personal information.</p>
+        <p class="updated">Last updated: November 12, 2026</p>
+      </div>
+    </div>
 
-  <div class="pp-header">
-    <div class="pp-eyebrow">Kaayko</div>
-    <h1 class="pp-title">Privacy Policy</h1>
-    <p class="pp-subtitle">Last updated: November 12, 2026</p>
-  </div>
-
-  <div class="pp-section">
-    <h2 data-kicon="info">Introduction</h2>
+  <section class="sec">
+    <h2>Introduction</h2>
+    <div class="text">
     <p>Kaayko ("we," "our," or "us") operates kaayko.com, kaay.store and kaay.link (the "Services"), which include:</p>
     <ul>
       <li><strong>Paddling Out:</strong> AI-powered paddle condition forecasts and water location discovery</li>
@@ -164,13 +133,13 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     </ul>
     <p>School, at kaay.school (formerly the alumni pages under /karma), is operated separately and is not covered here.</p>
     <p>This Privacy Policy explains how we collect, use, disclose, and safeguard your information. By using our Services, you consent to the data practices described here.</p>
-    <div class="pp-callout">
-      <p><strong>Key Point:</strong> We keep only what an order genuinely needs, we say exactly how long we keep it, and we do not sell or share it.</p>
+    <p><strong>Key Point:</strong> We keep only what an order genuinely needs, we say exactly how long we keep it, and we do not sell or share it.</p>
     </div>
-  </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="inbox">Information We Collect</h2>
+  <section class="sec">
+    <h2>Information We Collect</h2>
+    <div class="text">
     <h3>Information You Provide</h3>
     <ul>
       <li><strong>Purchase Information:</strong> Email address, phone number (optional), and shipping address through Stripe's secure payment processing.</li>
@@ -211,10 +180,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     </ul>
     <h3>Payment Information</h3>
     <p><strong>We do not store credit card information.</strong> All payment processing is handled by Stripe, Inc. Card details are transmitted directly to Stripe under their privacy policy.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="cog">How We Use Your Information</h2>
+  <section class="sec">
+    <h2>How We Use Your Information</h2>
+    <div class="text">
     <ul>
       <li><strong>Order Fulfillment:</strong> Processing purchases, shipping, and order tracking.</li>
       <li><strong>Service Improvement:</strong> Analyzing usage to enhance user experience and ML model accuracy.</li>
@@ -223,10 +194,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li><strong>Legal Compliance:</strong> Complying with applicable laws and regulations.</li>
       <li><strong>Fraud Prevention:</strong> Detecting and preventing fraudulent transactions.</li>
     </ul>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="clock">Data Retention</h2>
+  <section class="sec">
+    <h2>Data Retention</h2>
+    <div class="text">
     <p>The periods on this page for orders, emails, Scout records, reports and the Add-a-lake hashes are enforced by a clean-up that runs on the 1st of each month, so such a record goes at the first run after its period ends: up to about a month later than the period says. Server logs are deleted by Google Cloud Logging when their 30 days are up; the other periods say how they are kept.</p>
     <h3>Order Data</h3>
     <ul>
@@ -247,9 +220,6 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li><strong>Hearts on the Store:</strong> When you heart a piece, your browser keeps a random ID (<code>kaayko.visitor</code>) and the list of pieces you have hearted (<code>kaayko.loved</code>). The ID is sent with the heart so each person counts once. On our side we store only a keyed one-way hash of that ID and of your network address for each heart, never the ID or the address itself, and a count of hearts per network so one connection cannot pose as a crowd. Un-hearting deletes your record. The public count on each piece is the only thing anyone else sees.</li>
       <li><strong>Discount codes:</strong> A code you apply, or one carried in a maker's link, is held in your browser (<code>kaayko.promo</code>) for 24 hours so it survives the walk to the bag, then forgotten. On our side the house codes exist only as keyed hashes; an order records which code was used by that hash, never the code you typed.</li>
     </ul>
-  </div>
-
-  <div class="pp-section">
     <h3>Kaayko Scouts</h3>
     <ul>
       <li>Your Scout record (your email, the code hash, when it was last used) is deleted two years after it was last used: an entry sent with that email, a visit to your page, or an email we sent you about your page or a pick. Your lakes stay, and so does the email on each of them until you withdraw it or ask us to remove it; giving your email again makes you a new code.</li>
@@ -264,7 +234,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li>Scan records expire 30 days after they are written and are then deleted automatically, usually within a day or two. Ask us and we will delete a workspace's records.</li>
       <li>A free workspace that is not opened with its key for 365 days has its links switched off, not deleted; opening it with the key restores them.</li>
     </ul>
-    <h2 data-kicon="link">Third-Party Services</h2>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Third-Party Services</h2>
+    <div class="text">
     <p>We do not sell your personal information. We share data with third parties only as needed to operate:</p>
     <ul>
       <li><strong>Stripe:</strong> Payment processing. Stripe.js loads on Store and checkout pages and sets its own cookies (<code>__stripe_mid</code>, <code>__stripe_sid</code>) for fraud prevention. The email field at checkout is Stripe's own: if you already have a Stripe Link account, Stripe may offer to fill your saved address and card after a code it sends you, and if you choose to save your details with Link, that account is between you and Stripe under Stripe's privacy policy</li>
@@ -279,10 +254,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li><strong>U.S. Census Bureau:</strong> When you add a lake or suggest an edit, the town, county and state for the pin come from the Census Bureau&rsquo;s TIGERweb service (tigerweb.geo.census.gov), queried by our server with the coordinates only</li>
     </ul>
     <p>We may also disclose information if required by law, court order, or to protect our rights and safety.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="scale">Your Rights</h2>
+  <section class="sec">
+    <h2>Your Rights</h2>
+    <div class="text">
     <p>You have the right to:</p>
     <ul>
       <li><strong>Access:</strong> Request a copy of the personal data we hold.</li>
@@ -292,10 +269,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li><strong>Data Portability:</strong> Request your data in a machine-readable format.</li>
     </ul>
     <p>To exercise any of these rights, contact <a href="mailto:help@kaayko.com">help@kaayko.com</a>.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="device">Cookies &amp; Local Storage</h2>
+  <section class="sec">
+    <h2>Cookies &amp; Local Storage</h2>
+    <div class="text">
     <p>The public Kaayko site (Paddling Out, home, About) sets <strong>no first-party cookies</strong>, with the exceptions listed at the end of this section. What we keep is a small set of your own preferences in your browser's <strong>local storage</strong> &mdash; it stays in your browser and our servers read it only when you use it (a heart, a checkout):</p>
     <ul>
       <li><strong>Preferences:</strong> your unit choice (<code>°F/mph</code> vs <code>°C/km&#47;h</code>), your card-style choice, the card set you last chose on the home page (print or engraved), your boat type, your saved favorite lakes, and your locked &ldquo;my area&rdquo; for search. One nuance: your boat type is included in forecast <em>requests</em> (so scores can adjust to your craft) but it is not stored on our servers and is not linked to you.</li>
@@ -312,10 +291,12 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
     </ul>
     <p><strong>Third-party cookies</strong> appear only on specific pages: <strong>Stripe</strong> (<code>__stripe_mid</code>, <code>__stripe_sid</code>) on Store and checkout pages, and <strong>PostHog</strong> product-analytics storage on the Kortex app. These are described under Third-Party Services above.</p>
     <p>You can clear browser storage at any time through your browser settings &mdash; doing so simply resets your preferences.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="shield">Security</h2>
+  <section class="sec">
+    <h2>Security</h2>
+    <div class="text">
     <p>We implement industry-standard security measures:</p>
     <ul>
       <li>HTTPS encryption for all data transmission</li>
@@ -324,34 +305,43 @@ html, body { background: var(--bg) !important; color: var(--fg); margin: 0; min-
       <li>Rate limiting and fraud detection</li>
     </ul>
     <p>No method of transmission over the internet is 100% secure. We cannot guarantee absolute security.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="users">Children's Privacy</h2>
+  <section class="sec">
+    <h2>Children's Privacy</h2>
+    <div class="text">
     <p>Our Services are not intended for individuals under 13. We do not knowingly collect personal information from children. If we become aware we have, we will delete it promptly.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="globe">California (CCPA) &amp; EU (GDPR)</h2>
+  <section class="sec">
+    <h2>California (CCPA) &amp; EU (GDPR)</h2>
+    <div class="text">
     <p>California residents and EU individuals have additional rights under CCPA and GDPR respectively, including the right to know, delete, and opt out. We do not sell personal information.</p>
     <p>To exercise these rights, email <a href="mailto:help@kaayko.com?subject=Privacy%20Request">help@kaayko.com</a> with "Privacy Request" in the subject line.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section">
-    <h2 data-kicon="refresh">Changes to This Policy</h2>
+  <section class="sec">
+    <h2>Changes to This Policy</h2>
+    <div class="text">
     <p>We may update this policy from time to time. Material changes will be reflected in the "Last updated" date at the top of this page. Continued use of the Services constitutes acceptance of the updated policy.</p>
-  </div>
+    </div>
+  </section>
 
-  <div class="pp-section" id="contact">
-    <h2 data-kicon="mail">Contact</h2>
+  <section class="sec last" id="contact">
+    <h2>Contact</h2>
+    <div class="text">
     <p>For questions about this policy or your data &mdash; and for orders, press, partnerships or anything else &mdash; there is one inbox:</p>
     <ul>
       <li><strong>Email:</strong> <a href="mailto:help@kaayko.com">help@kaayko.com</a></li>
       <li><strong>Website:</strong> <a href="https://kaayko.com/">kaayko.com</a></li>
     </ul>
-  </div>
+    </div>
+  </section>
 
-</div>
+  </main>
 
   <footer class="site-footer is-colophon">
     <nav aria-label="Footer">

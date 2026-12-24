@@ -10,6 +10,25 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · Privacy matches About; the shared look is one stylesheet
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026 (kaayko.com only; kaay.store serves its own)
+- **Why:** Rohan: "privacy is out of shape too. consistency?" It still had the old serif
+  italics, spaced gold capitals and centred title that About had just dropped.
+- **What:** new `src/css/brand.css` holds what About and Privacy share (type, header, opening,
+  buttons, footer, the two columns), moved out of `about.html`, which looks the same as before.
+  `src/privacy.html` uses it: section names on the left, staying beside long text; the text
+  on the right; one column on a phone. The heading icons are gone. The page no longer
+  loads the store's stylesheets, which had it scrolling inside a fixed-height box.
+- **Policy wording:** unchanged, checked word for word. Added: the header's Contact link, and
+  "We do not sell your personal information." at the top, repeated from Third-Party
+  Services. The date stays 12 Nov 2026.
+- **Order:** also unchanged. "Kaayko Scouts" and "Kortex scan data" sat in the same block as
+  Third-Party Services; they are retention rules and now belong to Data Retention above them.
+  All `#` links still work.
+- **To undo:** revert this commit, deploy.
+
 ## 2026-12-24 · About: one modern typeface, and the five questions lead
 
 - **Commit:** the commit carrying this entry

@@ -1,0 +1,64 @@
+/* brand.css: the look About and Privacy share (24 Dec 2026).
+   One typeface (Plus Jakarta Sans, the one kaay.link reads in), one left edge, two
+   columns that line up down the whole page. Gold marks a name or something you can
+   press, nothing else. Change it here and both pages change together.
+   Load it after footer.css. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Arial at Jakarta's width, so the headline does not move when the font lands. */
+@font-face { font-family: "Jakarta Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 100%; descent-override: 21%; line-gap-override: 0%; }
+:root {
+  --r-lg: 16px;   /* the skeleton tile's corner, in PaddleCard.css */
+  --bg: #0b0a08; --fg: #ede8df; --muted: rgba(237, 232, 223, 0.74); --gold-bright: #d9bd7b;
+  --sans: "Plus Jakarta Sans", "Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: var(--sans); --font-serif: var(--sans);   /* the two names PaddleCard.css reads */
+  --gut: clamp(1.25rem, 5vw, 4rem);
+  --between: clamp(6rem, 13vw, 11.5rem);
+}
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body {
+  overflow-x: clip; background: var(--bg); color: var(--fg);
+  font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+a { color: inherit; }
+ul { list-style: none; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; border-radius: 4px; }
+.wrap { width: 100%; max-width: calc(72rem + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
+.skip { position: absolute; left: -9999px; top: 0; z-index: 70; padding: 0.8rem 1.2rem; background: var(--fg); color: var(--bg); }
+.skip:focus { left: 1rem; top: 1rem; }
+
+.top { display: flex; justify-content: space-between; padding-top: 1rem; }
+.top a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 500; font-size: 0.95rem; color: var(--muted); }
+.top a:first-child { color: var(--fg); font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; }
+.top a:hover { color: var(--gold-bright); }
+
+/* ── Opening ── */
+.open { display: grid; gap: 3.25rem; padding-top: clamp(3.5rem, 11vh, 8rem); padding-bottom: clamp(4rem, 9vw, 8rem); }
+.name { display: block; color: var(--gold-bright); font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; line-height: 1.4; }
+h1 { container-type: inline-size; font-weight: 600; line-height: 0.86; }
+h1 .name { margin-bottom: clamp(1rem, 2.4vw, 1.75rem); }
+/* As wide as the plate under it, at every width; the margin takes back the W's side bearing. */
+h1 .big { display: block; margin-left: -0.01em; font-size: 35vw; font-size: 40.8cqw; letter-spacing: -0.065em; }
+.lead { max-width: 21ch; font-size: clamp(1.4rem, 2.3vw, 1.95rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; }
+
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; margin-top: 1.75rem; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 1rem; }
+.go { padding: 0 1.4rem; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 600 !important; text-decoration: none; transition: background 200ms ease; }
+.go:hover { background: var(--gold-bright); }
+.more { text-decoration: underline; text-decoration-color: rgba(237, 232, 223, 0.35); text-decoration-thickness: 1px; text-underline-offset: 0.35em; }
+.more:hover { color: var(--gold-bright); text-decoration-color: currentColor; }
+/* The shared footer, in this page's typeface. */
+body .site-footer.is-colophon, body .site-footer.is-colophon a { font-family: var(--sans); font-size: 0.9rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+body .site-footer.is-colophon { margin-top: 0; }
+body .site-footer.is-colophon a:not([aria-current]) { color: var(--muted); }
+body .site-footer.is-colophon a[aria-current="page"] { color: var(--gold-bright); }
+
+@media (min-width: 820px) {
+  /* The opening and every piece or section share two columns, so the lead, the headings
+     and their text all start on one line down the page. */
+  .open { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 6vw, 5.5rem); }
+  .open { align-items: end; }
+  .lead { font-size: clamp(1.5rem, 2.9vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.2; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
