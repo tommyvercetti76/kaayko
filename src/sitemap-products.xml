@@ -41,11 +41,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/LY46yu4JYwulIRmSAEg3</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://kaayko.com/store/p/MHLoIviEod8xPRHoEwj4</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -82,16 +77,6 @@
   </url>
   <url>
     <loc>https://kaayko.com/store/p/kGg8Q8df5bbcN8tLFx6Z</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_african-elephant_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_african-elephant_mug</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -151,16 +136,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/kaayko_cheetah_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_cheetah_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://kaayko.com/store/p/kaayko_croc_tote</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -172,6 +147,11 @@
   </url>
   <url>
     <loc>https://kaayko.com/store/p/kaayko_crocodile_mug</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://kaayko.com/store/p/kaayko_dont-meth-with-me_tshirt</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -236,72 +216,12 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/kaayko_golden-langur_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_golden-langur_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_grey-crowned-crane_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_grey-crowned-crane_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://kaayko.com/store/p/kaayko_himalayan-marmot_magnet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://kaayko.com/store/p/kaayko_himalayan-marmot_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_hippo_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_hippo_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-giant-squirrel_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-giant-squirrel_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-pangolin_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-pangolin_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-skimmer_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_indian-skimmer_mug</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -371,16 +291,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/kaayko_plains-zebra_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_plains-zebra_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://kaayko.com/store/p/kaayko_raccoon_magnet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -396,32 +306,12 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/kaayko_red-panda_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_red-panda_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://kaayko.com/store/p/kaayko_secretary-bird_magnet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://kaayko.com/store/p/kaayko_secretary-bird_mug</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_sloth-bear_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_sloth-bear_mug</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -451,12 +341,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://kaayko.com/store/p/kaayko_white-rhino_magnet</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://kaayko.com/store/p/kaayko_white-rhino_mug</loc>
+    <loc>https://kaayko.com/store/p/kaayko_straight-outta-hormuz_tshirt</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
