@@ -10,6 +10,19 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · Privacy: the Key Point is accurate, and Kortex is kaay.link
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026 (kaayko.com only)
+- **Why:** the Key Point said "we do not sell or share it" while Third-Party Services lists
+  who data is shared with. Rohan approved the new wording ("Fix the wording").
+- **What:** `src/privacy.html`, words only. Key Point: "We keep only what we need, we say
+  exactly how long we keep it, and we never sell it. We share it only with the services that
+  run Kaayko, listed below." The product is "kaay.link", as on the home card and About. The
+  signed-in app is "the kaay.link console (Kortex)": PostHog runs only there, so do not
+  shorten that to "kaay.link". Last updated: 24 December 2026.
+- **To undo:** revert this commit, deploy.
+
 ## 2026-12-24 · Privacy matches About; the shared look is one stylesheet
 
 - **Commit:** the commit carrying this entry
