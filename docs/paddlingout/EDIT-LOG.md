@@ -4,7 +4,7 @@ Newest first. What changed, why, the commit, whether it is live, and how it was 
 
 ---
 
-## 2026-12-24 · Forecast page: the forecast first, and nothing on it wrong (NOT LIVE YET, preview only)
+## 2026-12-24 · Forecast page: the forecast first, and nothing on it wrong (LIVE)
 
 - **Why:** Rohan approved the plan built from the 24 Dec forecast UX review ("Build the plan").
 - **Wrong, now right:** after dark, screen readers still heard the daytime score and the vote stayed on screen (`display:flex`
@@ -17,10 +17,12 @@ Newest first. What changed, why, the commit, whether it is live, and how it was 
   previous and next hour buttons; arrow keys, one Tab stop a day; every hour says its day, time, source and score;
   gusts, wind direction and rain chance added. The tick meter is gone (Rohan).
 - **Panels:** the brown boxes were an outline layer showing through the fill; they are real borders now.
-- **API (words only, needs its own deploy):** under 10°C the reason says "Cold", at 0 or below "Freezing", not "Cool".
+- **API (words only, `api` and `warmPaddleScoreCache` deployed first):** under 10°C the reason says "Cold", at 0 or below "Freezing", not "Cool".
   No change to the score, the model or its inputs.
 - **Files:** `forecast.html`, `forecast.js`, `RatingHero.js`, `KonditionsHeatmap.js/.css`, `SpotReports.js`, `forecast.css`,
   `po-system.css`; API `localModel.js`. **Tests:** `tests/forecastPage.test.mjs`.
+  **Checked:** 236/236 unit, browser-check on the preview and again on production, both sites after the deploy.
+  **Undo:** revert the commit, deploy hosting.
 
 ---
 
