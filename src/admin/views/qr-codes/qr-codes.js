@@ -9,11 +9,14 @@ import { apiFetch } from '../../js/config.js';
 
 let brandedQREnabled = false;
 
+/** The same managed code everywhere: the link's own address plus the mark that tells a scan from a tap. */
+const qrSrc = (code, size = 512) => `${CONFIG.API_BASE}/qr/${encodeURIComponent(code)}.png?size=${size}`;
+const linkUrl = (link, code) => link?.shortUrl || `https://kaay.link/${code}`;
+
 /**
  * Initialize QR Codes view
  */
 export async function init(state) {
-  console.log('[QRCodes] Initializing view');
   brandedQREnabled = await checkBrandedQRAccess();
   initBrandedControls();
   await loadQRCodes();
@@ -76,15 +79,14 @@ async function loadQRCodes() {
   
   gallery.innerHTML = STATE.links.map(link => {
     const code = link.code || link.shortCode || link.id;
-    // Always use kaayko.com/l/ format (never k.kaayko.com)
-    const url = `https://kaayko.com/l/${code}`;
-    const qrUrl = `${CONFIG.QR_API}?size=400x400&data=${encodeURIComponent(url)}`;
+    const url = linkUrl(link, code);
+    const dark = ['held', 'blocked'].includes(link.status);     // no code exists for these until they are approved
     const isActive = link.enabled !== false;
     
     return `
       <div class="qr-card">
         <div class="qr-card-image">
-          <img src="${qrUrl}" alt="QR for ${utils.escapeHtml(code)}" loading="lazy">
+          ${dark ? '<p>No code until this link is approved in Operate.</p>' : `<img src="${qrSrc(code)}" alt="QR code for ${utils.escapeHtml(url)}" loading="lazy">`}
           
           <!-- URL Overlay - Shows on Hover -->
           <div class="qr-url-overlay">
@@ -103,7 +105,7 @@ async function loadQRCodes() {
                 <path d="M12 16v-4"></path>
                 <path d="M12 8h.01"></path>
               </svg>
-              ${link.clickCount || 0} clicks
+              ${link.clickCount || 0} clicks, all time
             </span>
             <span style="color: ${isActive ? '#4ade80' : '#94a3b8'};">
               ${isActive ? '✓ Active' : '✗ Disabled'}
@@ -112,7 +114,7 @@ async function loadQRCodes() {
         </div>
         
         <div class="qr-card-actions">
-          <button class="qr-action-btn primary" onclick="window.downloadQRCode('${utils.jsAttr(code)}', '${utils.jsAttr(qrUrl)}')" title="Download QR Code">
+          <button class="qr-action-btn primary" onclick="window.downloadQRCode('${utils.jsAttr(code)}')" ${dark ? 'disabled' : ''} title="Download QR code">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
@@ -147,14 +149,12 @@ export function showQRSidebar(code) {
   const sidebar = document.getElementById('qr-sidebar');
   const body = document.getElementById('qr-sidebar-body');
   
-  // Always use kaayko.com/l/ format (never k.kaayko.com)
-  const url = `https://kaayko.com/l/${code}`;
-  const qrUrl = `${CONFIG.QR_API}?size=300x300&data=${encodeURIComponent(url)}`;
+  const url = linkUrl(link, code);
   const destinations = link.destinations || {};
   
   body.innerHTML = `
     <div class="qr-display">
-      <img src="${qrUrl}" alt="QR Code for ${utils.escapeHtml(code)}">
+      <img src="${qrSrc(code)}" alt="QR code for ${utils.escapeHtml(url)}">
       
       <div class="qr-info">
         <div class="qr-info-item">
@@ -186,7 +186,7 @@ export function showQRSidebar(code) {
       </div>
       
       <div class="qr-actions">
-        <button class="btn btn-primary" onclick="window.downloadQRCode('${utils.jsAttr(code)}', '${utils.jsAttr(qrUrl)}')">
+        <button class="btn btn-primary" onclick="window.downloadQRCode('${utils.jsAttr(code)}')">
           ⬇ Download QR Code
         </button>
         <button class="btn btn-secondary" onclick="window.copyLink('${utils.jsAttr(code)}')">
@@ -210,22 +210,21 @@ export function closeQRSidebar() {
 /**
  * Download QR code as image
  */
-export function downloadQRCode(code, qrUrl) {
-  const link = document.createElement('a');
-  link.href = qrUrl;
-  link.download = `qr-${code}.png`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  
-  utils.showToast(`📥 Downloading QR code for ${code}`, 'success', 3000);
+export async function downloadQRCode(code) {
+  try {
+    const res = await fetch(qrSrc(code, 1024));
+    if (!res.ok) throw new Error('This link has no QR code right now.');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await res.blob()); a.download = `qr-${code}.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (err) { utils.showError(err.message); }
 }
 
 /**
  * Copy link to clipboard
  */
 export function copyLink(code) {
-  const url = `https://kaayko.com/l/${code}`;
+  const url = linkUrl(STATE.links.find((l) => (l.code || l.shortCode || l.id) === code), code);
   navigator.clipboard.writeText(url).then(() => {
     utils.showToast(`📋 Copied: ${url}`, 'success', 3000);
   }).catch(err => {
@@ -237,6 +236,4 @@ export function copyLink(code) {
 window.showQRSidebar = showQRSidebar;
 window.closeQRSidebar = closeQRSidebar;
 window.downloadQRCode = downloadQRCode;
-if (!window.copyLink) {
-  window.copyLink = copyLink;
-}
+if (!window.copyLink) window.copyLink = copyLink;

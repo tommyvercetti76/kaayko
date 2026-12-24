@@ -5,7 +5,7 @@
  * Version: 6.0 Modular Architecture
  */
 
-import { CONFIG, AUTH } from './config.js';
+import { CONFIG, AUTH, rememberRoute } from './config.js';
 import * as router from './router.js';
 import * as utils from './utils.js';
 import * as ui from './ui.js';
@@ -13,10 +13,15 @@ import * as ui from './ui.js';
 // ============================================================================
 // GLOBAL STATE
 // ============================================================================
+// One instance, always: every module imports './js/kortex-core.js' by its bare name.
+// kortex.html once loaded it as kortex-core.js?v=…, which is a different module to a
+// browser, so views wrote to one STATE and the shell read another (23 Dec 2026).
 
 export const STATE = {
   links: [],
-  currentView: 'dashboard',
+  currentView: null,
+  routeParam: null,
+  routeQuery: {},
   apiStatus: 'checking',
   editingCode: null,
   viewModules: {} // Store loaded view modules
@@ -25,201 +30,148 @@ export const STATE = {
 // ============================================================================
 // VIEW LOADER - Dynamic Module Loading
 // ============================================================================
+// css, scripts and html load on the first visit. A view's own css is switched off when
+// you leave it: several of these files style bare class names (.modal, .badge), and the
+// last one loaded used to restyle every tab after it.
+
+const view = (dir, { id = dir, css = [], scripts = [], html = null } = {}) => ({
+  module: `../views/${dir}/${dir}.js`, css: [`views/${dir}/${dir}.css`, ...css], scripts, html, container: `#${id}-view`
+});
+const REPORT = { css: ['/css/kortex-views.css'], scripts: ['/js/kortex-views.js'] };
+const QUEUE_CSS = ['views/submissions/submissions.css'];   // the shared tabs and rows
 
 const VIEW_CONFIGS = {
-  dashboard: {
-    module: '../views/dashboard/dashboard.js',
-    css: 'views/dashboard/dashboard.css',
-    container: '#dashboard-view'
-  },
-  create: {
-    module: '../views/create-link/create-link.js',
-    css: 'views/create-link/create-link.css',
-    container: '#create-view'
-  },
-  links: {
-    module: '../views/all-links/all-links.js',
-    css: 'views/all-links/all-links.css',
-    container: '#links-view'
-  },
-  qrcodes: {
-    module: '../views/qr-codes/qr-codes.js',
-    css: 'views/qr-codes/qr-codes.css',
-    container: '#qrcodes-view'
-  },
-  campaigns: {
-    module: '../views/campaigns/campaigns.js',
-    css: 'views/campaigns/campaigns.css',
-    container: '#campaigns-view'
-  },
-  'link-detail': {
-    module: '../views/link-detail/link-detail.js',
-    css: 'views/link-detail/link-detail.css',
-    container: '#link-detail-view'
-  },
-  analytics: {
-    module: '../views/analytics/analytics.js',
-    css: 'views/analytics/analytics.css',
-    container: '#analytics-view'
-  },
-  billing: {
-    module: '../views/billing/billing.js',
-    css: 'views/billing/billing.css',
-    container: '#billing-view'
-  },
-  'tenant-onboarding': {
-    module: '../views/tenant-onboarding/tenant-onboarding.js',
-    css: 'views/tenant-onboarding/tenant-onboarding.css',
-    container: '#tenant-onboarding-view'
-  },
-  submissions: {
-    module: '../views/submissions/submissions.js',
-    css: 'views/submissions/submissions.css',
-    container: '#submissions-view'
-  },
-  spots: {
-    module: '../views/spots/spots.js',
-    css: 'views/spots/spots.css',
-    container: '#spots-view'
-  },
-  facts: {
-    module: '../views/facts/facts.js',
-    css: 'views/facts/facts.css',
-    container: '#facts-view'
-  },
-  accuracy: {
-    module: '../views/accuracy/accuracy.js',
-    css: 'views/accuracy/accuracy.css',
-    container: '#accuracy-view'
-  },
-  orders: {
-    module: '../views/orders/orders.js',
-    css: 'views/orders/orders.css',
-    container: '#orders-view'
-  },
-  products: {
-    module: '../views/products/products.js',
-    css: 'views/products/products.css',
-    container: '#products-view'
-  },
-  kreators: {
-    module: '../views/kreators/kreators.js',
-    css: 'views/kreators/kreators.css',
-    container: '#kreators-view'
-  },
-  cards: {
-    module: '../views/cards/cards.js',
-    css: 'views/cards/cards.css',
-    container: '#cards-view'
-  },
-  ops: {
-    module: '../views/ops/ops.js',
-    css: 'views/ops/ops.css',
-    container: '#ops-view'
-  }
+  store: { ...view('store'), css: ['css/store.css'] },
+  'store-analytics': { ...view('store-analytics'), css: ['css/store.css'] },
+  products: { ...view('products'), css: ['css/store.css', 'views/products/products.css'] },
+  product: { ...view('products', { id: 'product' }), module: '../views/products/product.js', css: ['css/store.css', 'views/products/products.css'] },
+  orders: { ...view('orders'), css: ['css/store.css', 'views/orders/orders.css'] },
+  order: { ...view('orders', { id: 'order' }), module: '../views/orders/orders.js', css: ['css/store.css', 'views/orders/orders.css'] },
+
+  dashboard: view('dashboard', REPORT),
+  create: view('create-link', { id: 'create', html: 'views/create-link/create-link.html', scripts: ['/js/kortex-utm.js'] }),
+  links: view('all-links', { id: 'links', css: ['views/create-link/create-link.css'] }),
+  qrcodes: view('qr-codes', { id: 'qrcodes' }),
+  campaigns: view('campaigns'),
+  'link-detail': view('link-detail', REPORT),
+  analytics: view('analytics', REPORT),
+  billing: view('billing'),
+
+  ops: view('ops'),
+  kreators: view('kreators'),
+  cards: view('cards'),
+  submissions: view('submissions'),
+  spots: view('spots', { css: QUEUE_CSS }),
+  facts: view('facts', { css: QUEUE_CSS }),
+  accuracy: view('accuracy', { css: QUEUE_CSS }),
+  'tenant-onboarding': view('tenant-onboarding')
 };
 
+const WORKSPACE = {
+  store: ['store', 'store-analytics', 'products', 'product', 'orders', 'order'],
+  operate: ['ops', 'kreators', 'cards', 'submissions', 'spots', 'facts', 'accuracy', 'tenant-onboarding']
+};
+const workspaceOf = (name) => Object.keys(WORKSPACE).find((w) => WORKSPACE[w].includes(name)) || 'links';
+
+/** The people the server's requirePlatformAdmin lets in. The server decides; this only decides what to draw. */
+export const isPlatformAdmin = () => AUTH.user?.role === 'super-admin' || (AUTH.user?.role === 'admin' && AUTH.user?.scope === 'platform');
+
+const loadedScripts = new Map();
+function loadScript(src) {
+  if (!loadedScripts.has(src)) {
+    loadedScripts.set(src, new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = resolve;
+      el.onerror = () => { loadedScripts.delete(src); el.remove(); reject(new Error('part of this page did not load')); };
+      document.head.appendChild(el);
+    }));
+  }
+  return loadedScripts.get(src);
+}
+
+function useStyles(wanted) {
+  document.querySelectorAll('link[data-view-css]').forEach((l) => { l.disabled = !wanted.includes(l.dataset.viewCss); });
+  return Promise.all(wanted.map((href) => {
+    if (document.querySelector(`link[data-view-css="${href}"]`)) return null;
+    return new Promise((resolve) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet'; link.href = href; link.dataset.viewCss = href;
+      link.onload = resolve; link.onerror = resolve;          // a missing stylesheet must not blank a working page
+      document.head.appendChild(link);
+    });
+  }));
+}
+
 /**
- * Dynamically load and initialize a view
+ * Public navigation entry point. It writes a URL instead of touching the page, so
+ * history, refresh and sharing all behave.
  */
-async function loadView(viewName) {
+async function switchView(viewName, param = null, query = undefined) {
+  router.navigate(viewName, param, { query });
+}
+
+let visit = 0;
+/** Render a route. Called only by the router. */
+async function renderView(viewName, param = null, query = {}) {
   const config = VIEW_CONFIGS[viewName];
-  if (!config) {
-    console.error(`Unknown view: ${viewName}`);
+  if (!config) return;
+  if (workspaceOf(viewName) !== 'links' && !isPlatformAdmin()) {      // the API refuses too; this is only manners
+    router.navigate('dashboard', null, { replace: true });
     return;
   }
-  
-  try {
-    console.log(`📦 Loading view: ${viewName}`);
-    console.log(`   Module: ${config.module}`);
-    console.log(`   Environment: ${CONFIG.ENVIRONMENT}`);
-    console.log(`   API: ${CONFIG.API_BASE}`);
-    
-    // Load CSS if not already loaded
-    if (!document.querySelector(`link[href="${config.css}"]`)) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = config.css;
-      document.head.appendChild(link);
-      console.log(`   ✅ CSS loaded: ${config.css}`);
-    }
-    
-    // Load and cache view module
-    if (!STATE.viewModules[viewName]) {
-      console.log(`   📥 Importing module...`);
-      const module = await import(config.module);
-      STATE.viewModules[viewName] = module;
-      console.log(`   ✅ Module imported`);
-    } else {
-      console.log(`   ♻️  Using cached module`);
-    }
-    
-    // Initialize view
-    const module = STATE.viewModules[viewName];
-    if (module.init) {
-      console.log(`   🎬 Initializing view...`);
-      await module.init(STATE);
-      console.log(`   ✅ View initialized`);
-    }
-    
-  } catch (error) {
-    console.error(`❌ Failed to load view ${viewName}:`, error);
-    console.error('Stack:', error.stack);
-    utils.showError(`Failed to load ${viewName} view: ${error.message}`);
-  }
-}
+  const mine = ++visit;
+  const leaving = STATE.viewModules[STATE.currentView];
+  if (leaving?.leave) { try { leaving.leave(); } catch (err) { console.error('leave failed:', err); } }
 
-/**
- * Switch between views
- */
-/**
- * Public navigation entry point. Kept as the exported name so every existing
- * caller (sidebar items, quick actions, view modules) keeps working unchanged —
- * but it now writes a URL instead of mutating the DOM directly, so history,
- * refresh and sharing all behave.
- */
-async function switchView(viewName, param = null) {
-  router.navigate(viewName, param);
-}
-
-/** Render a route. Called only by the router. */
-async function renderView(viewName, param = null) {
-  console.log(`🔄 Rendering view: ${viewName}${param ? ' / ' + param : ''}`);
-  
-  // Update nav active state
+  const ws = workspaceOf(viewName);
+  document.body.dataset.workspace = ws;
+  document.querySelectorAll('[data-ws]').forEach((el) => {
+    if (el.closest('#ws-switch')) { if (el.dataset.ws === ws) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); }
+    else el.hidden = el.dataset.ws !== ws;
+  });
+  const bar = document.getElementById('store-bar');
+  if (bar) bar.hidden = ws !== 'store';
+  const tenant = document.getElementById('tenant-switcher');           // it filters links, never the store
+  if (tenant) tenant.hidden = ws !== 'links';
   const navTarget = router.NAV_PARENT[viewName] || viewName;
-  document.querySelectorAll('.nav-item').forEach(item => {
-    item.classList.toggle('active', item.dataset.view === navTarget);
+  document.querySelectorAll('.nav-item, .store-bar a').forEach((item) => {
+    const on = item.dataset.view === navTarget;
+    item.classList.toggle('active', on);
+    if (on) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
   });
-  
-  // Hide all views
-  console.log('   Hiding all views...');
-  document.querySelectorAll('.view').forEach(view => {
-    view.classList.add('hidden');
-  });
-  
-  // Show target view
-  const config = VIEW_CONFIGS[viewName];
-  if (config) {
-    console.log(`   Looking for container: ${config.container}`);
-    const viewEl = document.querySelector(config.container);
-    console.log(`   Container found:`, !!viewEl);
-    if (viewEl) {
-      viewEl.classList.remove('hidden');
-      console.log(`   ✅ View shown (hidden class removed)`);
-      console.log(`   View display:`, window.getComputedStyle(viewEl).display);
-    } else {
-      console.error(`   ❌ Container ${config.container} not found!`);
-    }
-  }
-  
-  // Update state. `routeParam` lets a view read its URL parameter (e.g. the
-  // link code in #/links/colo) without any change to the init(STATE) contract.
+
+  document.querySelectorAll('.view').forEach((el) => el.classList.add('hidden'));
+  const container = document.querySelector(config.container);
+  const y = window.history.state?.y || 0;                              // where this page was, on Back or reload
+
+  // A record's back link returns to the page that opened it, filters included.
+  const RETURN = { store: 'Store', 'store-analytics': 'Analytics', products: 'Products', orders: 'Orders' };
+  const before = router.cameFrom() ? router.parseHash(router.cameFrom()) : null;
+  if (['product', 'order'].includes(viewName) && before && RETURN[before.view]) { STATE.previousHash = router.cameFrom(); STATE.previousName = RETURN[before.view]; }
+  else if (!['product', 'order'].includes(viewName)) { STATE.previousHash = null; }
   STATE.currentView = viewName;
   STATE.routeParam = param;
-  
-  // Load view module
-  await loadView(viewName);
+  STATE.routeQuery = query;
+  showVerificationBanner();
+
+  try {
+    await Promise.all([
+      useStyles(config.css), ...config.scripts.map(loadScript),
+      config.html && !container.childElementCount ? fetch(config.html).then((r) => { if (!r.ok) throw new Error('part of this page did not load'); return r.text(); }).then((t) => { if (!container.childElementCount) container.innerHTML = t; }) : null,
+      STATE.viewModules[viewName] ? null : import(config.module).then((m) => { STATE.viewModules[viewName] = m; })
+    ]);
+    if (mine !== visit) return;                                        // another tab was chosen while this one loaded
+    container.classList.remove('hidden');
+    initCollapsibles(container);
+    if (!y) window.scrollTo(0, 0);
+    await STATE.viewModules[viewName].init?.(STATE);
+    if (mine === visit && y) window.scrollTo(0, y);
+  } catch (error) {
+    console.error(`Failed to load view ${viewName}:`, error);
+    if (mine !== visit) return;
+    container.classList.remove('hidden');
+    utils.showError(`This page did not load: ${error.message}. Check your connection and try again.`);
+  }
 }
 
 // ============================================================================
@@ -227,45 +179,42 @@ async function renderView(viewName, param = null) {
 // ============================================================================
 
 function initNavigation() {
-  // Handle sidebar nav items
-  document.querySelectorAll('.nav-item').forEach(item => {
-    item.addEventListener('click', (e) => {
-      const view = item.dataset.view;
-      if (!view || !VIEW_CONFIGS[view]) {
-        // Allow normal navigation for items like ROOTS Engine that use href.
-        return;
-      }
-      e.preventDefault();
-      switchView(view);
-    });
-  });
-  
-  // Views request navigation by event (e.g. the Analytics upgrade prompt).
-  // This listener did not exist, so those requests were silently dropped.
-  window.addEventListener('kortex-navigate', (e) => {
-    const { view, param } = e.detail || {};
-    if (view && VIEW_CONFIGS[view]) switchView(view, param || null);
-  });
-
-  // Handle ANY element with data-view attribute (View All buttons, etc.)
+  // Sidebar and store bar are plain links to #/…, so they open in a new tab and work
+  // with a keyboard. Choosing the page you are on re-renders it.
   document.addEventListener('click', (e) => {
-    const target = e.target.closest('[data-view]');
-    if (target && !target.classList.contains('nav-item')) {
+    const a = e.target.closest('a[href^="#/"]');
+    if (a && a.getAttribute('href') === window.location.hash && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
-      const view = target.dataset.view;
-      if (view && VIEW_CONFIGS[view]) {
-        switchView(view);
-      }
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      return;
+    }
+    const target = e.target.closest('[data-view]');
+    if (target && !target.getAttribute('href')?.startsWith('#/') && VIEW_CONFIGS[target.dataset.view]) {
+      e.preventDefault();
+      switchView(target.dataset.view);
     }
   });
+
+  // Views request navigation by event (e.g. the Analytics upgrade prompt).
+  window.addEventListener('kortex-navigate', (e) => {
+    const { view: name, param } = e.detail || {};
+    if (name && VIEW_CONFIGS[name]) switchView(name, param || null);
+  });
+
+  let timer = null;
+  window.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => window.history.replaceState({ ...(window.history.state || {}), y: Math.round(window.scrollY) }, ''), 150);
+  }, { passive: true });
 }
 
 // ============================================================================
 // COLLAPSIBLES
 // ============================================================================
 
-function initCollapsibles() {
-  document.querySelectorAll('.collapsible-header').forEach(header => {
+function initCollapsibles(root) {
+  root.querySelectorAll('.collapsible-header:not([data-wired])').forEach(header => {
+    header.dataset.wired = '1';
     header.addEventListener('click', () => {
       const collapsible = header.parentElement;
       const isOpen = collapsible.classList.toggle('active');
@@ -280,53 +229,10 @@ function initCollapsibles() {
 }
 
 // ============================================================================
-// ENVIRONMENT SWITCHER
-// ============================================================================
-
-function initEnvironmentSwitcher() {
-  const envSelect = document.getElementById('env-select');
-  if (!envSelect) return;
-  
-  envSelect.value = CONFIG.ENVIRONMENT;
-  
-  const syncActions = document.getElementById('sync-actions');
-  if (syncActions) {
-    syncActions.style.display = CONFIG.ENVIRONMENT === 'local' ? 'flex' : 'none';
-  }
-  
-  envSelect.addEventListener('change', (e) => {
-    const newEnv = e.target.value;
-    const oldEnv = CONFIG.ENVIRONMENT;
-    
-    if (newEnv === oldEnv) return;
-    
-    // Confirm environment switch
-    const envName = newEnv === 'production' ? 'PRODUCTION' : 'LOCAL';
-    const confirmed = confirm(
-      `⚠️ Switch to ${envName} Environment?\n\n` +
-      `You are about to switch from ${oldEnv.toUpperCase()} to ${envName}.\n\n` +
-      (newEnv === 'production' 
-        ? '🔴 PRODUCTION: Real data, real users!\n' 
-        : '🟢 LOCAL: Emulator data only\n') +
-      '\nContinue?'
-    );
-    
-    if (!confirmed) {
-      // Revert dropdown
-      envSelect.value = oldEnv;
-      return;
-    }
-    
-    CONFIG.setEnvironment(newEnv);
-  });
-}
-
-// ============================================================================
 // USER MENU
 // ============================================================================
 
 function initUserMenu() {
-  console.log('👤 Initializing user menu...');
 
   const emailEl = document.getElementById('user-email');
   const roleEl = document.getElementById('user-role');
@@ -335,15 +241,6 @@ function initUserMenu() {
   const logoutBtn = document.getElementById('logout-btn');
   const tenantSwitcher = document.getElementById('tenant-switcher');
   const tenantSelect = document.getElementById('tenant-select');
-  
-  console.log('   Elements found:', {
-    emailEl: !!emailEl,
-    roleEl: !!roleEl,
-    tenantEl: !!tenantEl,
-    initialEl: !!initialEl,
-    logoutBtn: !!logoutBtn,
-    tenantSwitcher: !!tenantSwitcher
-  });
   
   if (AUTH.user && AUTH.user.email) {
     if (emailEl) {
@@ -355,17 +252,14 @@ function initUserMenu() {
     if (tenantEl) {
       const tenantName = AUTH.user.tenantName || localStorage.getItem('kaayko_tenant_id') || 'Default';
       tenantEl.textContent = `Tenant: ${tenantName}`;
-      console.log('   ✅ Tenant set to:', tenantName);
     }
     if (initialEl) {
       initialEl.textContent = (AUTH.user.email || '?')[0].toUpperCase();
-      console.log('   ✅ Initial set to:', initialEl.textContent);
     }
     
     // Show tenant switcher for super-admins
     if (AUTH.user.role === 'super-admin' && tenantSwitcher && tenantSelect) {
-      console.log('   👑 Super-admin detected - showing tenant switcher');
-      tenantSwitcher.style.display = 'block';
+      tenantSwitcher.style.display = '';
       initTenantSwitcher(tenantSelect);
     }
   } else {
@@ -439,8 +333,6 @@ async function initTenantSwitcher(tenantSelect) {
         tenantSelect.value = currentTenantId;
       }
     });
-    
-    console.log('   ✅ Tenant switcher initialized with', tenants.length, 'tenants');
   } catch (error) {
     console.error('Error initializing tenant switcher:', error);
   }
@@ -486,24 +378,6 @@ function updateAPIStatus() {
   }
 }
 
-// ============================================================================
-// SYNC TO PRODUCTION
-// ============================================================================
-
-async function syncToProduction() {
-  if (CONFIG.ENVIRONMENT !== 'local') {
-    alert('Sync is only available in local environment!');
-    return;
-  }
-  
-  const confirm1 = confirm('⚠️ SYNC TO PRODUCTION\n\nThis will copy ALL links from local to production. Continue?');
-  if (!confirm1) return;
-  
-  utils.showInfo('Sync feature coming soon in modular architecture');
-}
-
-// Make globally accessible
-window.syncToProduction = syncToProduction;
 window.closeModal = ui.closeModal;
 
 // ============================================================================
@@ -515,32 +389,10 @@ window.closeModal = ui.closeModal;
 // ============================================================================
 
 function applyRoleVisibility() {
-  const role = AUTH.user?.role || 'user';
-  const isSuperAdmin = role === 'super-admin';
-
-  // Disappearing super-admin section: remove the entire Operator group (label
-  // and all) from the DOM for tenant admins, so a tenant never sees a heading
-  // over an empty space or infers a capability they don't have.
-  if (!isSuperAdmin) {
-    const operatorGroup = document.getElementById('nav-group-operator');
-    if (operatorGroup) operatorGroup.remove();
-  }
-
-  // Hide environment switcher for non-super-admins (production-only for tenants)
-  const envSwitch = document.querySelector('.env-switch');
-  if (envSwitch && !isSuperAdmin) {
-    envSwitch.style.display = 'none';
-  }
-
-  // Show tenant name prominently for tenant admins
-  if (!isSuperAdmin) {
-    const tenantEl = document.getElementById('user-tenant');
-    if (tenantEl) {
-      tenantEl.style.fontSize = '12px';
-      tenantEl.style.color = 'var(--gold-primary, #ffd700)';
-      tenantEl.style.fontWeight = '600';
-    }
-  }
+  if (isPlatformAdmin()) return;
+  // Removed, not hidden: a link customer never sees a menu for rooms they cannot enter.
+  document.querySelectorAll('.sidebar [data-ws="store"], .sidebar [data-ws="operate"], #ws-switch, #store-bar').forEach((el) => el.remove());
+  document.getElementById('user-tenant')?.classList.add('tenant-prominent');
 }
 
 // ============================================================================
@@ -573,19 +425,19 @@ async function getFirebaseAuthUser() {
   return verifyBannerAuth;
 }
 
-function initVerificationBanner() {
+/** Only for a link account known to be unverified, on the pages where links are made. */
+function showVerificationBanner() {
   const banner = document.getElementById('verify-banner');
   const user = AUTH.user || {};
   if (!banner) return;
-  if (user.requireEmailVerification !== true || user.emailVerified === true) {
-    banner.hidden = true;
-    return;
-  }
+  banner.hidden = !(user.requireEmailVerification === true && user.emailVerified === false && user.email && !isPlatformAdmin() && workspaceOf(STATE.currentView) === 'links');
+  document.getElementById('verify-banner-email').textContent = user.email || '';
+}
 
-  const emailEl = document.getElementById('verify-banner-email');
+function initVerificationBanner() {
+  const banner = document.getElementById('verify-banner');
   const note = document.getElementById('verify-banner-note');
-  if (emailEl) emailEl.textContent = user.email || 'your inbox';
-  banner.hidden = false;
+  if (!banner) return;
 
   document.getElementById('verify-banner-resend')?.addEventListener('click', async () => {
     note.textContent = 'Sending…';
@@ -623,57 +475,41 @@ function initVerificationBanner() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  console.log(`🚀 Kaayko Smart Links v6.0 (Modular)`);
-  console.log(`🌍 Environment: ${CONFIG.ENVIRONMENT.toUpperCase()}`);
-  console.log(`📡 API: ${CONFIG.API_BASE}`);
-  
-  // Debug localStorage
-  console.log('🔍 Checking localStorage...');
-  console.log('   Token exists:', !!localStorage.getItem('kaayko_auth_token'));
-  console.log('   User exists:', !!localStorage.getItem('kaayko_user'));
-  
-  // Initialize auth first
-  console.log('🔐 Initializing authentication...');
-  const authInitialized = AUTH.init();
-  console.log('   Auth initialized:', authInitialized);
-  
-  // Check authentication
+/** Where this person was when their session ended, if it was this person. */
+function intendedRoute() {
+  try {
+    const raw = sessionStorage.getItem('kortex_intended_route');
+    sessionStorage.removeItem('kortex_intended_route');
+    if (!raw) return null;
+    if (raw.startsWith('#')) return raw;                     // written before 23 Dec 2026
+    const { hash, who } = JSON.parse(raw);
+    const me = [AUTH.user?.uid, AUTH.user?.email];
+    return typeof hash === 'string' && hash.startsWith('#/') && (!who || me.includes(who)) ? hash : null;
+  } catch (_) { return null; }
+}
+
+function boot() {
+  AUTH.init();
   if (!AUTH.isAuthenticated()) {
-    console.log('❌ Not authenticated, redirecting to login...');
-    if (window.location.hash && window.location.hash !== '#/') {
-      sessionStorage.setItem('kortex_intended_route', window.location.hash);
-    }
+    if (window.location.hash && window.location.hash !== '#/') rememberRoute(null);
     window.location.href = '/kortex/signin';
     return;
   }
-  
-  // Initialize core components
-  console.log('⚙️  Initializing UI components...');
   initNavigation();
-  initCollapsibles();
-  initEnvironmentSwitcher();
   initUserMenu();
   applyRoleVisibility();
   initVerificationBanner();
   checkHealth();
+  const online = () => { document.body.classList.toggle('is-offline', !navigator.onLine); };
+  window.addEventListener('online', online); window.addEventListener('offline', online); online();
 
-  // Restore the route the user was heading for before being bounced to login,
-  // so signing in returns you where you asked to go rather than to Dashboard.
-  const intended = sessionStorage.getItem('kortex_intended_route');
-  if (intended) {
-    sessionStorage.removeItem('kortex_intended_route');
-    if (!window.location.hash || window.location.hash === '#/') {
-      window.history.replaceState(null, '', intended);
-    }
-  }
+  if (isPlatformAdmin()) router.setDefaultView('store');
+  const intended = intendedRoute();
+  if (intended && (!window.location.hash || window.location.hash === '#/')) window.history.replaceState(null, '', intended);
 
-  // Hand navigation to the router: it renders the current URL now, and every
-  // change afterwards — including Back and Forward.
-  console.log('📱 Starting router...');
-  router.start((view, param) => { renderView(view, param); });
-  console.log('✅ App initialization complete');
-});
+  router.start((name, param, query) => { renderView(name, param, query); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
 // Export for use by view modules
 export { CONFIG, AUTH, utils, ui, switchView };

@@ -39,8 +39,8 @@ const FILTERS = [
   // Kaayko Scouts: the finder withdrew it in review, or asked and it was taken down.
   { key: 'withdrawn', label: 'Withdrawn', match: (s) => s === 'withdrawn' || s === 'removed' },
   { key: 'all',       label: 'All',      match: () => true },
-  // Kaayko Scouts monthly picks (28 Oct 2026): not a status, its own list.
-  { key: 'picks',     label: 'Picks',    match: () => false, picks: true },
+  // Take-down requests, and the monthly picks made before they ended on 6 Nov 2026.
+  { key: 'picks',     label: 'Take-downs', match: () => false, picks: true },
   // Reports from paddlers (29 Oct 2026): wildlife, hazards, access, with the day seen.
   { key: 'reports',   label: 'Reports',  match: () => false, reports: true },
 ];
@@ -397,7 +397,7 @@ function refreshUI() {
 function renderTabs() {
   if (!tabsEl) return;
   tabsEl.innerHTML = FILTERS.map((f) => {
-    const count = f.picks ? (picksData ? `${picksData.count}/${picksData.cap}` : '·')
+    const count = f.picks ? (picksData ? `${(picksData.takedowns || []).length}` : '·')
       : f.reports ? (reportsData && reportsData.status === 'pending' ? reportsData.reports.length : '·')
         : allSubmissions.filter((s) => f.match(getStatus(s))).length;
     const active = f.key === currentFilter ? ' active' : '';
@@ -536,7 +536,7 @@ function submissionCard(sub) {
  */
 function mapmakerLines(sub, id, status) {
   const finder = [
-    sub.mapmakerOptIn ? '<span class="sub-pill sub-pill--picks">Up for the monthly picks</span>' : '',
+    sub.mapmakerOptIn ? '' : '',
     sub.withdrawnByFinder ? '<span class="sub-pill sub-pill--no">Withdrawn by the finder</span>' : '',
     sub.takedownRequested && !sub.takedownDecision ? '<span class="sub-pill sub-pill--held">Take-down requested by the finder</span>' : '',
     sub.takedownDecision === 'kept' ? '<span class="sub-pill">Take-down declined: kept on the map</span>' : '',
@@ -569,7 +569,7 @@ function mapmakerLines(sub, id, status) {
   const code = status === 'validated' && sub.scoutCode
     ? `<div class="sub-field"><span class="sub-field-label">Thank-you code &middot; sent in the live email, 20% once at the store</span><span class="sub-field-val sub-code">${escapeHtml(sub.scoutCode)}</span></div>`
     : (status === 'validated' && sub.contactEmail && !sub.scoutCode ? '<div class="sub-field"><span class="sub-field-label">Thank-you code</span><span class="sub-field-val">none (approved before 6 Nov 2026, or the mint failed; see the function log)</span></div>' : '');
-  return shown + code + picks + (status === 'validated' ? pickControl(sub, id) : '');
+  return shown + code + picks + (status === 'validated' && sub.pick ? pickControl(sub, id) : '');
 }
 
 const PICK_STATUS = { issued: 'link sent, choosing', claiming: 'at checkout', claimed: 'claimed, to ship', held: 'held, needs you', shipped: 'shipped', expired: 'expired', revoked: 'withdrawn' };
@@ -747,15 +747,15 @@ function shiftMonth(month, by) {
 
 /** The Picks tab: this month's picks, what each is waiting on, and what you can do. */
 function renderPicks() {
-  if (countEl) countEl.textContent = picksData ? `${picksData.count} of ${picksData.cap} picked in ${picksData.monthLabel}` : '';
+  if (countEl) countEl.textContent = picksData ? `${(picksData.takedowns || []).length} waiting` : '';
   if (!picksData) { listEl.innerHTML = '<div class="loading">Loading picks…</div>'; return; }
   const nav = `<div class="picks-nav">
       <button type="button" class="btn btn-secondary" data-action="picks-month" data-id="${jsAttr(shiftMonth(picksData.month, -1))}">&larr; Earlier</button>
       <strong>${escapeHtml(picksData.monthLabel)}</strong>
       <button type="button" class="btn btn-secondary" data-action="picks-month" data-id="${jsAttr(shiftMonth(picksData.month, 1))}">Later &rarr;</button>
     </div>
-    <p class="picks-help">Pick from an approved lake&rsquo;s card (Approved tab). The finder gets a link to choose one of Kaayko&rsquo;s own pieces under $25 and claim it at $0; a claimed pick appears in Orders like any order, with the piece, the size and where to ship it. A claim is held when its address already received a piece this month, when it completed a checkout the finder had replaced, when Stripe gave no US address, or when it completed after the pick expired. Withdraw and Release both email the finder.</p>`;
-  if (!picksData.picks.length) { listEl.innerHTML = `<div class="picks-panel">${nav}<div class="submissions-empty">No picks in ${escapeHtml(picksData.monthLabel)} yet.</div></div>`; return; }
+    <p class="picks-help">Monthly picks ended on 6 November 2026. Every approved spot now earns the finder a one-use store code instead. For a pick already made, the finder gets a link to choose one of Kaayko&rsquo;s own pieces under $25 and claim it at $0; a claimed pick appears in Orders like any order, with the piece, the size and where to ship it. A claim is held when its address already received a piece this month, when it completed a checkout the finder had replaced, when Stripe gave no US address, or when it completed after the pick expired. Withdraw and Release both email the finder.</p>`;
+  if (!picksData.picks.length) { listEl.innerHTML = `<div class="picks-panel">${mapmakerQueues()}<h3 class="picks-h">Earlier picks</h3>${nav}<div class="submissions-empty">No picks in ${escapeHtml(picksData.monthLabel)}.</div></div>`; return; }
   const rows = picksData.picks.map((p) => {
     const acts = [];
     if (p.status === 'issued' || p.status === 'claiming') acts.push(['pick-resend', 'Resend link']);
@@ -775,7 +775,7 @@ function renderPicks() {
         <div class="picks-acts">${acts.map(([a, l]) => `<button type="button" class="btn btn-secondary" data-action="${a}" data-id="${jsAttr(p.id)}">${l}</button>`).join('')}</div>
       </div>`;
   }).join('');
-  listEl.innerHTML = `<div class="picks-panel">${nav}${rows}${mapmakerQueues()}</div>`;
+  listEl.innerHTML = `<div class="picks-panel">${mapmakerQueues()}<h3 class="picks-h">Earlier picks</h3>${nav}${rows}</div>`;
 }
 
 /**
@@ -792,13 +792,8 @@ function mapmakerQueues() {
         <button type="button" class="btn btn-danger" data-action="takedown-remove" data-id="${jsAttr(t.id)}">Take it down</button>
         <button type="button" class="btn btn-secondary" data-action="takedown-keep" data-id="${jsAttr(t.id)}">Keep it</button>
       </div></div>`).join('');
-  const cand = (d.candidates || []).map((c) => `<div class="picks-row">
-      <span class="picks-n">&mdash;</span>
-      <div class="picks-main"><strong>${escapeHtml(c.lakeName)}</strong> <span class="picks-sub">${escapeHtml(c.place || '')}</span>
-        <div class="picks-sub">Up for the picks${c.finderName ? ` &middot; ${escapeHtml(c.finderName)}` : ''}${c.validatedAt ? ` &middot; approved ${escapeHtml(new Date(c.validatedAt).toLocaleDateString())}` : ''}</div></div>
-      <div class="picks-acts"><button type="button" class="btn btn-primary" data-action="pick" data-id="${jsAttr(c.id)}">Pick</button></div></div>`).join('');
   return (take ? `<h3 class="picks-h">Take-down requests (${(d.takedowns || []).length})</h3>${take}` : '')
-    + `<h3 class="picks-h">Up for the picks, not picked yet (${(d.candidates || []).length})</h3>${cand || '<div class="submissions-empty">None right now.</div>'}`;
+    || '<h3 class="picks-h">Take-down requests</h3><div class="submissions-empty">None waiting.</div>';
 }
 
 /** A lake's name from the loaded list, or from the Picks tab's own lists. */

@@ -2016,3 +2016,37 @@ tbody td {
   .kx-copy-row { grid-template-columns: minmax(0, 1fr) auto; }
   .kx-copy-row code { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ============================================================================
+   WORKSPACES (23 Dec 2026): Store, Links, Operate
+   ============================================================================ */
+[hidden] { display: none !important; }      /* an inline or class display must never beat `hidden` */
+.view-subtitle { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+
+.ws-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 12px 12px 0; padding: 4px; background: var(--bg-input); border-radius: 12px; }
+.ws-switch a { min-height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--text-secondary); text-decoration: none; font-size: 13px; font-weight: 600; }
+.ws-switch a:hover { color: var(--text-primary); }
+.ws-switch a[aria-current] { background: var(--bg-card-hover); color: var(--gold-primary); box-shadow: inset 0 0 0 1px var(--hairline-gold); }
+.sidebar .nav-item { min-height: 44px; }
+.tenant-label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.tenant-prominent { font-size: 12px !important; color: var(--gold-primary) !important; font-weight: 600; }
+.sidebar a:focus-visible, .store-bar a:focus-visible, .hamburger:focus-visible { outline: 2px solid var(--gold-primary); outline-offset: 2px; }
+
+.verify-banner { margin: 16px 24px 0; padding: 12px 16px; border: 1px solid rgba(212,168,75,.45); background: rgba(212,168,75,.08); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 14px; }
+.verify-text { flex: 1 1 320px; min-width: 0; }
+.verify-note { flex-basis: 100%; font-size: 13px; color: var(--text-secondary); }
+.verify-note:empty { display: none; }
+
+.store-bar { display: none; }
+@media (max-width: 1024px) {
+  .store-bar { position: fixed; inset: auto 0 0; z-index: 90; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-sidebar); border-top: 1px solid var(--border-medium); padding-bottom: env(safe-area-inset-bottom); }
+  .store-bar a { min-height: 52px; display: grid; place-items: center; color: var(--text-secondary); text-decoration: none; font-size: 13px; font-weight: 600; border-top: 2px solid transparent; }
+  .store-bar a.active { color: var(--gold-primary); border-top-color: var(--gold-primary); }
+  body[data-workspace="store"] .main-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Fingers, not pointers: every control on a phone is big enough to press. */
+@media (max-width: 768px) {
+  .main-content :is(button, select, summary, .btn, .action-btn, .cv-btn, input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"])),
+  .modal-overlay button { min-height: 44px; }
+}

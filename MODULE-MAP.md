@@ -208,7 +208,7 @@ GET  /promo/{code}                     → { success, kind:'promo', valid, perce
 - `kaayko-api/functions/api/products.js`
 - `kaayko-api/functions/api/checkout.js`
 
-**Firestore collections:** `kaaykoproducts` (price = `actualPrice`; `productType` is a registry key; no `price` field), `product_audit`, `orders`, `payment_intents` — every frozen line item and order doc carries `kreatorId` (null for house products), `productType`, `imgSrc` (the image the shopper saw) and `orderNumber` (`KAAY-nnnn`) since 13 Sep 2026; `payment_intents` also holds `statusToken` (server-only, the credential behind `/order/:number`); `counters/orders` is the order-number counter
+**Firestore collections:** `kaaykoproducts` (price = `actualPrice`; `productType` is a registry key; no `price` field), `product_audit`, `product_drafts` (unpublished edits, one per product per person's save; the server reads and writes it, rules deny everyone else), `orders`, `payment_intents` — every frozen line item and order doc carries `kreatorId` (null for house products), `productType`, `imgSrc` (the image the shopper saw) and `orderNumber` (`KAAY-nnnn`) since 13 Sep 2026; `payment_intents` also holds `statusToken` (server-only, the credential behind `/order/:number`); `counters/orders` is the order-number counter
 **Firebase Storage:** `kaaykoStoreTShirtImages/{productID}/`
 **External services:** Stripe
 **Auth required:** No (browsing + checkout); admin order ops require auth

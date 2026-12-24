@@ -48,7 +48,7 @@ except ImportError:
     yaml = None
 
 from image_pipeline import process_image
-from firestore_writer import ProductRecord, init_app, upload_product
+from firestore_writer import OVERWRITABLE, ProductRecord, UploadRefused, init_app, upload_product
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
@@ -192,7 +192,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--service-account", help="Path to Firebase service account JSON.")
     parser.add_argument("--bucket", help="Firebase Storage bucket name.")
     parser.add_argument("--only", action="append", help="Only process products whose base matches (repeatable).")
+    parser.add_argument("--overwrite", default="", help=f"Replace these on products that already exist, comma-separated: {', '.join(OVERWRITABLE)}. "
+                        "Without it an existing product keeps its own values. Hidden and sold-out are never changed.")
     args = parser.parse_args(argv)
+    overwrite = [w.strip() for w in args.overwrite.split(",") if w.strip()]
+    unknown = [w for w in overwrite if w not in OVERWRITABLE]
+    if unknown:
+        parser.error(f"--overwrite does not know {', '.join(unknown)}")
 
     folder: Path = args.folder.resolve()
     if not folder.is_dir():
@@ -254,12 +260,20 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     print("\nUploading to Firestore + Storage...")
+    refused = 0
     for rec in records:
-        result = upload_product(rec)
-        print(f"  ✓ {rec.title} ({result['product_id']}) — {len(result['imgSrc'])} image(s)")
+        try:
+            result = upload_product(rec, overwrite)
+        except UploadRefused as why:
+            refused += 1
+            print(f"  ✗ {rec.title} ({rec.product_id}) — not written: {why}", file=sys.stderr)
+            continue
+        what = "created" if result["created"] else (f"changed {', '.join(result['changed'])}" if result["changed"] else "nothing to change")
+        kept = f"; kept {', '.join(result['kept'])} (use --overwrite to replace)" if result["kept"] else ""
+        print(f"  ✓ {rec.title} ({result['product_id']}) — {what}{kept}{'; still hidden' if result['hidden'] else ''}")
 
-    print(f"\nDone. {len(records)} product(s) live on /api/products.")
-    return 0
+    print(f"\nDone. {len(records) - refused} of {len(records)} product(s) written.")
+    return 1 if refused else 0
 
 
 if __name__ == "__main__":

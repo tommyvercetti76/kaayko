@@ -6,6 +6,7 @@
 
 import { STATE, CONFIG, AUTH, utils, ui } from '../../js/kortex-core.js';
 import { apiFetch } from '../../js/config.js';
+import * as router from '../../js/router.js';
 
 let CURRENT_EDIT_LINK = null;
 let SELECTED_CATEGORY = null;
@@ -81,25 +82,24 @@ const KAAYKO_API_BASE = window.location.hostname === 'localhost'
 // INITIALIZATION
 // ============================================================================
 
+let wired = false;
 export async function init(state) {
-  console.log('[CreateLink] Initializing view');
-
-  initCreateForm();
-  initTooltips();
+  // Wired once. This ran on every visit, so after three visits one click on "Make links"
+  // sent the batch three times.
+  if (!wired) {
+    wired = true;
+    initCreateForm();
+    initTooltips();
+    initBulk();
+  }
   applyRoleVisibility();
   showDomainHint();
-  initBulk();
 
-  // Listen for editLink events from other views
-  document.addEventListener('editLink', async (e) => {
-    const { code } = e.detail;
-    if (code) await loadLinkForEditing(code);
-  });
-
-  // If editing, populate form; a finding's proposal handed over from the link page lands on top of it.
-  if (state.editingCode) {
-    await loadLinkForEditing(state.editingCode);
-  }
+  // #/create?edit=<code> edits; #/create makes a new link. The address is the only thing
+  // that says which, so Back, reload and the menu can never leave the form on the wrong one.
+  const code = state.routeQuery?.edit || null;
+  if (code) await loadLinkForEditing(code);
+  else if (CURRENT_EDIT_LINK || STATE.editingCode) resetCreateForm();
   applyPendingPrefill();
 }
 
@@ -756,6 +756,7 @@ async function handleCreateLink(e) {
 
   try {
     const isEditing = !!STATE.editingCode;
+    if (isEditing && (CURRENT_EDIT_LINK?.code || CURRENT_EDIT_LINK?.shortCode || CURRENT_EDIT_LINK?.id) !== STATE.editingCode) throw new Error('The link did not load. Open it again before saving.');
 
     // Client-side validation
     const validationErrors = validateForm(isEditing);
@@ -868,6 +869,7 @@ async function handleCreateLink(e) {
     }
 
     resetCreateForm();
+    if (isEditing) { router.navigate('link-detail', linkCode); return; }     // show the link as it now is
 
     // Reload the active data view
     if (STATE.currentView === 'dashboard') {
@@ -885,7 +887,7 @@ async function handleCreateLink(e) {
       : err.message;
     utils.showError(msg);
   } finally {
-    if (submitBtn) {
+    if (submitBtn && submitBtn.disabled) {          // a success already reset the button with the form
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalText;
     }
@@ -1301,6 +1303,10 @@ async function syncROOTSInvite(code, formData) {
 // ============================================================================
 
 async function loadLinkForEditing(code) {
+  resetCreateForm();
+  const submit = document.getElementById('create-submit-btn');
+  if (submit) submit.disabled = true;           // nothing can be saved until the link being edited is on screen
+  const still = () => STATE.currentView === 'create' && STATE.routeQuery?.edit === code;
   try {
     const res = await apiFetch(`/kortex/${encodeURIComponent(code)}`);
     if (!res) { utils.showError('Session expired. Please log in again.'); return; }
@@ -1309,6 +1315,8 @@ async function loadLinkForEditing(code) {
 
     const link = data.link;
     if (!link) { utils.showError('Link not found'); return; }
+    if (!still()) return;
+    if (submit) submit.disabled = false;
 
     const actualCode = link.code || link.shortCode || link.id;
     STATE.editingCode = actualCode;
@@ -1447,7 +1455,7 @@ function resetCreateForm() {
   if (subtitle) subtitle.textContent = 'Create a short link with device routing, UTM tracking, and QR codes';
 
   const submitBtn = document.getElementById('create-submit-btn');
-  if (submitBtn) submitBtn.textContent = 'Create Link';
+  if (submitBtn) { submitBtn.textContent = 'Create Link'; submitBtn.disabled = false; }
 
   STATE.editingCode = null;
   CURRENT_EDIT_LINK = null;
@@ -1482,10 +1490,6 @@ window.resetCreateForm = resetCreateForm;
 // ============================================================================
 // EXPORTS
 // ============================================================================
-
-export function editLink(code) {
-  STATE.editingCode = code;
-}
 
 
 /* ── Bulk create (16 Sep 2026): POST /kortex/tenant-links/bulk, one row per line. ── */

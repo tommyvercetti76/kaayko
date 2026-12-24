@@ -19,6 +19,7 @@ import { mountChannels } from '../../js/channels.js';
 const tip = (title, body) => `data-tip="<b>${esc(title)}</b>${body ? ` · ${esc(body)}` : ''}"`;
 
 const esc = (v) => utils.escapeHtml(String(v ?? ''));
+let scope = null;            // what the page is showing, so the file covers the same links
 const RELIABILITY_ISO = '2026-08-17';
 
 export async function init() {
@@ -30,11 +31,11 @@ export async function init() {
     const old = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = 'Preparing…'; }
     try {
-      const res = await apiFetch('/kortex/export/links.csv');
+      const res = await apiFetch(`/kortex/export/links.csv${scope === 'all' ? '?allTenants=true' : ''}`);
       if (!res || !res.ok) throw new Error(res && res.status === 429 ? 'Too many exports for now.' : 'Export failed.');
       const blob = await res.blob();
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'kortex-links.csv'; document.body.appendChild(a); a.click();
+      a.href = URL.createObjectURL(blob); a.download = scope === 'all' ? 'kortex-all-links.csv' : 'kortex-links.csv'; document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
       if (btn) btn.textContent = 'Downloaded';
     } catch (err) {
@@ -74,7 +75,8 @@ async function loadPortfolio(el) {
   try {
     const payload = await fetchJson('/kortex/analytics/portfolio');
     if (!payload) return;
-    el.innerHTML = render(payload.analytics);
+    scope = payload.scope;
+    el.innerHTML = `<p class="pf-note">${scope === 'all' ? 'Every workspace.' : `Workspace ${esc(scope)}.`}${payload.analytics.excluded ? ` ${Number(payload.analytics.excluded).toLocaleString()} visits from the sample workspace and our own uptime check are left out.` : ''}</p>${render(payload.analytics)}`;
     attachDrilldown(el);
     mountChannels(el.querySelector('[data-pf-channels]'));
     if (window.KortexViews) window.KortexViews.attachTips(el);

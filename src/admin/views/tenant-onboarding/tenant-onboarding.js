@@ -45,7 +45,6 @@ const wizardState = {
 // ============================================================================
 
 export async function init(state) {
-  console.log('🎯 Initializing Tenant Onboarding...');
   
   // Reset wizard state
   wizardState.currentStep = 1;
@@ -60,8 +59,6 @@ export async function init(state) {
   
   // Render first step
   goToStep(1);
-  
-  console.log('✅ Tenant Onboarding initialized');
 }
 
 // ============================================================================
@@ -132,7 +129,7 @@ function updateNavigationButtons() {
   if (nextBtn) {
     const isLastStep = wizardState.currentStep === wizardState.totalSteps;
     nextBtn.innerHTML = isLastStep 
-      ? '<span>Finish</span>' 
+      ? '<span>Download the plan</span>' 
       : '<span>Next →</span>';
   }
 }
@@ -322,8 +319,6 @@ async function processStep1CreateTenant() {
       }
     }
   };
-
-  utils.showInfo('Tenant provisioning is pending backend admin API support.');
   return true;
 }
 
@@ -340,8 +335,6 @@ async function processStep2CreateAdminUser() {
     role: 'admin',
     status: 'pending-provisioning'
   };
-
-  utils.showInfo('Admin user provisioning is pending backend admin API support.');
   return true;
 }
 
@@ -372,7 +365,6 @@ async function processStep4CreateApiKeys() {
   }
 
   wizardState.apiKeys = keysToCreate;
-  utils.showInfo('API key provisioning is pending backend admin API support.');
   return true;
 }
 
@@ -394,8 +386,6 @@ async function processStep5CreateWebhook() {
     events: webhookEvents,
     status: 'pending-provisioning'
   });
-
-  utils.showInfo('Webhook provisioning is pending backend admin API support.');
   return true;
 }
 
@@ -538,7 +528,7 @@ function renderStep1TenantDetails() {
           <div class="info-box">
             <div class="info-box-icon">✓</div>
             <div class="info-box-content">
-              <p><strong>Tenant created successfully!</strong> You can proceed to the next steps.</p>
+              <p><strong>Added to the plan.</strong> Nothing has been created.</p>
             </div>
           </div>
         ` : ''}
@@ -652,7 +642,7 @@ function renderStep2AdminUser() {
             <div class="info-box">
               <div class="info-box-icon">✓</div>
               <div class="info-box-content">
-                <p><strong>Admin user created!</strong> Email: ${utils.escapeHtml(wizardState.adminUser.email)}</p>
+                <p><strong>Added to the plan.</strong> No account has been created. Email: ${utils.escapeHtml(wizardState.adminUser.email)}</p>
               </div>
             </div>
           ` : ''}
@@ -788,13 +778,12 @@ function attachStep3Listeners() {
   if (refreshBtn) {
     refreshBtn.addEventListener('click', async () => {
       if (!wizardState.tenant) {
-        utils.showError('Tenant not created yet');
+        utils.showError('Fill in the tenant step first');
         return;
       }
 
       wizardState.dnsStatus = 'pending';
       renderCurrentStep();
-      utils.showInfo('DNS verification is pending backend admin API support.');
     });
   }
 }
@@ -868,7 +857,7 @@ function renderStep4ApiKeys() {
           <div class="info-box" style="margin-top: 16px;">
             <div class="info-box-icon">ℹ</div>
             <div class="info-box-content">
-              <p>Select the API keys you want to generate. Keys will be created when you proceed to the next step.</p>
+              <p>Pick the keys this client will need. They go in the plan; none is created here.</p>
             </div>
           </div>
         `}
@@ -921,7 +910,7 @@ function renderStep5Webhooks() {
           <div class="info-box">
             <div class="info-box-icon">✓</div>
             <div class="info-box-content">
-              <p><strong>Webhook configured successfully!</strong></p>
+              <p><strong>Added to the plan.</strong> Nothing has been created.</p>
               <p style="margin-top: 8px;">Target: ${utils.escapeHtml(wizardState.webhooks[0].targetUrl)}</p>
               <p style="margin-top: 4px;">Events: ${wizardState.webhooks[0].events.join(', ')}</p>
             </div>
@@ -1046,9 +1035,9 @@ function renderStep6Summary() {
   
   return `
     <div class="step-content">
-      <h2>Onboarding Complete! 🎉</h2>
+      <h2>Setup plan</h2>
       <p class="step-description">
-        Review the configuration summary and download client instructions.
+        Nothing has been created yet. Download this plan and set each part up by hand, or have the client sign up at kaay.link.
       </p>
       
       <div class="summary-grid">
@@ -1181,7 +1170,7 @@ function downloadConfiguration() {
   a.click();
   URL.revokeObjectURL(url);
   
-  utils.showSuccess('Configuration downloaded!');
+  utils.showSuccess('Plan downloaded.');
 }
 
 function copyClientInstructions() {
@@ -1269,9 +1258,7 @@ For questions or support, contact: support@kaayko.com
 // ============================================================================
 
 function finishWizard() {
-  utils.showInfo('Tenant onboarding request captured. Provisioning is pending backend admin API support.');
-  // Could redirect to tenant management view
-  // For now, stay on summary
+  downloadConfiguration();        // the plan is the only thing this makes
 }
 
 // ============================================================================

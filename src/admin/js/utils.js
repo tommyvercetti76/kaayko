@@ -3,10 +3,14 @@
  * Helper functions used across the application
  */
 
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/**
+ * Safe in text AND inside a quoted attribute. The old version (textContent → innerHTML)
+ * left quotes alone, so value="${escapeHtml('Abe "Heritage" Tee')}" loaded as `Abe ` and
+ * a save would have stored that (23 Dec 2026).
+ */
 export function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
+  return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
 export function jsAttr(v){ return String(v == null ? '' : v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;'); }

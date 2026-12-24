@@ -218,6 +218,21 @@ export function bindEditor(root, { onChange } = {}) {
   form.addEventListener('input', markDirty);
   form.addEventListener('change', markDirty);
 
+  // A photo or a new score redraws the editor from what is saved. Anything typed and not
+  // saved yet is carried over, so adding a photo no longer throws a description away.
+  const refresh = async () => {
+    const typed = form.dataset.dirty === '1' ? [...form.elements].filter((el) => el.name && el.type !== 'file').map((el) => [el.name, el.value]) : null;
+    const spot = await fetchSpot(id);
+    if (!onChange) return;
+    await onChange(spot);
+    // The list redraws whole, so `root` may be the discarded copy: look on the page itself.
+    const next = document.querySelector(`.se-editor[data-se-id="${CSS.escape(id)}"]`);
+    if (!typed || !next || next === form) return;
+    typed.forEach(([name, value]) => { const el = next.elements[name]; if (el) el.value = value; });
+    next.dataset.dirty = '1';
+    const s = next.querySelector('[data-se="status"]'); if (s) s.textContent = 'Your edits are still unsaved.';
+  };
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     // facts / closure: JSON in, validated on the server (spotFacts.js)
@@ -250,7 +265,7 @@ export function bindEditor(root, { onChange } = {}) {
       const result = await addPhotos(id, files);
       setStatus(`Added ${result.added.length}.`, 'ok');
       showSuccess('Photos added.');
-      if (onChange) onChange(await fetchSpot(id));
+      await refresh();
     } catch (err) {
       setStatus(err.message, 'err');
       showError(err.message);
@@ -268,7 +283,7 @@ export function bindEditor(root, { onChange } = {}) {
       try {
         await deletePhoto(id, del.dataset.path);
         setStatus('Photo removed.', 'ok');
-        if (onChange) onChange(await fetchSpot(id));
+        await refresh();
       } catch (err) {
         setStatus(err.message, 'err');
         showError(err.message);
@@ -284,7 +299,7 @@ export function bindEditor(root, { onChange } = {}) {
       try {
         const r = await warmScore(id);
         setStatus(r.warmed ? `Score cached: ${Number(r.rating).toFixed(1)}` : `No score: ${r.reason || 'unavailable'}`, r.warmed ? 'ok' : 'err');
-        if (onChange) onChange(await fetchSpot(id));
+        await refresh();
       } catch (err) {
         setStatus(err.message, 'err');
       } finally {

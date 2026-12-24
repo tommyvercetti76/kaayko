@@ -83,7 +83,9 @@ function renderTabs() {
     `<button type="button" class="submissions-tab${t.key === current ? ' active' : ''}" data-tab="${t.key}">${escapeHtml(t.label)}</button>`).join('');
 }
 
+let lastRun = null;
 function renderMeta(run) {
+  lastRun = run || null;
   if (!run) { metaEl.textContent = 'The daily check has not run yet.'; return; }
   const when = run.atIso ? new Date(run.atIso).toLocaleString() : '';
   const errs = Array.isArray(run.errors) && run.errors.length
@@ -134,7 +136,7 @@ function card(p) {
 
 function render(items) {
   if (!items.length) {
-    listEl.innerHTML = `<div class="submissions-empty">${current === 'pending' ? 'Nothing to review. Official sources match what is on the site.' : 'None yet.'}</div>`;
+    listEl.innerHTML = `<div class="submissions-empty">${current === 'pending' ? (lastRun ? (lastRun.errors?.length ? 'Nothing to review from the sources that answered.' : 'Nothing to review.') : 'The daily check has not run yet, so nothing has been compared.') : 'None yet.'}</div>`;
     return;
   }
   listEl.innerHTML = items.map(card).join('');

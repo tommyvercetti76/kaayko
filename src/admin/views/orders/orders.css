@@ -515,3 +515,6 @@
   font-size: 13.5px;
   line-height: 1.5;
 }
+
+/* On a phone the status badges go under the buyer, not beside them. */
+@media (max-width: 640px) { .order-head { flex-direction: column; gap: 8px; } }

@@ -450,8 +450,7 @@ async function dismissFinding(code, finding, dismissed, container) {
 /** A CTA button opens the edit form with the finding's proposal typed in (REQUEST_REVIEW renders as a link to the appeal page instead). */
 function openFindingAction(code, finding) {
   STATE.prefill = { code, action: finding.action };
-  STATE.editingCode = code;
-  router.navigate('create', code);
+  router.navigate('create', null, { query: { edit: code } });
 }
 
 function mountActionCenter(payload, container, code) {

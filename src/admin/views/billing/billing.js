@@ -51,7 +51,6 @@ let cardElement = null;
  * Initialize billing view
  */
 export async function init(state) {
-  console.log('💳 Loading Billing...');
   
   // Load HTML template
   await loadBillingHTML();
@@ -62,10 +61,7 @@ export async function init(state) {
   // Load current subscription
   await loadSubscription();
   
-  // Setup event listeners
   setupEventListeners();
-  
-  console.log('✅ Billing view initialized');
 }
 
 /**
@@ -126,7 +122,6 @@ async function loadBillingHTML() {
  * Load current subscription details
  */
 async function loadSubscription() {
-  const planCard = document.getElementById('current-plan-card');
   
   try {
     // Try to get subscription from API
@@ -141,22 +136,17 @@ async function loadSubscription() {
       }
     }
     
-    // Default to starter plan
-    currentPlan = 'starter';
-    renderCurrentPlan({
-      plan: 'starter',
-      linksUsed: STATE.links?.length || 0,
-      clicksUsed: STATE.links?.reduce((sum, l) => sum + (l.clickCount || 0), 0) || 0
-    });
-    
+    throw new Error('no plan in the answer');
+
   } catch (err) {
     console.error('Failed to load subscription:', err);
-    // Fall back to showing starter plan
-    renderCurrentPlan({
-      plan: 'starter',
-      linksUsed: 0,
-      clicksUsed: 0
-    });
+    // Unknown is not Starter: say so, and offer nothing that could change a plan we cannot see.
+    currentPlan = null;
+    document.getElementById('current-plan-card').innerHTML = '<p role="alert">Your plan could not be read. Nothing has changed.</p><button type="button" class="btn-secondary" id="plan-retry">Try again</button>';
+    document.getElementById('plan-retry').addEventListener('click', () => init(STATE));
+    document.querySelectorAll('.plan-option-badge').forEach((b) => b.remove());
+    document.querySelectorAll('#upgrade-btn, .plan-btn:not([data-action="contact"])').forEach((b) => { b.disabled = true; });
+    document.querySelectorAll('.current-plan-btn').forEach((b) => { b.textContent = 'Unavailable'; });
   }
 }
 
@@ -194,7 +184,7 @@ function renderCurrentPlan(subscription) {
   }
   
   // Update usage
-  const linksUsed = subscription.linksUsed || STATE.links?.length || 0;
+  const linksUsed = subscription.linksUsed || 0;
   const linksLimit = plan.links;
   const linksPercent = linksLimit === Infinity ? 0 : Math.min(100, (linksUsed / linksLimit) * 100);
   
@@ -208,7 +198,7 @@ function renderCurrentPlan(subscription) {
     linksUsageCount.textContent = `${linksUsed} / ${linksLimit === Infinity ? '∞' : linksLimit}`;
   }
   
-  const clicksUsed = subscription.clicksUsed || STATE.links?.reduce((sum, l) => sum + (l.clickCount || 0), 0) || 0;
+  const clicksUsed = subscription.clicksUsed || 0;
   const clicksLimit = plan.clicks;
   const clicksUsageCount = document.getElementById('clicks-usage-count');
   if (clicksUsageCount) {
@@ -311,17 +301,7 @@ function setupEventListeners() {
     });
   }
   
-  // Add payment method button
-  const addPaymentBtn = document.getElementById('add-payment-btn');
-  if (addPaymentBtn) {
-    addPaymentBtn.addEventListener('click', showPaymentForm);
-  }
   
-  // Download invoices button
-  const downloadInvoicesBtn = document.getElementById('download-invoices-btn');
-  if (downloadInvoicesBtn) {
-    downloadInvoicesBtn.addEventListener('click', downloadInvoices);
-  }
 }
 
 /**
@@ -529,56 +509,4 @@ Thanks!`);
   
   window.open(`mailto:kortex@kaayko.com?subject=${subject}&body=${body}`, '_blank');
   utils.showSuccess('Opening email client...');
-}
-
-/**
- * Show payment form
- */
-function showPaymentForm() {
-  // For now, open upgrade modal which has payment form
-  openUpgradeModal('pro');
-}
-
-/**
- * Download invoices
- */
-async function downloadInvoices() {
-  const btn = document.getElementById('download-invoices-btn');
-  const originalHTML = btn.innerHTML;
-  
-  btn.innerHTML = `
-    <svg class="spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path>
-    </svg>
-    Downloading...
-  `;
-  btn.disabled = true;
-  
-  try {
-    const res = await apiFetch('/billing/invoices');
-    
-    if (res && res.ok) {
-      const data = await res.json();
-      
-      if (data.invoices && data.invoices.length > 0) {
-        // Download invoices as PDF links
-        data.invoices.forEach(invoice => {
-          if (invoice.pdfUrl) {
-            window.open(invoice.pdfUrl, '_blank');
-          }
-        });
-        utils.showSuccess(`Downloading ${data.invoices.length} invoice(s)`);
-      } else {
-        utils.showError('No invoices available to download');
-      }
-    } else {
-      throw new Error('Failed to fetch invoices');
-    }
-  } catch (err) {
-    console.error('Download invoices failed:', err);
-    utils.showError('No invoices available yet. Invoices will appear after your first payment.');
-  } finally {
-    btn.innerHTML = originalHTML;
-    btn.disabled = false;
-  }
 }

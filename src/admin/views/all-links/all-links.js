@@ -162,12 +162,6 @@ function handleDocumentKeydown(event) {
 }
 
 function openCreateLink() {
-  if (typeof window.resetCreateForm === 'function') {
-    window.resetCreateForm();
-  } else {
-    STATE.editingCode = null;
-  }
-
   switchView('create');
 }
 
@@ -782,7 +776,13 @@ function getLinkKind(link) {
   return 'general';
 }
 
+/** Two workspaces can use one title. Each gets its own row, so "Disable All" never crosses over. */
 function getCampaignDescriptor(link) {
+  const d = describeCampaign(link);
+  const owner = link.tenantId || 'kaayko-default';
+  return { ...d, key: `${owner}|${d.key}`, subtitle: owner === 'kaayko-default' ? d.subtitle : `${link.tenantName || owner} · ${d.subtitle || ''}`, detail: owner === 'kaayko-default' ? d.detail : [link.tenantName || owner, d.detail].filter(Boolean).join(' · ') };
+}
+function describeCampaign(link) {
   const metadata = link.metadata || {};
   const kind = getLinkKind(link);
   const school = metadata.schoolName || metadata.schoolId || '';
@@ -1135,8 +1135,7 @@ async function bulkSetSelectedGroupsEnabled(enabled) {
  * Edit link - switch to create view with editing mode
  */
 export function editLink(code) {
-  STATE.editingCode = code;
-  switchView('create');
+  switchView('create', null, { edit: code });
 }
 
 /**

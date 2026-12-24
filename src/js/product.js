@@ -534,3 +534,20 @@ export async function productPageInit(productID, { openModal }) {
     renderError(root, friendlyMessage(err, "Couldn't load this product"));
   }
 }
+
+/**
+ * Kortex → Products → Preview shows this very page in a frame, drawn from an edit that is
+ * not published. Same origin only, and everything that leaves the page is switched off:
+ * no bag, no likes, no links, nothing sent anywhere.
+ */
+export function productPreviewInit() {
+  document.documentElement.classList.add('is-preview');
+  const stop = (e) => { if (e.target.closest('a[href], form, .pdp-share, .fitp-actions')) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  document.addEventListener('click', stop, true);
+  document.addEventListener('submit', stop, true);
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'kaayko-preview') return;
+    renderProduct(e.data.product, () => {});
+  });
+  parent.postMessage({ type: 'kaayko-preview-ready' }, location.origin);
+}

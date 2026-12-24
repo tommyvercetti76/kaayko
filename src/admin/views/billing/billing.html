@@ -2,7 +2,7 @@
 <div class="billing-view">
   <header class="view-header billing-header">
     <div class="header-left">
-      <h1>💳 Billing</h1>
+      <h1>Billing</h1>
       <p>Manage your subscription and payment methods</p>
     </div>
     <div class="header-right">
@@ -38,7 +38,7 @@
           <span class="usage-count" id="links-usage-count">0 / 0</span>
         </div>
         <div class="usage-item">
-          <span class="usage-label">Clicks This Month</span>
+          <span class="usage-label">Clicks, all time</span>
           <div class="usage-bar">
             <div class="usage-fill" id="clicks-usage-fill" style="width: 0%"></div>
           </div>
@@ -136,72 +136,9 @@
     </div>
   </div>
 
-  <!-- Payment Method -->
+  <!-- Stripe holds the card and the invoices; there is no copy of either here. -->
   <div class="billing-section payment-section">
-    <h2>Payment Method</h2>
-    <div class="payment-card" id="payment-method">
-      <div class="payment-empty">
-        <span class="payment-icon">💳</span>
-        <p>No payment method on file</p>
-        <button class="btn-secondary" id="add-payment-btn">Add Payment Method</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Billing History -->
-  <div class="billing-section history-section">
-    <div class="section-header">
-      <h2>Billing History</h2>
-      <button class="btn-secondary" id="download-invoices-btn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        Download All
-      </button>
-    </div>
-    <div class="history-table" id="billing-history">
-      <div class="history-empty">
-        <p>No billing history yet</p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Upgrade Modal -->
-<div class="modal-overlay" id="upgrade-modal" style="display: none;">
-  <div class="modal-content upgrade-modal-content">
-    <button class="modal-close" id="close-upgrade-modal">&times;</button>
-    <div class="modal-header">
-      <h2>Upgrade to <span id="upgrade-plan-name">Pro</span></h2>
-      <p>Unlock more features and grow your business</p>
-    </div>
-    <div class="modal-body">
-      <div class="upgrade-summary">
-        <div class="upgrade-price">
-          <span class="upgrade-amount" id="upgrade-amount">$29</span>
-          <span class="upgrade-period">/month</span>
-        </div>
-        <ul class="upgrade-features" id="upgrade-features">
-          <!-- Populated by JS -->
-        </ul>
-      </div>
-      <div class="payment-form" id="payment-form">
-        <div class="form-group">
-          <label>Card Number</label>
-          <div id="card-element" class="stripe-element">
-            <!-- Stripe Elements will be inserted here -->
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-secondary" id="cancel-upgrade">Cancel</button>
-      <button class="btn-primary" id="confirm-upgrade">
-        <span class="btn-text">Confirm Upgrade</span>
-        <span class="btn-loading" style="display: none;">Processing...</span>
-      </button>
-    </div>
+    <h2>Card and invoices</h2>
+    <p>Stripe takes your card when you choose a paid plan and emails a receipt for each payment. To change the card or get an old invoice, write to <a href="mailto:kortex@kaayko.com">kortex@kaayko.com</a>.</p>
   </div>
 </div>

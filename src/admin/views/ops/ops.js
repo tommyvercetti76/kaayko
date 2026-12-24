@@ -151,18 +151,20 @@ function healthBody() {
 function render() {
   if (!root) return;
   const open = (state.review || []).length + (state.appeals || []).length + (state.reports || []).length + (state.support || []).length;
+  const QUEUES = { review: 'held links', appeals: 'appeals', reports: 'abuse reports', support: 'support requests' };
+  const unread = Object.keys(QUEUES).filter((k) => state.errors[k]).map((k) => QUEUES[k]);
   const badge = document.getElementById('ops-badge');
-  if (badge) { badge.textContent = String(open); badge.hidden = !open; }
+  if (badge) { badge.textContent = open ? String(open) : '?'; badge.hidden = !open && !unread.length; }
   root.innerHTML = `
     <header class="view-header">
-      <div><h1>Operate</h1><p class="view-subtitle">Everything that needs a human, on one screen. Queues first; then workspaces, jobs and health. ${open ? `<b>${open} open</b>.` : 'Nothing open.'}</p></div>
+      <div><h1>Operate</h1><p class="view-subtitle">Everything that needs a human, on one screen. Queues first; then workspaces, jobs and health. ${open ? `<b>${open} open</b>${unread.length ? ' in the queues that could be read' : ''}.` : unread.length ? '' : 'Nothing open.'}${unread.length ? ` <b class="ops-err">Could not read: ${esc(unread.join(', '))}.</b>` : ''}</p></div>
       <button type="button" class="btn btn-secondary" id="ops-refresh">Refresh</button>
     </header>
     <div class="ops-grid">
-      ${card('review', 'Links held or blocked', 'Approve puts a link live; block keeps it dark and alerts.', reviewBody(), (state.review || []).length)}
-      ${card('appeals', 'Appeals', 'Owners asking for a second look at a held or blocked link.', appealsBody(), (state.appeals || []).length)}
-      ${card('reports', 'Abuse reports', 'Three distinct reporters hold a free link automatically.', reportsBody(), (state.reports || []).length)}
-      ${card('support', 'Support requests', 'Plan-aware response targets; resolving notes the outcome.', supportBody(), (state.support || []).length)}
+      ${card('review', 'Links held or blocked', 'Approve puts a link live; block keeps it dark and alerts.', reviewBody(), state.errors.review ? null : (state.review || []).length)}
+      ${card('appeals', 'Appeals', 'Owners asking for a second look at a held or blocked link.', appealsBody(), state.errors.appeals ? null : (state.appeals || []).length)}
+      ${card('reports', 'Abuse reports', 'Three distinct reporters hold a free link automatically.', reportsBody(), state.errors.reports ? null : (state.reports || []).length)}
+      ${card('support', 'Support requests', 'Plan-aware response targets; resolving notes the outcome.', supportBody(), state.errors.support ? null : (state.support || []).length)}
       ${card('tenants', 'Workspaces', 'The kill switch stops every link of a workspace within a minute.', tenantsBody())}
       ${card('jobs', 'Jobs', 'The nightly and weekly jobs, run now.', jobsBody())}
       ${card('health', 'Health', 'What is switched on, and what the safety engine flagged lately.', healthBody())}

@@ -5,7 +5,7 @@
 
 import { STATE, CONFIG, AUTH, utils, ui } from '../../js/kortex-core.js';
 import { apiFetch } from '../../js/config.js';
-import { escapeHtml, jsAttr } from '../../js/utils.js';
+import { escapeHtml } from '../../js/utils.js';
 
 let CURRENT_EDIT_CAMPAIGN = null;
 let CURRENT_CAMPAIGNS = [];
@@ -16,7 +16,6 @@ const NEW_CAMPAIGN_DAYS = 14;
  * Initialize Campaigns view
  */
 export async function init(state) {
-  console.log('[Campaigns] Initializing view');
   
   initializeEventListeners();
   await loadCampaigns();
@@ -38,13 +37,13 @@ function initializeEventListeners() {
   document.getElementById('campaign-filter-status').addEventListener('change', filterCampaigns);
   
   // Modal controls
-  document.querySelectorAll('.modal-close-btn').forEach(btn => {
+  document.querySelectorAll('#campaigns-view .modal-close-btn').forEach(btn => {
     btn.addEventListener('click', function() {
       this.closest('.modal').style.display = 'none';
     });
   });
   
-  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  document.querySelectorAll('#campaigns-view .modal-overlay').forEach(overlay => {
     overlay.addEventListener('click', function() {
       this.closest('.modal').style.display = 'none';
     });
@@ -53,6 +52,17 @@ function initializeEventListeners() {
   // Form submission
   document.getElementById('campaign-form').addEventListener('submit', handleSaveCampaign);
   document.getElementById('campaign-modal-cancel').addEventListener('click', closeCampaignModal);
+
+  document.getElementById('members-content').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-member-out]');
+    if (b && confirm(`Remove ${b.dataset.who} from this campaign?`)) memberChange(`/${encodeURIComponent(b.dataset.memberOut)}`, { method: 'DELETE' }, 'Removed.');
+  });
+  document.getElementById('members-content').addEventListener('submit', (e) => {
+    e.preventDefault(); const f = e.target.elements;
+    memberChange('', { method: 'POST', body: JSON.stringify({ email: f.email.value.trim(), role: f.role.value }) }, 'Added.');
+  });
+  // Opening a link from the list leaves this page, so its window closes first.
+  document.getElementById('campaign-links-content').addEventListener('click', (e) => { if (e.target.closest('a[href^="#/links/"]')) document.getElementById('campaign-links-modal').style.display = 'none'; });
 
   listenersBound = true;
 }
@@ -92,7 +102,7 @@ async function loadCampaigns() {
     document.getElementById('campaigns-list').innerHTML = `
       <div class="empty-state">
         <div class="empty-state-icon">⚠️</div>
-        <p>Error loading campaigns: ${error.message}</p>
+        <p>Error loading campaigns: ${escapeHtml(error.message)}</p>
         <button class="btn-primary" onclick="location.reload()">Retry</button>
       </div>
     `;
@@ -192,15 +202,9 @@ function createCampaignRow(campaign) {
 function getLifecycleButton(campaign) {
   const status = (campaign.status || '').toLowerCase();
   
-  if (status === 'active') {
-    return `<button class="action-btn pause-btn" data-id="${escapeHtml(campaign.campaignId)}" title="Pause campaign">Pause</button>`;
-  } else if (status === 'paused') {
-    return `<button class="action-btn resume-btn" data-id="${escapeHtml(campaign.campaignId)}" title="Resume campaign">Resume</button>`;
-  } else if (status === 'draft' || status === 'active') {
-    return `<button class="action-btn danger archive-btn" data-id="${escapeHtml(campaign.campaignId)}" title="Archive campaign">Archive</button>`;
-  }
-  
-  return '';
+  const id = escapeHtml(campaign.campaignId);
+  const button = (cls, text) => `<button type="button" class="action-btn ${cls}" data-id="${id}">${text}</button>`;
+  return `${status === 'active' ? button('pause-btn', 'Pause') : ''}${status === 'paused' || status === 'archived' ? button('resume-btn', 'Resume') : ''}${status !== 'archived' ? button('danger archive-btn', 'Archive') : ''}`;
 }
 
 function attachActionListeners() {
@@ -479,7 +483,7 @@ async function handleSaveCampaign(e) {
  */
 async function changeCampaignStatus(campaignId, newStatus) {
   try {
-    const endpoint = newStatus === 'active' ? 'resume' : newStatus;
+    const endpoint = { active: 'resume', paused: 'pause', archived: 'archive' }[newStatus];
     const response = await apiFetch(`/campaigns/${campaignId}/${endpoint}`, {
       method: 'POST'
     });
@@ -496,70 +500,33 @@ async function changeCampaignStatus(campaignId, newStatus) {
   }
 }
 
-/**
- * Open members management modal
- */
-async function openMembersModal(campaignId) {
+const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer', 'link-operator': 'Link operator' };
+let openCampaign = null;
+const say = (error) => `<div class="empty-state"><p>${escapeHtml(error.message)}</p></div>`;
+async function api(path, options) {
+  const res = await apiFetch(path, options);
+  if (!res) throw new Error('Your session ended. Sign in again.');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.error || `The server answered ${res.status}.`);
+  return data;
+}
+
+async function openMembersModal(campaignId, note = '') {
+  openCampaign = campaignId;
+  document.getElementById('members-modal').style.display = 'flex';
+  const content = document.getElementById('members-content');
+  content.innerHTML = '<div class="loading">Loading members…</div>';
   try {
-    document.getElementById('members-modal').style.display = 'flex';
-    const content = document.getElementById('members-content');
-    content.innerHTML = '<div class="loading">Loading members...</div>';
-    
-    const response = await apiFetch(`/campaigns/${campaignId}`, {
-      method: 'GET'
-    });
-    
-    if (!response.ok) {
-      throw new Error('Failed to load campaign details');
-    }
-    
-    const data = await response.json();
-    const campaign = data.campaign;
-    
-    // Mock members data - would come from backend
-    const members = [
-      { uid: 'owner-uid', email: 'owner@example.com', role: 'owner' },
-      { uid: 'editor-uid', email: 'editor@example.com', role: 'editor' },
-      { uid: 'viewer-uid', email: 'viewer@example.com', role: 'viewer' }
-    ];
-    
-    const membersList = members.map(m => `
-      <div class="member-item">
-        <div class="member-info">
-          <div class="member-email">${escapeHtml(m.email)}</div>
-          <span class="member-role">${m.role}</span>
-        </div>
-        <div class="action-buttons">
-          <button class="action-btn" onclick="removeMember('${jsAttr(campaignId)}', '${jsAttr(m.uid)}')">Remove</button>
-        </div>
-      </div>
-    `).join('');
-    
-    content.innerHTML = `
-      <div class="members-list">
-        ${membersList || '<div class="empty-state">No members yet</div>'}
-      </div>
-      <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);">
-        <h4 style="margin-bottom: 12px;">Add Member</h4>
-        <div style="display: flex; gap: 8px;">
-          <input type="email" id="new-member-email" placeholder="email@example.com" style="flex: 1; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; background: rgba(10,10,10,0.5); color: #f5f5f5;">
-          <select id="new-member-role" style="padding: 8px 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; background: rgba(10,10,10,0.5); color: #f5f5f5;">
-            <option value="editor">Editor</option>
-            <option value="viewer">Viewer</option>
-            <option value="operator">Operator</option>
-          </select>
-          <button class="btn-primary" onclick="addMember('${jsAttr(campaignId)}')">Add</button>
-        </div>
-      </div>
-    `;
-  } catch (error) {
-    console.error('[Campaigns] Error opening members modal:', error);
-    document.getElementById('members-content').innerHTML = `
-      <div class="empty-state">
-        <p>Error loading members: ${error.message}</p>
-      </div>
-    `;
-  }
+    const { members } = await api(`/campaigns/${encodeURIComponent(campaignId)}/members`);
+    content.innerHTML = `${members.length ? `<div class="members-list">${members.map((m) => `
+      <div class="member-item"><div class="member-info"><div class="member-email">${escapeHtml(m.email || m.uid)}</div><span class="member-role">${escapeHtml(ROLES[m.role] || m.role)}</span></div>
+      <button type="button" class="action-btn" data-member-out="${escapeHtml(m.uid)}" data-who="${escapeHtml(m.email || m.uid)}">Remove</button></div>`).join('')}</div>` : '<p>Nobody has been added. Workspace admins can already open it.</p>'}
+      <form id="member-form" class="form-row"><label class="form-group">Email<input type="email" name="email" required></label><label class="form-group">Role<select name="role">${Object.entries(ROLES).map(([k, t]) => `<option value="${k}"${k === 'editor' ? ' selected' : ''}>${t}</option>`).join('')}</select></label><button type="submit" class="btn-primary">Add</button></form>
+      <p id="member-note" role="status">${escapeHtml(note)}</p>`;
+  } catch (error) { content.innerHTML = say(error); }
+}
+async function memberChange(path, options, done) {
+  try { await api(`/campaigns/${encodeURIComponent(openCampaign)}/members${path}`, options); await openMembersModal(openCampaign, done); } catch (error) { document.getElementById('member-note').textContent = error.message; }
 }
 
 /**
@@ -641,8 +608,7 @@ async function openLinksModal(campaignId) {
             <td><span class="status-badge ${escapeHtml(link.status)}">${escapeHtml(link.status)}</span></td>
             <td>${link.usesCount || 0}</td>
             <td>
-              <button class="action-btn">Edit</button>
-              <button class="action-btn">Delete</button>
+              <a class="action-btn" href="#/links/${encodeURIComponent(link.code)}">Open</a>
             </td>
           </tr>
         `).join('')}
@@ -655,100 +621,19 @@ async function openLinksModal(campaignId) {
     console.error('[Campaigns] Error opening links modal:', error);
     document.getElementById('campaign-links-content').innerHTML = `
       <div class="empty-state">
-        <p>Error loading links: ${error.message}</p>
+        <p>Error loading links: ${escapeHtml(error.message)}</p>
       </div>
     `;
   }
 }
 
-/**
- * Open audit log modal
- */
+const DID = { 'campaign.created': 'Created', 'campaign.updated': 'Edited', 'campaign.member.upserted': 'Member added or changed', 'campaign.member.removed': 'Member removed' };
 async function openAuditLogModal(campaignId) {
+  document.getElementById('audit-log-modal').style.display = 'flex';
+  const content = document.getElementById('audit-log-content');
+  content.innerHTML = '<div class="loading">Loading…</div>';
   try {
-    document.getElementById('audit-log-modal').style.display = 'flex';
-    const content = document.getElementById('audit-log-content');
-    content.innerHTML = '<div class="loading">Loading audit logs...</div>';
-    
-    // Mock audit logs - in production would come from campaign_audit_logs collection
-    const logs = [
-      {
-        action: 'CAMPAIGN_CREATED',
-        message: 'Campaign created',
-        timestamp: new Date().toISOString(),
-        actor: 'user@example.com'
-      },
-      {
-        action: 'CAMPAIGN_PAUSED',
-        message: 'Campaign paused',
-        timestamp: new Date(Date.now() - 3600000).toISOString(),
-        actor: 'user@example.com'
-      }
-    ];
-    
-    content.innerHTML = logs.map(log => `
-      <div class="audit-log-item">
-        <div class="audit-action">${log.action}</div>
-        <div class="audit-detail">
-          <div class="audit-message">${log.message}</div>
-          <div class="audit-timestamp">
-            ${new Date(log.timestamp).toLocaleString()} by ${escapeHtml(log.actor)}
-          </div>
-        </div>
-      </div>
-    `).join('');
-  } catch (error) {
-    console.error('[Campaigns] Error opening audit log modal:', error);
-    document.getElementById('audit-log-content').innerHTML = `
-      <div class="empty-state">
-        <p>Error loading audit logs: ${error.message}</p>
-      </div>
-    `;
-  }
+    const { entries } = await api(`/campaigns/${encodeURIComponent(campaignId)}/log`);
+    content.innerHTML = entries.length ? entries.map((e) => `<div class="audit-log-item"><div class="audit-detail"><div class="audit-message">${escapeHtml(e.status ? `Status: ${e.status}` : DID[e.action] || String(e.action).replace(/[._]/g, ' '))}${e.code ? ` · ${escapeHtml(e.code)}` : ''}</div><div class="audit-timestamp">${escapeHtml(e.at ? new Date(e.at).toLocaleString() : 'time unknown')} · ${escapeHtml(e.by)}</div></div></div>`).join('') : '<div class="empty-state"><p>Nothing recorded yet.</p></div>';
+  } catch (error) { content.innerHTML = say(error); }
 }
-
-// Export global functions for onclick handlers
-window.removeMember = async function(campaignId, uid) {
-  if (confirm('Remove this member?')) {
-    try {
-      const response = await apiFetch(`/campaigns/${campaignId}/members/${uid}`, {
-        method: 'DELETE'
-      });
-      
-      if (response.ok) {
-        alert('Member removed');
-        openMembersModal(campaignId);
-      } else {
-        throw new Error('Failed to remove member');
-      }
-    } catch (error) {
-      alert(`Error: ${error.message}`);
-    }
-  }
-};
-
-window.addMember = async function(campaignId) {
-  const email = document.getElementById('new-member-email').value.trim();
-  const role = document.getElementById('new-member-role').value;
-  
-  if (!email) {
-    alert('Please enter an email address');
-    return;
-  }
-  
-  try {
-    const response = await apiFetch(`/campaigns/${campaignId}/members`, {
-      method: 'POST',
-      body: JSON.stringify({ email, role })
-    });
-    
-    if (response.ok) {
-      alert('Member added');
-      openMembersModal(campaignId);
-    } else {
-      throw new Error('Failed to add member');
-    }
-  } catch (error) {
-    alert(`Error: ${error.message}`);
-  }
-};

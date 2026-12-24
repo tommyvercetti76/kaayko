@@ -8,7 +8,7 @@ Drop product images into a folder, run one command, watch them appear on `kaayko
 2. Groups files into products (multi-image SKUs share a name+type prefix).
 3. Upscales each image to ~2400px on the long edge (Lanczos resampling) and re-encodes as WebP at q=92.
 4. Uploads WebPs to Firebase Storage at `kaaykoStoreTShirtImages/<productID>/`.
-5. Upserts a Firestore doc in `kaaykoproducts` (idempotent — re-runs overwrite cleanly).
+5. Creates the Firestore doc in `kaaykoproducts`. If the product already exists it keeps its own values; name what to replace with `--overwrite title,price,images`. A hidden or sold-out product stays that way, and old photos are never deleted.
 
 Recognized `<Type>` tokens: `tote`, `magnet`, `tshirt`, `print`, `sticker`, `mug`, `cap`, `poster`.
 

@@ -61,7 +61,8 @@ async function load() {
   const list = document.getElementById('cards-list');
   if (list) list.innerHTML = `<p class="cv-loading">Loading the cards…</p>`;
 
-  const res = await apiFetch('/admin/cards');
+  let res;
+  try { res = await apiFetch('/admin/cards'); } catch (_) { if (list) list.innerHTML = '<p class="cv-empty" role="alert">The cards could not be read. Press Refresh to try again.</p>'; return; }
   if (!res) return;                       // 401 — apiFetch already logged us out
   if (!res.ok) {
     const { message } = await problem(res);
@@ -190,7 +191,16 @@ function showProblems(form, problems) {
 
 /* ── events ───────────────────────────────────────────── */
 
-async function onClick(e) {
+/** Every save: one at a time, nothing thrown away, and a plain word when the network drops. */
+async function guarded(btn, fn) {
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  try { await fn(); } catch (err) { showError(`Not confirmed: ${err.message}. What you typed is still here. Refresh to see what is saved.`); } finally { btn.disabled = false; }
+}
+const onClick = (e) => { const b = e.target.closest('[data-act]'); if (b?.dataset.act === 'toggle-live') guarded(b, () => clicked(e)); else clicked(e); };
+const onSubmit = (e) => { e.preventDefault(); guarded(e.target.querySelector('[type=submit]'), () => submitted(e)); };
+
+async function clicked(e) {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const slug = btn.closest('.cv-card')?.dataset.slug;
@@ -207,13 +217,12 @@ async function onClick(e) {
     if (!res.ok) { showError((await problem(res)).message); return; }
     const body = await res.json();
     Object.assign(card, body.card);
-    paint();
+    if (openSlug) { const at = btn.closest('.cv-card'); at.querySelector('.cv-state').textContent = card.live ? 'On the page' : 'Hidden'; at.querySelector('.cv-state').className = `cv-state ${card.live ? 'is-live' : 'is-off'}`; btn.textContent = card.live ? 'Hide' : 'Show'; } else paint();
     showSuccess(body.card.live ? `${body.card.name} is on the page.` : `${body.card.name} is hidden.`);
   }
 }
 
-async function onSubmit(e) {
-  e.preventDefault();
+async function submitted(e) {
   const form = e.target;
 
   if (form.id === 'cv-brand-form') {

@@ -5,9 +5,10 @@
 
 // Configuration
 export const CONFIG = {
-  // Environment: 'local' or 'production'
-  // Default to 'production' - auth is always local emulator, but data is from prod API
-  ENVIRONMENT: localStorage.getItem('kaayko_environment') || 'production',
+  // 'production' everywhere except a page served from this computer, where 'local' may
+  // point at the emulators. It used to be a switch in the live sidebar that the page's
+  // own security policy blocked, so choosing it only broke the console.
+  ENVIRONMENT: typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('kaayko_environment') === 'local' ? 'local' : 'production',
   
   // API endpoints
   LOCAL_API: 'http://127.0.0.1:5001/kaaykostore/us-central1/api',
@@ -20,20 +21,15 @@ export const CONFIG = {
   // Get current API base
   get API_BASE() {
     return this.ENVIRONMENT === 'production' ? this.PROD_API : this.LOCAL_API;
-  },
-  
-  // Switch environment
-  setEnvironment(env) {
-    this.ENVIRONMENT = env;
-    localStorage.setItem('kaayko_environment', env);
-    console.log(`🔄 Switched to ${env.toUpperCase()} environment`);
-    console.log(`📡 API: ${this.API_BASE}`);
-    window.location.reload();
   }
 };
 
+/** Where to return after signing in: the route and whose it was. No page data. */
+export function rememberRoute(who) {
+  try { sessionStorage.setItem('kortex_intended_route', JSON.stringify({ hash: location.hash, who: who || null })); } catch (_) { /* private mode */ }
+}
+
 // Authentication
-// Authentication object
 export const AUTH = {
   user: null,
   token: null,
@@ -42,23 +38,17 @@ export const AUTH = {
   init() {
     const token = localStorage.getItem('kaayko_auth_token');
     const userStr = localStorage.getItem('kaayko_user');
-    
-    console.log('🔐 AUTH.init() called');
-    if (CONFIG.ENVIRONMENT !== 'production') console.log('   Token in localStorage:', token ? 'YES' : 'NO');
-    console.log('   User in localStorage:', userStr ? 'YES' : 'NO');
 
     if (token && userStr) {
       try {
         this.token = token;
         this.user = JSON.parse(userStr);
-        if (CONFIG.ENVIRONMENT !== 'production') console.log('   ✅ Parsed user:', this.user);
         return true;
       } catch (err) {
         console.error('   ❌ Failed to parse user data:', err);
         return false;
       }
     }
-    console.log('   ❌ Missing token or user data');
     return false;
   },
   
@@ -76,8 +66,14 @@ export const AUTH = {
     return this.init();
   },
   
-  // Logout with backend token revocation
-  async logout() {
+  /**
+   * Logout with backend token revocation. `expired`: the session ended by itself, so
+   * remember where this person was; signing in again returns them there. A deliberate
+   * logout forgets it, and so does signing in as somebody else (kortex-core.js).
+   */
+  async logout({ expired = false } = {}) {
+    if (expired) rememberRoute(this.user?.uid || this.user?.email);
+    else sessionStorage.clear();
     try {
       // Call backend to revoke tokens
       const apiBase = CONFIG.API_BASE;
@@ -116,10 +112,6 @@ export async function apiFetch(endpoint, options = {}) {
     : endpoint;
   const url = `${CONFIG.API_BASE}${normalizedEndpoint}`;
   
-  if (CONFIG.ENVIRONMENT !== 'production') console.log(`🌐 API Request: ${url}`);
-  if (CONFIG.ENVIRONMENT !== 'production') console.log('   Method:', options.method || 'GET');
-  if (CONFIG.ENVIRONMENT !== 'production') console.log('   AUTH token:', AUTH.token ? 'EXISTS' : 'MISSING');
-  
   // Get tenant ID from localStorage
   const tenantId = localStorage.getItem('kaayko_tenant_id');
   
@@ -131,14 +123,10 @@ export async function apiFetch(endpoint, options = {}) {
       ...(options.headers || {})
     }
   };
-  
-  if (tenantId) {
-    console.log('   Tenant:', tenantId);
-  }
+  if (options.body instanceof FormData) delete fetchOptions.headers['Content-Type'];   // the browser writes it, with the boundary
 
   try {
     const response = await fetch(url, fetchOptions);
-    if (CONFIG.ENVIRONMENT !== 'production') console.log(`   Response status: ${response.status}`);
 
     // 401: the stored token is usually just stale (it lives an hour). Get a
     // fresh one from the Firebase session and try once more before logging out.
@@ -148,7 +136,7 @@ export async function apiFetch(endpoint, options = {}) {
     }
     if (response.status === 401) {
       if (CONFIG.ENVIRONMENT !== 'production') console.error('❌ Authentication failed (401) - logging out');
-      AUTH.logout();
+      AUTH.logout({ expired: true });
       return null;
     }
     

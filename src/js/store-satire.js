@@ -293,7 +293,7 @@ const THEME_STORY = Object.freeze({
  * @returns {{voice: string, hook: string, story: string,
  *            rows: Array<[string, string]>, atRisk: boolean}|null}
  */
-function editorialFrom(product) {
+function editorialFrom(product, usual) {
   const story = typeof product?.storyCopy === "string" ? product.storyCopy.trim() : "";
   const rawRows = Array.isArray(product?.fileRows) ? product.fileRows : [];
   const rows = rawRows
@@ -304,7 +304,9 @@ function editorialFrom(product) {
 
   const field = FIELD[animalFor(product)];
   const inspired = INSPIRED[product?.id];
-  const base = rows.length ? rows : (field ? fieldRows(field, product) : []);
+  // Only what was written is replaced: a new story keeps the usual rows and new rows keep
+  // the usual story. A story alone used to empty the panel under it (23 Dec 2026).
+  const base = rows.length ? rows : (field || !inspired ? usual.rows : []);
   // a stamp's animal goes first, unless the Kortex rows already name it
   const animalRows = inspired?.animal && !base.some(([k]) => /^(animal|species)$/i.test(k))
     ? [["Animal", inspired.animal.species], ["Latin name", inspired.animal.latin], ["IUCN status", inspired.animal.status]]
@@ -315,7 +317,7 @@ function editorialFrom(product) {
   return {
     voice: field ? "field" : "satire",
     hook: String(product?.description || "").trim(),
-    story: [inspired?.line, story || (field ? field.line : "")].filter(Boolean).join(" "),
+    story: [inspired?.line, story || (field || !inspired ? usual.story : "")].filter(Boolean).join(" "),
     rows: [...stampRows, ...animalRows, ...kept],
     atRisk: (!!field && atRisk(field.status)) || (!!inspired?.animal && atRisk(inspired.animal.status))
   };
@@ -343,9 +345,12 @@ export function satireFor(product) {
   // Copy edited in Kortex wins over anything shipped in this file. The maps
   // below stay as the default for every product nobody has edited yet, so
   // there is no migration and no blank panel.
-  const edited = editorialFrom(product);
-  if (edited) return edited;
+  const usual = usualFor(product, hook);
+  return editorialFrom(product, usual) || usual;
+}
 
+/** What the page says when nobody has edited it. */
+function usualFor(product, hook) {
   const field = FIELD[animalFor(product)];
 
   if (field) {

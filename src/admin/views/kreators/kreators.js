@@ -312,12 +312,16 @@ function listingCard(p) {
     </article>`;
 }
 
+let turn = 0;
 async function render() {
   if (!listEl) return;
+  const mine = ++turn;            // a slow tab must not paint over the one chosen after it
   listEl.innerHTML = '<p class="kreators-empty">Loading…</p>';
   try {
-    listEl.innerHTML = await TABS.find((t) => t.key === current).load();
+    const html = await TABS.find((t) => t.key === current).load();
+    if (mine === turn) listEl.innerHTML = html;
   } catch (e) {
+    if (mine !== turn) return;
     listEl.innerHTML = empty(e.status === 403 ? 'Kreators needs a platform administrator.' : `Could not load: ${escapeHtml(e.message)}`);
   }
 }

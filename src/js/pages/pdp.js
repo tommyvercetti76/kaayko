@@ -29,6 +29,8 @@ if (kind === "animal") {
   const { animalPageInit } = await import("/js/animal.js");
   animalPageInit(id, { openModal });
 } else {
-  const { productPageInit } = await import("/js/product.js");
-  productPageInit(id, { openModal });
+  const { productPageInit, productPreviewInit } = await import("/js/product.js");
+  let framed = false;
+  try { framed = params.get("preview") === "1" && parent !== window && parent.location.origin === location.origin; } catch (_) { /* someone else's frame */ }
+  if (framed) productPreviewInit(); else productPageInit(id, { openModal });
 }

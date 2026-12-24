@@ -60,7 +60,7 @@ function render(s) {
   const overall = LEADS.map(l => {
     const o = s.overall[l.key] || {};
     return `<tr><th>${escapeHtml(l.label)}<span class="ac-sub">${escapeHtml(l.note)}</span></th>
-      <td>${o.days || 0} days · ${o.hours || 0} h</td>
+      <td>${o.days || 0} spot-days · ${o.hours || 0} h</td>
       <td>${temp(o.tempMae)}</td><td>${temp(o.tempBias, signed)}</td>
       <td>${wind(o.windMae)}</td><td>${wind(o.windBias, signed)}</td></tr>`;
   }).join('');
@@ -85,6 +85,7 @@ function render(s) {
       <p class="ac-hint">"Off by" is the average size of the miss. "Lean" is its direction: + means the forecast ran warmer or windier than what was observed.</p>
     </div>
     <div class="card ac-card">
+      <p class="ac-sub">A spot-day is one spot checked for one day.</p>
       <h2>By spot <span class="ac-sub">next-day forecast where available, worst temperature first</span></h2>
       <div class="ac-scroll"><table class="ac-table">
         <thead><tr><th>Spot · station</th><th>Checked</th><th>Temp off by</th><th>Temp lean</th><th>Wind off by</th><th>Wind lean</th></tr></thead>

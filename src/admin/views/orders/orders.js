@@ -28,6 +28,8 @@
  */
 
 import { apiFetch } from '../../js/config.js';
+import { call, clock, keepFresh } from '../../js/store-kit.js';
+import * as router from '../../js/router.js';
 import { escapeHtml, jsAttr, showSuccess, showError, copyToClipboard } from '../../js/utils.js';
 
 // ---------------------------------------------------------------------------
@@ -52,7 +54,7 @@ const FULFILLMENT_FOR = {
 const CARRIERS = ['USPS', 'UPS', 'FEDEX', 'DHL'];
 
 const FILTERS = [
-  { key: 'needs_action', label: 'Needs action', match: (s) => s === 'pending' || s === 'processing' || s === 'maker_late' },
+  { key: 'needs_action', label: 'Needs action', match: (s, o) => needsAction(o, s) },
   { key: 'pending',      label: 'New',          match: (s) => s === 'pending' },
   { key: 'processing',   label: 'Packing',      match: (s) => s === 'processing' },
   { key: 'shipped',      label: 'Shipped',      match: (s) => s === 'shipped' },
@@ -65,6 +67,12 @@ const FILTERS = [
   { key: 'maker',        label: 'Makers ship',  match: (s) => s === 'maker' || s === 'maker_late' },
   { key: 'all',          label: 'All',          match: () => true }
 ];
+
+// What an order is waiting on, worked out by the server (services/storeReports.js) the same
+// way for this page, the Overview and its graph, so the three counts always agree.
+const WORK = { held: 'On hold: disputed', no_address: 'Shipping details missing', mixed: 'Mixed: check each piece', ready: 'Ready to pack', reward: 'Scout reward', maker: 'With a maker', lesson: 'Lesson booked' };
+const workOf = (s) => s && s.work ? s.work.state : null;
+const needsAction = (s, status = statusOf(s)) => ['held', 'no_address', 'mixed', 'ready', 'reward'].includes(workOf(s)) || status === 'maker_late';
 
 const STATUS_LABELS = {
   pending: 'New — not packed',
@@ -87,8 +95,14 @@ const PAGE_SIZE = 100;
 
 let shipments = [];
 let currentFilter = 'needs_action';
-let currentLimit = PAGE_SIZE;
 let hasMore = false;
+let cursor = null;
+let work = '';               // ?work=: one state from the Overview
+let scope = '';
+let single = null;           // #/orders/<id>: one whole order on its own page
+let back = null;
+let seq = 0;
+let stopFresh = null;
 
 // Live DOM references, re-bound on every init() (the module is cached but
 // init runs on each navigation and replaces the container's contents).
@@ -109,75 +123,50 @@ let moreEl = null;
 // Init
 // ---------------------------------------------------------------------------
 
-export async function init(STATE) { // eslint-disable-line no-unused-vars
-  const container = document.getElementById('orders-view');
+export async function init(STATE) {
+  single = STATE.currentView === 'order' ? STATE.routeParam : null;
+  back = STATE.previousHash ? { href: STATE.previousHash, name: STATE.previousName } : { href: '#/orders', name: 'Orders' };
+  const container = document.getElementById(single ? 'order-view' : 'orders-view');
   if (!container) return;
 
-  currentFilter = 'needs_action';
-  currentLimit = PAGE_SIZE;
+  const q = STATE.routeQuery || {};
+  if (!single) { currentFilter = FILTERS.some((f) => f.key === q.status) ? q.status : (q.work ? 'all' : 'needs_action'); work = WORK[q.work] ? q.work : ''; scope = q.scope || ''; }
   shipments = [];
-  hasMore = false;
+  hasMore = false; cursor = null;
 
-  container.innerHTML = `
-    <header class="view-header">
-      <div>
-        <h1>Orders</h1>
-        <p class="view-subtitle">Paid orders, what goes in the box, and where it ships.</p>
-      </div>
-      <button type="button" class="btn btn-secondary" id="orders-refresh">Refresh</button>
-    </header>
+  container.innerHTML = single ? `
+    <div class="sk"><p><a class="sk-link" href="${escapeHtml(back.href)}">← ${escapeHtml(back.name)}</a></p>
+    <div class="sk-head"><h1 id="order-h">Order</h1><button type="button" class="sk-btn" data-refresh>Refresh</button></div>
+    <div class="orders-list" data-list></div></div>` : `
+    <div class="sk"><div class="sk-head"><h1>Orders</h1><div class="sk-fresh"><span data-fresh></span><button type="button" class="sk-btn" data-refresh>Refresh</button></div></div>
+    <div class="sk-notice is-warn" id="mail-health" hidden></div>
+    <div class="orders-tabs" data-tabs></div>
+    <div data-chips></div>
+    <div class="orders-find"><input type="search" class="orders-search" id="orders-search" placeholder="Order number, email or product" aria-label="Find an order" autocomplete="off" spellcheck="false"></div>
+    <div class="orders-count" data-count role="status"></div>
+    <div class="orders-list" data-list></div>
+    <div class="orders-more" data-more></div></div>`;
 
-    <div class="mail-health" id="mail-health" hidden></div>
+  const el = (s) => container.querySelector(s);
+  tabsEl = el('[data-tabs]'); countEl = el('[data-count]'); listEl = el('[data-list]'); moreEl = el('[data-more]');
 
-    <div class="card orders-card">
-      <div class="orders-tabs" id="orders-tabs"></div>
-      <div class="orders-find">
-        <input type="search" class="orders-search" id="orders-search" placeholder="Order number, email or product" aria-label="Find an order" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="orders-count" id="orders-count"></div>
-      <div class="orders-list" id="orders-list">
-        <div class="loading">Loading orders…</div>
-      </div>
-      <div class="orders-more" id="orders-more"></div>
-    </div>
-  `;
+  // Find by the number the customer quotes, their email, or what they bought. Never put in
+  // the address bar: it is often somebody's email.
+  const searchEl = el('#orders-search');
+  if (searchEl) { searchEl.value = searchQuery; searchEl.addEventListener('input', () => { searchQuery = searchEl.value.trim().toLowerCase(); renderList(); }); }
 
-  tabsEl = container.querySelector('#orders-tabs');
-  countEl = container.querySelector('#orders-count');
-  listEl = container.querySelector('#orders-list');
-  moreEl = container.querySelector('#orders-more');
-
-  // Find by the number the customer quotes, their email, or what they bought.
-  searchQuery = '';
-  const searchEl = container.querySelector('#orders-search');
-  if (searchEl) searchEl.addEventListener('input', () => { searchQuery = searchEl.value.trim().toLowerCase(); renderList(); updateCount(); });
-
-  // Filter tabs — delegated, so re-rendering the buttons is safe.
-  tabsEl.addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-filter]');
-    if (!tab) return;
-    currentFilter = tab.dataset.filter || 'needs_action';
-    renderTabs();
-    renderList();
-  });
-
-  // All card actions — ONE delegated listener on the persistent list container.
+  const setView = (next) => { ({ currentFilter = currentFilter, work = '', scope = scope } = next); router.setQuery({ status: currentFilter === 'needs_action' || (work && currentFilter === 'all') ? '' : currentFilter, work, scope }, { push: true }); renderTabs(); renderList(); };
+  if (tabsEl) tabsEl.addEventListener('click', (e) => { const tab = e.target.closest('[data-filter]'); if (tab) setView({ currentFilter: tab.dataset.filter }); });
+  el('[data-chips]')?.addEventListener('click', (e) => { const c = e.target.closest('[data-clear]'); if (c) setView(c.dataset.clear === 'work' ? { currentFilter: 'needs_action' } : { work, scope: '' }); });
   listEl.addEventListener('click', onListClick);
-
-  // Retry / load-more live outside the list.
-  moreEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action="load-more"]');
-    if (!btn || btn.disabled) return;
-    currentLimit += PAGE_SIZE;
-    load();
-  });
-
-  const refreshBtn = container.querySelector('#orders-refresh');
-  if (refreshBtn) refreshBtn.addEventListener('click', () => load());
+  moreEl?.addEventListener('click', (e) => { const b = e.target.closest('[data-action="load-more"]'); if (b && !b.disabled) { b.disabled = true; loadMore().then(refreshUI, (err) => { b.disabled = false; showError(err.message); }); } });
+  el('[data-refresh]').addEventListener('click', () => load());
 
   renderTabs();
+  leave(); stopFresh = keepFresh(() => { if (!listEl.querySelector('.order-ship-form:not([hidden]), .is-busy')) load({ quiet: true }); }, 60000);   // never under a half-filled form
   await load();
 }
+export function leave() { if (stopFresh) stopFresh(); stopFresh = null; }
 
 // ---------------------------------------------------------------------------
 // Data
@@ -199,50 +188,52 @@ async function loadMailHealth() {
     const stuck = (h.error || 0) + (h.staleRetry || 0) + (h.processingStuck || 0);
     if (!stuck) { el.hidden = true; return; }
 
-    const parts = [];
-    if (h.error) parts.push(`${h.error} failed`);
-    if (h.staleRetry) parts.push(`${h.staleRetry} stuck retrying`);
-    if (h.processingStuck) parts.push(`${h.processingStuck} stalled mid-send`);
-    el.innerHTML = `<strong>Email needs attention:</strong> ${escapeHtml(parts.join(', '))}. `
-      + `Receipts or shipping confirmations have not reached those customers. `
-      + `Nothing retries these automatically.`;
+    el.innerHTML = `<span><strong>${stuck} email${stuck === 1 ? '' : 's'} did not go out.</strong> Some may be receipts or shipping notes; the count includes Kaayko’s own notices. They are not retried by themselves.</span><a class="sk-btn" href="#/ops">See them in Operate</a>`;
     el.hidden = false;
   } catch (_) {
     // An unavailable health check must never break the orders screen.
   }
 }
 
-async function load() {
-  if (listEl) listEl.innerHTML = '<div class="loading">Loading orders…</div>';
-  if (moreEl) moreEl.innerHTML = '';
+const add = (more) => { const seen = new Map(shipments.map((s) => [s.parentOrderId, s])); more.forEach((s) => seen.set(s.parentOrderId, s)); shipments = [...seen.values()]; };   // one order can straddle two pages
+async function page(startAfter) {
+  const r = await call(`/admin/listOrders?groupByOrder=true&limit=${PAGE_SIZE}${startAfter ? `&startAfter=${encodeURIComponent(startAfter)}` : ''}`);
+  return r;
+}
+async function loadMore() { const r = await page(cursor); add(r.shipments || []); hasMore = Boolean(r.hasMore); cursor = r.nextCursor; }
 
+async function load({ quiet = false } = {}) {
+  const mine = ++seq;
+  if (listEl && !quiet && !shipments.length) listEl.innerHTML = '<div class="sk-loading" role="status">Reading orders…</div>';
   try {
-    // No status filter on the query: fetching one page unfiltered avoids the
-    // composite index the (status + createdAt) query needs, and gives every
-    // tab an honest count from the same data.
-    loadMailHealth();   // fire and forget; never blocks the order list
-  const res = await apiFetch(`/admin/listOrders?groupByOrder=true&limit=${encodeURIComponent(currentLimit)}`);
-    if (!res) return; // 401 → apiFetch already triggered logout
-    if (!res.ok) throw new Error(await errorMessage(res, `Failed to load orders (${res.status})`));
-
-    const data = await res.json();
-    shipments = Array.isArray(data && data.shipments) ? data.shipments : [];
-    hasMore = Boolean(data && data.hasMore);
-
+    if (single) {
+      const r = await call(`/admin/listOrders?groupByOrder=true&parentOrderId=${encodeURIComponent(single)}`);
+      if (mine !== seq) return;
+      shipments = r.shipments || [];
+    } else {
+      loadMailHealth();   // never blocks the list
+      const [first, open] = await Promise.all([page(null), call('/admin/store/work?scope=all').catch(() => null)]);
+      if (mine !== seq) return;
+      shipments = first.shipments || []; hasMore = Boolean(first.hasMore); cursor = first.nextCursor;
+      // Open orders can be older than the first page. Read on until every one of them is here,
+      // so "Needs action" is never short.
+      const missing = () => (open ? open.orders.filter((o) => !shipments.some((s) => s.parentOrderId === o.orderId)) : []);
+      for (const o of missing().slice(0, 100)) {
+        const r = await call(`/admin/listOrders?groupByOrder=true&parentOrderId=${encodeURIComponent(o.orderId)}`); if (mine !== seq) return; add(r.shipments || []);
+      }
+      openUnknown = !open || missing().length > 0;
+      const fresh = document.querySelector('#orders-view [data-fresh]'); if (fresh) fresh.textContent = `Updated ${clock(new Date().toISOString())}`;
+    }
     refreshUI();
   } catch (err) {
-    // Deliberately logs the message only — order payloads contain addresses.
-    console.error('[Orders] Failed to load:', err && err.message);
-    if (listEl) {
-      listEl.innerHTML = `
-        <div class="orders-error">
-          <p class="orders-error-msg">${escapeHtml(err && err.message ? err.message : 'Could not load orders.')}</p>
-          <button type="button" class="btn btn-secondary" data-action="retry">Try again</button>
-        </div>`;
-    }
+    if (mine !== seq) return;
+    console.error('[Orders] Failed to load:', err && err.message);   // the message only: orders hold addresses
+    if (quiet && shipments.length) { showError(`Orders could not be refreshed. ${err.message}`); return; }
+    if (listEl) listEl.innerHTML = `<div class="sk-notice is-error" role="alert"><span>${escapeHtml(err.message || 'Could not load orders.')}</span><button type="button" class="sk-btn" data-action="retry">Try again</button></div>`;
     if (countEl) countEl.textContent = '';
   }
 }
+let openUnknown = false;
 
 /** Pull the API's real reason out of a failed response, never a generic one. */
 async function errorMessage(res, fallback) {
@@ -258,6 +249,10 @@ async function errorMessage(res, fallback) {
  * @param {object} body already-validated fields for /admin/updateOrderStatus
  */
 async function postUpdate(body) {
+  // Exactly the lines on screen: the server refuses if the order holds others by now.
+  const lines = (findShipment(body.parentOrderId)?.items || []).filter((i) => i.orderId && !i.lesson && !i.kreatorId)   // what the server moves: Kaayko's own goods
+    .map((i) => i.orderId);
+  if (lines.length) body.expectedLineIds = lines;
   const res = await apiFetch('/admin/updateOrderStatus', {
     method: 'POST',
     body: JSON.stringify(body)
@@ -477,12 +472,12 @@ async function confirmDelay(parentOrderId, card) {
     // reason?, ... }. `queued:false` with reason 'already_sent_for_date' is a
     // legitimate no-op, not a failure.
     const queued = !!(res && res.queued);
-    const reason = (res && res.reason) || '';
+    const skipped = (res && res.reason) || '';
     showSuccess(queued
       ? `Delay notice sent — customer told to expect shipping by ${newEstimatedDate}.`
-      : reason === 'already_sent_for_date'
+      : skipped === 'already_sent_for_date'
         ? `Date recorded. The customer was already told this date, so no second email was sent.`
-        : `Date recorded. Email was not sent${reason ? `: ${reason}` : ' — no customer email on the order'}.`);
+        : `Date recorded. Email was not sent${skipped ? `: ${skipped}` : ' — no customer email on the order'}.`);
     replaceCard(parentOrderId);
   } catch (err) {
     console.error('[Orders] Delay notice failed:', err && err.message);
@@ -501,7 +496,7 @@ async function confirmShip(parentOrderId, card) {
   const carrier = String(form.querySelector('.order-carrier-select').value || '').trim();
   const notify = form.querySelector('.order-notify-check').checked;
 
-  if (!trackingNumber && !window.confirm('No tracking number entered. Mark this order shipped anyway? The customer will get an email with no tracking to follow.')) {
+  if (!trackingNumber && !window.confirm('No tracking number entered. Mark this order shipped anyway?' + (notify ? ' The customer will get an email with no tracking to follow.' : ''))) {
     return;
   }
 
@@ -560,24 +555,25 @@ function copyAddress(parentOrderId) {
 function refreshUI() {
   renderTabs();
   renderList();
-  updateOrdersBadge(needsActionCount());
+  if (!single) updateOrdersBadge(needsActionCount());
 }
 
 function renderTabs() {
   if (!tabsEl) return;
   tabsEl.innerHTML = FILTERS.map((f) => {
-    const count = shipments.filter((s) => f.match(statusOf(s))).length;
+    const count = shipments.filter((s) => f.match(statusOf(s), s)).length;
     const active = f.key === currentFilter ? ' active' : '';
     return `<button type="button" class="orders-tab${active}" data-filter="${f.key}">`
       + `${escapeHtml(f.label)}<span class="orders-tab-count">${count}</span></button>`;
   }).join('');
 }
 
+const inScope = (s) => { const goods = s.items || []; return !scope || scope === 'all' || (scope === 'kreators' || scope === 'mine' ? goods.some((i) => i.kreatorId) : goods.some((i) => !i.kreatorId)); };
 function visibleShipments() {
   const filter = FILTERS.find((f) => f.key === currentFilter) || FILTERS[0];
   return shipments
-    .filter((s) => filter.match(statusOf(s)))
-    .filter(matchesSearch)
+    .filter((s) => single || (filter.match(statusOf(s), s) && (!work || workOf(s) === work) && inScope(s)))
+    .filter((s) => single || matchesSearch(s))
     .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
 }
 
@@ -595,6 +591,9 @@ function renderList() {
 
   const items = visibleShipments();
   updateCount();
+  const chips = document.querySelector('#orders-view [data-chips]');
+  if (chips) chips.innerHTML = work || scope ? `<div class="sk-chips">${work ? `<button type="button" class="sk-chip" data-clear="work">${escapeHtml(WORK[work])} <span aria-hidden="true">✕</span><span class="sr-only">remove</span></button>` : ''}${scope ? `<button type="button" class="sk-chip" data-clear="scope">${scope === 'all' ? 'All store' : scope === 'house' ? 'Kaayko catalog' : 'Kreator listings'} <span aria-hidden="true">✕</span><span class="sr-only">remove</span></button>` : ''}</div>` : '';
+  if (single) { const h = document.getElementById('order-h'); if (h) h.textContent = items[0]?.orderNumber || 'Order'; }
 
   if (!items.length) {
     const filter = FILTERS.find((f) => f.key === currentFilter) || FILTERS[0];
@@ -602,12 +601,16 @@ function renderList() {
     // all it is a flat lie, and it hides the far likelier cause: paid orders
     // are not reaching Firestore. Say which of the two it is.
     let message;
-    if (!shipments.length) {
+    if (single) message = 'No order has this address.';
+    else if (searchQuery) message = `No order here matches “${searchQuery}”.${hasMore ? ' Older orders are not loaded yet.' : ''}`;
+    else if (work) message = 'No orders like this right now.';
+    else if (filter.key === 'needs_action' && openUnknown) message = 'No order here needs action, but the full list of open orders could not be read. Refresh to be sure.';
+    else if (!shipments.length) {
       message = 'No orders yet. If you have taken a payment, check that the '
               + 'Stripe webhook is delivering \u2014 a charge with no order '
               + 'means the event never arrived.';
     } else if (filter.key === 'needs_action') {
-      message = 'Nothing to pack. Every paid order has been shipped.';
+      message = 'Nothing to pack.';
     } else {
       message = `No ${filter.label.toLowerCase()} orders.`;
     }
@@ -618,7 +621,7 @@ function renderList() {
 
   if (moreEl) {
     moreEl.innerHTML = hasMore
-      ? `<button type="button" class="btn btn-secondary" data-action="load-more">Load older orders</button>`
+      ? `<button type="button" class="sk-btn" data-action="load-more">Load older orders</button>`
       : '';
   }
 }
@@ -632,7 +635,7 @@ function replaceCard(parentOrderId) {
 
   // The card may no longer belong in the current filter; if so, drop it.
   const filter = FILTERS.find((f) => f.key === currentFilter) || FILTERS[0];
-  if (!filter.match(statusOf(shipment))) { renderList(); return; }
+  if (!single && !filter.match(statusOf(shipment), shipment)) { renderList(); return; }
 
   const wrapper = document.createElement('div');
   wrapper.innerHTML = orderCard(shipment);
@@ -708,18 +711,21 @@ function orderCard(shipment) {
     <article class="order-card order-card--${escapeHtml(status)}" data-card-id="${jsAttr(id)}">
       <div class="order-head">
         <div class="order-head-text">
-          <h3 class="order-title">${shipment.orderNumber ? `<span class="order-number">${escapeHtml(shipment.orderNumber)}</span> · ` : ''}${escapeHtml(String(shipment.unitCount || items.length || 0))} item${(shipment.unitCount || 0) === 1 ? '' : 's'} · ${escapeHtml(money(shipment.orderTotalCents, currency))}</h3>
+          <h3 class="order-title">${shipment.orderNumber ? `${single ? `<span class="order-number">${escapeHtml(shipment.orderNumber)}</span>` : `<a class="order-number" href="#/orders/${encodeURIComponent(id)}">${escapeHtml(shipment.orderNumber)}</a>`} · ` : ''}${escapeHtml(String(shipment.unitCount || items.length || 0))} item${(shipment.unitCount || 0) === 1 ? '' : 's'} · ${escapeHtml(money(shipment.orderTotalCents, currency))}</h3>
           <div class="order-sub">${escapeHtml(shipment.customerEmail || 'No email on file')}</div>
           <div class="order-sub order-sub--muted">${escapeHtml(dateTime(shipment.paidAt || shipment.createdAt))}</div>
         </div>
         <div class="order-badges">
           ${statusBadge(status)}
+          ${shipment.mode && shipment.mode !== 'live' ? `<span class="badge badge-warning order-status">${shipment.mode === 'test' ? 'Test payment' : 'Live or test not recorded'}</span>` : ''}
+          ${['held', 'no_address', 'mixed'].includes(workOf(shipment)) ? `<span class="badge badge-error order-status">${escapeHtml(WORK[workOf(shipment)])}</span>` : ''}
           ${refundBadge(shipment)}
         </div>
       </div>
 
       <div class="order-block">
         <div class="order-block-label">Pack</div>
+        ${shipment.expectedItems && shipment.expectedItems !== items.length ? `<div class="sk-notice is-error" role="alert"><span>The payment covered ${shipment.expectedItems} lines and ${items.length} are recorded. Check it in Stripe before packing.</span></div>` : ''}
         <ul class="order-items">${rows || '<li class="order-item order-item--empty">No line items recorded.</li>'}</ul>
       </div>
 
@@ -787,7 +793,7 @@ function refundForm(shipment, id) {
 }
 
 function actionsFor(shipment, status, id) {
-  const canShip = !shipment.shippingAddressMissing && Boolean(shipment.shippingAddress);
+  const canShip = !shipment.shippingAddressMissing && Boolean(shipment.shippingAddress) && workOf(shipment) !== 'held';
   const buttons = [];
 
   if (status === 'pending') {
@@ -825,7 +831,7 @@ function btn(cls, label, data, disabled = false) {
   const attrs = Object.entries(data)
     .map(([k, v]) => `data-${k}="${jsAttr(v)}"`)
     .join(' ');
-  return `<button type="button" class="btn ${cls}" ${attrs}${disabled ? ' disabled title="No shipping address on this order"' : ''}>${escapeHtml(label)}</button>`;
+  return `<button type="button" class="btn ${cls}" ${attrs}${disabled ? ' disabled title="On hold, or no shipping address"' : ''}>${escapeHtml(label)}</button>`;
 }
 
 function delayForm(shipment, id) {
@@ -954,17 +960,14 @@ function applyLocalStatus(parentOrderId, status, extra) {
   if (!shipment) return;
   shipment.orderStatus = status;
   // The API moves a lesson only when the whole order is cancelled.
-  if (Array.isArray(shipment.items)) shipment.items.forEach((i) => { if (!i.lesson || status === 'cancelled') i.orderStatus = status; });
+  if (Array.isArray(shipment.items)) shipment.items.forEach((i) => { if ((!i.lesson && !i.kreatorId) || status === 'cancelled') i.orderStatus = status; });
+  if (!shipment.items?.some((i) => !i.lesson && !i.kreatorId && ['pending', 'processing'].includes(i.orderStatus))) load({ quiet: true });   // what it waits on now is the server's to say
   if (extra) Object.assign(shipment, extra);
 }
 
 function needsActionCount() {
-  return shipments.filter((s) => {
-    const st = statusOf(s);
-    return st === 'pending' || st === 'processing' || st === 'mixed' || st === 'maker_late';
-  }).length;
+  return shipments.filter((s) => needsAction(s)).length;
 }
-
 function setCardBusy(card, busy) {
   if (!card) return;
   card.classList.toggle('is-busy', busy);
