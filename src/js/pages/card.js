@@ -2,15 +2,15 @@
  * pages/card.js — the collectible card (/card): lighting model, flip, inspect, QR.
  * Moved out of card.html on 12 Sep 2026 unchanged.
  */
-import { front, back, frontArt, backArt, SCREEN } from '/js/cards/render.js?v=aff183d';
-import { engravedFor, stockOf, embossParams, reliefType, DIRS } from '/js/cards/skins/engraved.js?v=aff183d';
-import { embossOf, stillCanvas } from '/js/cards/emboss.js?v=aff183d';
-import { readFace, warmArt } from '/js/cards/relief.js?v=aff183d';
-import { rest, step, clamp } from '/js/cards/attitude.js?v=aff183d';
-import { lightFace, v } from '/js/cards/lamp.js?v=aff183d';
-import { dustMorph } from '/js/cards/morph.js?v=aff183d';
-import { esc, apiBase } from '/js/kit.js?v=aff183d';
-import { artUrl } from '/js/cards/art.js?v=aff183d';
+import { front, back, frontArt, backArt, SCREEN } from '/js/cards/render.js?v=8ad3407';
+import { engravedFor, stockOf, embossParams, reliefType, DIRS } from '/js/cards/skins/engraved.js?v=8ad3407';
+import { embossOf, stillCanvas } from '/js/cards/emboss.js?v=8ad3407';
+import { readFace, warmArt } from '/js/cards/relief.js?v=8ad3407';
+import { rest, step, clamp } from '/js/cards/attitude.js?v=8ad3407';
+import { lightFace, v } from '/js/cards/lamp.js?v=8ad3407';
+import { dustMorph } from '/js/cards/morph.js?v=8ad3407';
+import { esc, apiBase } from '/js/kit.js?v=8ad3407';
+import { artUrl } from '/js/cards/art.js?v=8ad3407';
 
 /* ── the light ─────────────────────────────────────────────────────────────
    One lamp. Everything the eye reads as light on this card — the glint, its
@@ -495,7 +495,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // fetches the library. It was a blocking <script> on every phone.
 const qrReady = !fine || typeof qrcode !== 'undefined' ? Promise.resolve() : new Promise((ok) => {
   const s = document.createElement('script');
-  s.src = '/js/vendor/qrcode-generator.js?v=aff183d';
+  s.src = '/js/vendor/qrcode-generator.js?v=8ad3407';
   s.onload = s.onerror = () => ok();
   document.head.appendChild(s);
 });
@@ -1378,7 +1378,7 @@ const said = (cards, b) => JSON.stringify([
   // A rig for measuring the page on a real engine, only when the URL asks
   // for it. Never fetched otherwise. See cards/probe.js.
   const probe = new URLSearchParams(location.search).get('probe');
-  if (probe) import('/js/cards/probe.js?v=aff183d').then((m) => m.run({ label: probe, setSkin, setInspect, att, grab, quiet: (on) => { quiet = !!on; }, parts: (p) => { reliefParts = p; } })).catch((err) => console.warn('card: probe —', err));
+  if (probe) import('/js/cards/probe.js?v=8ad3407').then((m) => m.run({ label: probe, setSkin, setInspect, att, grab, quiet: (on) => { quiet = !!on; }, parts: (p) => { reliefParts = p; } })).catch((err) => console.warn('card: probe —', err));
 })();
 
 return function stopCard() {
