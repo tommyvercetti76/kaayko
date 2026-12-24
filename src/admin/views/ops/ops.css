@@ -18,13 +18,6 @@
 .ops-row-when { font-size: 11px; color: var(--text-muted); }
 .ops-row-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; overflow-wrap: anywhere; }
 .ops-actions { display: flex; gap: 6px; flex: none; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
-.ops-btn { background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); border-radius: var(--radius-sm); padding: 5px 10px; font-size: 12px; cursor: pointer; transition: all var(--transition-fast); white-space: nowrap; }
-.ops-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
-.ops-btn.is-primary { color: var(--text-inverse); background: var(--gold-primary); border-color: var(--gold-primary); }
-.ops-btn.is-primary:hover { background: var(--gold-bright); }
-.ops-btn.is-danger { color: var(--error); border-color: rgba(239,68,68,.35); }
-.ops-btn.is-danger:hover { background: var(--error-bg); }
-.ops-btn:disabled { opacity: .5; cursor: progress; }
 .ops-chip { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: var(--radius-full); background: rgba(255,255,255,.06); color: var(--text-secondary); }
 .ops-chip.is-held, .ops-chip.is-medium { color: var(--warning); background: var(--warning-bg); }
 .ops-chip.is-blocked, .ops-chip.is-high, .ops-chip.is-critical { color: var(--error); background: var(--error-bg); }

@@ -77,8 +77,14 @@ async function seed(admin) {
   link('shared-one', { title: 'Spring launch' }); link('shared-two', { title: 'Spring launch', tenantId: 'g_local01', tenantName: 'Local tenant' });
   w.set(db.doc('tenants/g_local01'), { id: 'g_local01', name: 'Local tenant', enabled: true });
   w.set(db.doc('campaigns/camp1'), { campaignId: 'camp1', tenantId: 'kaayko-default', name: 'Local campaign', slug: 'local', type: 'marketing', status: 'active', createdAt: T(9), updatedAt: T(9), createdBy: 'owner' });
-  w.set(db.doc('paddlingSpots/lake'), { lakeName: 'Local lake', title: 'Local lake', text: 'Saved words', location: { latitude: 32.8, longitude: -96.8 }, waterType: 'Reservoir', city: 'Dallas', region: 'Texas', country: 'United States', parkingAvl: 'Y', restroomsAvl: 'Y', imgSrc: [], isPublic: true });
-  w.set(db.doc('kaaykocards/first'), { slug: 'first', n: 1, name: 'First card', hook: 'A hook', live: true, accent: '#d4af37', art: 'first' });
+  w.set(db.doc('paddlingSpots/lake'), { lakeName: 'Local lake', title: 'Local lake', text: 'Saved words', location: { latitude: 32.8, longitude: -96.8 }, waterType: 'reservoir', city: 'Dallas', region: 'Texas', country: 'United States', parkingAvl: 'Y', restroomsAvl: 'Y', imgSrc: [], isPublic: true, facts: { fees: { summary: 'Free to park and launch.', source: 'https://example.org/fees', official: true, evidence: 'No fee', checked: '2026-10-01', free: true }, hazards: [] } });
+  // The cards anyone can read on the site, plus one hidden one. Two share a place, as they once did.
+  const deck = await (await fetch('https://api-vwcc5j4qda-uc.a.run.app/cards')).json();
+  deck.cards.forEach(({ slug, updatedAt, ...c }) => w.set(db.doc(`kaaykocards/${slug}`), c));
+  w.set(db.doc('kaaykocards/stories'), { ...deck.cards[0], n: 2, name: 'Stories', hook: 'The lake was the easy part.', art: 'stories', accent: '#5B3A8C', url: 'https://kaayko.com/stories', host: 'kaayko.com/stories', live: false });
+  w.set(db.doc('kaaykosettings/cards'), deck.brand);
+  w.set(db.doc('kreator_applications/app1'), { status: 'pending', email: 'maker@example.test', firstName: 'Asha', lastName: 'Rao', businessName: 'Clay and Co', brandName: 'Clay and Co', submittedAt: new Date(), createdAt: new Date() });
+  w.set(db.doc('kreators/k1'), { uid: 'k1', status: 'active', deletedAt: null, email: 'teach@example.test', businessName: 'Paper Boat', brandName: 'Paper Boat', firstName: 'Mina', lastName: 'Das', storeSlug: 'paper-boat', createdAt: new Date() });
   await w.close();
   return { mug: mug.id, magnet: magnet.id, tote: tote.id, shirt: shirt.id, live: live.length };
 }

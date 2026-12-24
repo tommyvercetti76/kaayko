@@ -725,7 +725,7 @@ function renderStep3DomainDns() {
               <div class="dns-field-label">Value</div>
               <div class="dns-field-value">kaaykostore.web.app</div>
             </div>
-            <button class="btn-copy" onclick="navigator.clipboard.writeText('kaaykostore.web.app').then(() => alert('Copied!'))">
+            <button class="btn-copy" onclick="navigator.clipboard.writeText('kaaykostore.web.app').then(() => { this.textContent = 'Copied'; })">
               Copy
             </button>
           </div>
@@ -743,7 +743,7 @@ function renderStep3DomainDns() {
               <div class="dns-field-label">Value</div>
               <div class="dns-field-value">kaayko-site-verification=${wizardState.tenant?.id || 'pending'}</div>
             </div>
-            <button class="btn-copy" onclick="navigator.clipboard.writeText('kaayko-site-verification=${wizardState.tenant?.id || 'pending'}').then(() => alert('Copied!'))">
+            <button class="btn-copy" onclick="navigator.clipboard.writeText('kaayko-site-verification=${wizardState.tenant?.id || 'pending'}').then(() => { this.textContent = 'Copied'; })">
               Copy
             </button>
           </div>
@@ -824,7 +824,7 @@ function renderStep4ApiKeys() {
                 </div>
                 <div class="api-key-value">
                   <code>${utils.escapeHtml(key.apiKey)}</code>
-                  <button class="btn-copy" onclick="navigator.clipboard.writeText('${key.apiKey}').then(() => alert('API key copied to clipboard!'))">
+                  <button class="btn-copy" onclick="navigator.clipboard.writeText('${key.apiKey}').then(() => { this.textContent = 'Copied'; })">
                     📋 Copy
                   </button>
                 </div>

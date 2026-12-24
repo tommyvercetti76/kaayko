@@ -24,7 +24,6 @@
 
 .spots-list { display: flex; flex-direction: column; }
 
-.btn-sm { padding: 6px 12px; font-size: 12px; }
 
 /* --- Row --------------------------------------------------------------- */
 .sp-row { border-bottom: 1px solid var(--border-subtle); }
@@ -110,14 +109,21 @@ a.se-hint { color: var(--gold-primary, #d4a84b); text-decoration: none; }
 @media (max-width: 760px) {
   .sp-main { grid-template-columns: 72px minmax(0, 1fr); }
   .sp-actions { grid-column: 1 / -1; justify-content: flex-end; }
-  .se-grid { grid-template-columns: 1fr; }
+  .se-grid { grid-template-columns: minmax(0, 1fr); }
 }
-/* facts / closure JSON (3 Oct 2026): monospace, wraps, validated on save */
-.se-grid textarea.se-json { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; }
-
-/* Optional JSON fields, collapsed so a reviewer never trips on them. */
-.se-advanced { border: 1px solid var(--border-subtle); border-radius: var(--radius-md, 8px); padding: 8px 12px; }
-.se-advanced > summary { cursor: pointer; font-size: 13px; color: var(--text-primary); list-style-position: inside; }
-.se-advanced[open] > summary { margin-bottom: 10px; }
 .se-field-err { display: block; margin-top: 4px; font-size: 12px; color: var(--error, #e74c3c); }
 .se-derived { display: block; padding: 9px 0; font-size: 14px; font-weight: 400; color: var(--text-primary); }
+
+.se-set { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; } .se-set legend { padding: 0; margin-bottom: 8px; font-size: 17px; font-weight: 700; }
+.se-set .se-grid { padding: 0; }
+.se-fact { border-top: 1px solid var(--border-subtle); } .se-fact .se-grid { padding: 4px 0 18px; }
+.se-fact > summary { display: grid; grid-template-columns: 150px minmax(0, 1fr) 20px; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; list-style: none; font-size: 15px; }
+.se-fact > summary::-webkit-details-marker { display: none; } .se-fact > summary::after { content: "+"; font-size: 20px; text-align: center; color: var(--text-secondary); } .se-fact[open] > summary::after { content: "–"; }
+.se-fact > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.se-set:has([name="c.state"] option[value="open"]:checked) .se-closed { display: none; }
+@media (max-width: 640px) { .se-fact > summary { grid-template-columns: 110px minmax(0, 1fr) 20px; } }
+.se-editor .se-hint { color: var(--text-secondary); font-size: 13px; }
+.se-editor .se-field-err, .se-editor .se-status.err { color: var(--bad); font-size: 14px; } .se-editor .se-status { font-size: 14.5px; } .se-editor .se-status.ok { color: var(--good); }
+.se-grid > *, .se-grid :is(input, select, textarea) { min-width: 0; max-width: 100%; width: 100%; } .se-grid > .se-set { grid-column: 1 / -1; }
+@media (max-width: 760px) { .se-editor { padding: 14px; } }
+.se-editor { grid-template-columns: minmax(0, 1fr); }

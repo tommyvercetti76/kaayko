@@ -50,8 +50,12 @@ export async function page(b, view, before = '') {
   };
   const fill = async (sel, value) => { await until(`!!document.querySelector(${q(sel)})`, sel); await run(`(() => { const e = document.querySelector(${q(sel)}); e.focus(); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set; set.call(e, ${q(value)}); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`); };
   const key = async (k, code = k) => { const v = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, ArrowRight: 39, ArrowLeft: 37 }[k]; for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: v, ...(type === 'keyDown' && k === 'Enter' ? { text: '\r' } : {}) }); };
+  /** A message counts only if a person can see it: inside the screen, not covered. */
+  const seen = (re, ms) => until(`(() => { const t = [...document.querySelectorAll('.toast.toast-show')].find((x) => ${re}.test(x.innerText)); if (!t || getComputedStyle(t).opacity < .9) return false; const r = t.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && t.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`, `a visible message like ${re}`, ms);
+  /** Answer the question on screen: its main button, or Cancel. */
+  const agree = async (ok = true) => { await click(ok ? 'dialog.ask [type=submit]' : 'dialog.ask [data-no]'); await until(`!document.querySelector('dialog.ask')`, 'the question to close'); };
   return {
-    send, run, until, click, fill, key, errors, requests, dialogs, view, answer: (v) => { answer = v; },
+    seen, agree, send, run, until, click, fill, key, errors, requests, dialogs, view, answer: (v) => { answer = v; },
     go: async (url) => { await send('Page.navigate', { url }); await sleep(150); },
     text: (sel) => run(`document.querySelector(${q(sel)})?.innerText || ''`),
     shot: async (name, full = false) => { const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 78, captureBeyondViewport: full }); const f = join(b.out, `${name}-${view.name}.jpg`); writeFileSync(f, Buffer.from(s.result.data, 'base64')); return f; },

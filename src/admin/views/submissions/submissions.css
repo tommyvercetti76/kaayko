@@ -26,46 +26,6 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.submissions-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.submissions-tab:hover {
-  color: var(--text-secondary);
-}
-
-.submissions-tab.active {
-  color: var(--gold-primary);
-  border-bottom-color: var(--gold-primary);
-}
-
-.submissions-tab-count {
-  min-width: 20px;
-  padding: 1px 7px;
-  border-radius: var(--radius-full, 999px);
-  background: rgba(212, 168, 75, 0.12);
-  color: #d9bd7b;
-  font-size: 11px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.submissions-tab.active .submissions-tab-count {
-  background: var(--gold-primary);
-  color: var(--text-inverse, #1a1a1a);
-}
-
 /* --- Count line ---------------------------------------------------------- */
 .submissions-count {
   padding: 12px var(--space-lg) 0;
@@ -339,16 +299,6 @@
   color: var(--gold-primary, #d4a84b);
   border-color: rgba(212, 168, 75, 0.45);
   background: rgba(212, 168, 75, 0.08);
-}
-
-.sub-actions .btn {
-  flex: 1;
-  justify-content: center;
-}
-
-.sub-actions .btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* --- Sidebar pending badge ---------------------------------------------- */

@@ -141,56 +141,6 @@
   border-top: 1px solid var(--border);
 }
 
-.qr-action-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--on-surface);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.qr-action-btn svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  flex-shrink: 0;
-}
-
-.qr-action-btn:hover {
-  background: rgba(212, 175, 55, 0.15);
-  border-color: var(--gold-primary);
-  color: var(--gold-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
-}
-
-.qr-action-btn:active {
-  transform: translateY(0);
-}
-
-/* Primary Download Button */
-.qr-action-btn.primary {
-  background: linear-gradient(135deg, var(--gold-primary) 0%, #c4961a 100%);
-  border-color: var(--gold-primary);
-  color: #000000;
-  font-weight: 600;
-}
-
-.qr-action-btn.primary:hover {
-  background: linear-gradient(135deg, #ffed4e 0%, var(--gold-primary) 100%);
-  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
   .qr-gallery {
@@ -217,16 +167,6 @@
     visibility: visible;
   }
 
-  /* Add a tap hint icon on the image */
-  .qr-card-image::after {
-    content: '🔍';
-    position: absolute;
-    bottom: 8px;
-    right: 8px;
-    font-size: 14px;
-    opacity: 0.4;
-    pointer-events: none;
-  }
 }
 
 @media (max-width: 768px) {
@@ -253,16 +193,6 @@
     font-size: 9px;
     margin-bottom: 4px;
   }
-  
-  .qr-action-btn {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-  
-  .qr-action-btn svg {
-    width: 14px;
-    height: 14px;
-  }
 
   .qr-card-title {
     font-size: 14px;
@@ -277,8 +207,10 @@
   .qr-card-actions {
     flex-direction: column;
   }
-
-  .qr-action-btn {
-    justify-content: center;
-  }
 }
+
+/* The address is always there to read, under the code and never over it. */
+#main-content .qr-card-image, .qr-card .qr-card-image { display: block; height: auto; aspect-ratio: auto; overflow: visible; background: none; }
+.qr-card .qr-card-image img { display: block; width: 100%; height: auto; transform: none; border-radius: 12px; background: #fff; }
+.qr-card .qr-url-overlay, .qr-card:hover .qr-url-overlay { position: static; display: block; padding: 12px 16px 0; opacity: 1; visibility: visible; background: none; backdrop-filter: none; border: 0; }
+.qr-card .qr-url-label { display: none; } .qr-card .qr-url-overlay * { text-align: left; background: none; border: 0; padding: 0; font-size: 14px; }

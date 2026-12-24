@@ -31,7 +31,7 @@ import { apiFetch } from '../../js/config.js';
 import { call, clock, keepFresh } from '../../js/store-kit.js';
 import * as router from '../../js/router.js';
 import { escapeHtml, jsAttr, showSuccess, showError, copyToClipboard } from '../../js/utils.js';
-
+import { askText, askYes } from '../../js/ask.js';
 // ---------------------------------------------------------------------------
 // Vocabulary — mirrors ORDER_STATUSES in api/admin/updateOrderStatus.js.
 // Sending anything outside this list is rejected by the API with a 400, and
@@ -332,7 +332,7 @@ async function refundLine(parentOrderId, itemId, card) {
   const it = s && (s.items || []).find((i) => i.orderId === itemId);
   if (!it) return;
   const what = `"${it.productTitle || 'this piece'}" (${it.size || 'One Size'} × ${it.quantity || 1})`;
-  const reason = window.prompt(`Refund ${what} on ${s.orderNumber || 'this order'}?\n\nIt refunds what this line cost after any discount, plus its share of sales tax. The rest of the order is untouched. Stripe sends it back to the card; this cannot be undone.\n\nReason (kept with the refund):`, '');
+  const reason = await askText(`Refund this piece on ${s.orderNumber || 'this order'}?`, { body: `${what}\nThe customer gets back what this piece cost after any discount, plus its share of sales tax. The rest of the order stays as it is. This cannot be undone.`, label: 'Reason', hint: 'Kept with the refund.', ok: 'Refund this piece', danger: true });
   if (reason === null) return;
   setCardBusy(card, true);
   try {
@@ -353,9 +353,8 @@ async function confirmCancel(parentOrderId, card) {
   const amount = s ? money(Math.max(0, (Number(s.orderTotalCents) || 0) - (Number(s.refundedCents) || 0)), s.currency || 'usd') : 'the full amount';
   // A Kaayko Scouts pick ($0, keyed by its Checkout session): cancelling withdraws the pick.
   const pick = /^cs_/.test(String(parentOrderId));
-  if (!window.confirm(pick
-    ? `Cancel ${s && s.orderNumber ? s.orderNumber : 'this order'}? It is a free Kaayko Scouts piece: the pick is withdrawn, the month's slot comes back and the finder is emailed (with the reason, if you gave one). This cannot be undone.`
-    : `Cancel ${s && s.orderNumber ? s.orderNumber : 'this order'} and refund ${amount} to the customer's card? This cannot be undone.`)) return;
+  if (!(await askYes(`Cancel ${s && s.orderNumber ? s.orderNumber : 'this order'}?`, { danger: true, ok: pick ? 'Cancel the order' : `Cancel and refund ${amount}`,
+    body: pick ? 'It is a free Kaayko Scouts piece. The pick is withdrawn and the finder is emailed. This cannot be undone.' : `${amount} goes back to the customer's card. This cannot be undone.` }))) return;
   setCardBusy(card, true);
   try {
     const r = await postOrderAction('/admin/orders/cancel', { parentOrderId, reason });
@@ -380,7 +379,7 @@ async function confirmRefund(parentOrderId, card) {
     showError(`Enter an amount between $0.01 and ${money(left, s && s.currency)}.`);
     return;
   }
-  if (!window.confirm(`Refund ${money(amountCents, s && s.currency)} on ${s && s.orderNumber ? s.orderNumber : 'this order'}? Stripe sends it back to the card; this cannot be undone.`)) return;
+  if (!(await askYes(`Refund ${money(amountCents, s && s.currency)} on ${s && s.orderNumber ? s.orderNumber : 'this order'}?`, { body: 'It goes back to the customer’s card. This cannot be undone.', ok: `Refund ${money(amountCents, s && s.currency)}`, danger: true }))) return;
   setCardBusy(card, true);
   try {
     await postOrderAction('/admin/orders/refund', { parentOrderId, amountCents, reason });
@@ -402,7 +401,7 @@ async function changeStatus(parentOrderId, card, status) {
   // Irreversible from this screen: nothing here un-cancels or un-returns.
   if (status === 'cancelled' || status === 'returned') {
     const verb = status === 'cancelled' ? 'Cancel' : 'Mark returned';
-    if (!window.confirm(`${verb} this entire order? Every item in it changes status and this cannot be undone from this screen.`)) return;
+    if (!(await askYes(`${verb} this whole order?`, { body: 'Every piece in it changes. This page cannot undo it.', ok: status === 'cancelled' ? 'Cancel the order' : 'Mark returned', danger: true }))) return;
   }
 
   setCardBusy(card, true);
@@ -411,7 +410,7 @@ async function changeStatus(parentOrderId, card, status) {
     if (FULFILLMENT_FOR[status]) body.fulfillmentStatus = FULFILLMENT_FOR[status];
     await postUpdate(body);
     applyLocalStatus(parentOrderId, status);
-    showSuccess(`Order marked ${status}.`);
+    { const o = findShipment(parentOrderId); showSuccess(`${o && o.orderNumber ? o.orderNumber : 'The order'} is now ${status}. Saved.`); }
     replaceCard(parentOrderId);
     renderTabs();
     updateCount();
@@ -496,7 +495,7 @@ async function confirmShip(parentOrderId, card) {
   const carrier = String(form.querySelector('.order-carrier-select').value || '').trim();
   const notify = form.querySelector('.order-notify-check').checked;
 
-  if (!trackingNumber && !window.confirm('No tracking number entered. Mark this order shipped anyway?' + (notify ? ' The customer will get an email with no tracking to follow.' : ''))) {
+  if (!trackingNumber && !(await askYes('Mark shipped without a tracking number?', { body: notify ? 'The customer is emailed, with nothing to track.' : 'The customer is not emailed.', ok: 'Mark shipped' }))) {
     return;
   }
 

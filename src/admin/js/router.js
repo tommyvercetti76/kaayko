@@ -17,6 +17,8 @@
  *
  * @module js/router
  */
+import { askYes } from './ask.js';
+
 
 // view name → hash pattern. `:param` marks the single dynamic segment.
 export const ROUTES = {
@@ -117,9 +119,9 @@ export function parseHash(rawHash) {
   return { view: DEFAULT_VIEW, param: null, query: {}, matched: false };
 }
 
-/* A view with unsaved work asks before it is left. Returns true to stay. */
+/* A view with unsaved work asks before it is left: { unsaved(), drop(), body }. */
 let guard = null;
-export function setLeaveGuard(fn) { guard = fn; }
+export function setLeaveGuard(g) { guard = g; }
 let from = null;
 /** The page before this one, filters included. */
 export const cameFrom = () => from;
@@ -173,8 +175,10 @@ export function current() {
  */
 export function start(onRoute) {
   const dispatch = () => {
-    if (guard && shownHash && window.location.hash !== shownHash && guard()) {
+    if (guard && shownHash && window.location.hash !== shownHash && guard.unsaved()) {
+      const wanted = window.location.hash, g = guard;
       window.history.pushState({}, '', shownHash);
+      askYes('Leave without saving?', { body: g.body, ok: 'Leave without saving', danger: true }).then((yes) => { if (yes && guard === g) { g.drop(); guard = null; window.location.hash = wanted; } });
       return;
     }
     guard = null;

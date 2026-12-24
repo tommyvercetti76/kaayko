@@ -9,6 +9,7 @@ import { CONFIG, AUTH, rememberRoute } from './config.js';
 import * as router from './router.js';
 import * as utils from './utils.js';
 import * as ui from './ui.js';
+import { askYes } from './ask.js';
 
 // ============================================================================
 // GLOBAL STATE
@@ -149,6 +150,7 @@ async function renderView(viewName, param = null, query = {}) {
   const before = router.cameFrom() ? router.parseHash(router.cameFrom()) : null;
   if (['product', 'order'].includes(viewName) && before && RETURN[before.view]) { STATE.previousHash = router.cameFrom(); STATE.previousName = RETURN[before.view]; }
   else if (!['product', 'order'].includes(viewName)) { STATE.previousHash = null; }
+  if (STATE.currentView && STATE.currentView !== viewName) document.getElementById('toast-container')?.replaceChildren();   // it was about the page you left
   STATE.currentView = viewName;
   STATE.routeParam = param;
   STATE.routeQuery = query;
@@ -273,7 +275,7 @@ function initUserMenu() {
   
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
-      if (confirm('Are you sure you want to logout?')) {
+      if (await askYes('Log out?', { ok: 'Log out' })) {
         await AUTH.logout();
       }
     });
@@ -316,7 +318,7 @@ async function initTenantSwitcher(tenantSelect) {
       const newTenantId = e.target.value;
       if (!newTenantId) return;
       
-      if (confirm(`Switch to tenant: ${e.target.options[e.target.selectedIndex].text}?`)) {
+      if (await askYes(`Show links for ${e.target.options[e.target.selectedIndex].text}?`, { body: 'The page reloads.', ok: 'Switch' })) {
         // Update localStorage
         localStorage.setItem('kaayko_tenant_id', newTenantId);
         

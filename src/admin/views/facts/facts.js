@@ -16,7 +16,7 @@
 
 import { apiFetch } from '../../js/config.js';
 import { escapeHtml, jsAttr, showSuccess, showError } from '../../js/utils.js';
-
+import { askText, askYes } from '../../js/ask.js';
 const TABS = [
   { key: 'pending', label: 'To review' },
   { key: 'approved', label: 'Approved' },
@@ -150,12 +150,12 @@ async function onAction(e) {
   let body = {};
   let path = 'approve';
   if (act === 'reject') {
-    const note = window.prompt('Why reject? (optional)');
+    const note = await askText('Reject this fact?', { label: 'Reason, if you want to keep one', ok: 'Reject', danger: true });
     if (note === null) return;
     body = note.trim() ? { note: note.trim() } : {};
     path = 'reject';
   } else if (act === 'closure') {
-    if (!window.confirm('Close this water? Its Paddle Score will be hidden everywhere until the closure is removed.')) return;
+    if (!(await askYes('Mark this water closed?', { body: 'Its Paddle Score is hidden everywhere until you remove the closure in Spots.', ok: 'Mark closed', danger: true }))) return;
     body = { as: 'closure' };
   }
   const item = btn.closest('.fr-item');

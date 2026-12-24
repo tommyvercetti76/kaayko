@@ -13,7 +13,7 @@
 
 import { escapeHtml, jsAttr, showSuccess, showError } from '../../js/utils.js';
 import { renderEditor, bindEditor, fetchSpots, patchSpot, safeImageUrl } from './spot-editor.js';
-
+import { askYes } from '../../js/ask.js';
 const FILTERS = [
   { key: 'all',       label: 'All',        match: () => true },
   { key: 'public',    label: 'Published',  match: (s) => s.isPublic },
@@ -153,7 +153,7 @@ function row(s) {
         </div>
         <div class="sp-actions">
           ${pubBtn}
-          <button type="button" class="btn btn-primary btn-sm" data-action="toggle-edit" data-id="${jsAttr(s.id)}">${open ? 'Close' : 'Edit'}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="toggle-edit" data-id="${jsAttr(s.id)}">${open ? 'Close' : 'Edit'}</button>
         </div>
       </div>
       <div class="sp-editor" data-editor-for="${jsAttr(s.id)}" ${open ? '' : 'hidden'}></div>
@@ -197,13 +197,13 @@ function mountEditor(id) {
 async function setPublished(id, publish, btn) {
   const spot = spots.find(s => s.id === id);
   if (!spot) return;
-  if (!publish && !window.confirm(`Hide "${spot.title || id}" from Paddling Out? Its photos stay; it just stops showing.`)) return;
+  if (!publish && !(await askYes(`Hide ${spot.title || id}?`, { body: 'It leaves Paddling Out. Its words and photos stay here.', ok: 'Hide' }))) return;
   btn.disabled = true;
   try {
     const result = await patchSpot(id, { archived: !publish });
     const i = spots.findIndex(s => s.id === id);
     if (i >= 0 && result.spot) spots[i] = result.spot;
-    showSuccess(publish ? 'Published.' : 'Hidden from the public list.');
+    showSuccess(`${spot.title || id} is ${publish ? 'showing on Paddling Out.' : 'hidden from Paddling Out.'}`);
     renderTabs(); renderList();
   } catch (err) {
     showError(err.message);

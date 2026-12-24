@@ -142,7 +142,7 @@ async function loadQRCodes() {
 export function showQRSidebar(code) {
   const link = STATE.links.find(l => (l.code || l.shortCode || l.id) === code);
   if (!link) {
-    alert('Link not found');
+    utils.showError('That link is no longer in the list. Reload the page.');
     return;
   }
   

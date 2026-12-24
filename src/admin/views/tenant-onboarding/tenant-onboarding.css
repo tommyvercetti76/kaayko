@@ -585,54 +585,6 @@
   z-index: 10;
 }
 
-.wizard-actions button {
-  padding: 12px 32px;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-base);
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-family: 'Josefin Sans', sans-serif;
-}
-
-.wizard-actions .btn-primary {
-  background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
-  color: var(--text-inverse);
-  border: none;
-  box-shadow: var(--shadow-gold);
-}
-
-.wizard-actions .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--gold-bright), var(--gold-primary));
-  box-shadow: 0 12px 32px rgba(212, 175, 55, 0.25);
-  transform: translateY(-1px);
-}
-
-.wizard-actions .btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-.wizard-actions .btn-secondary {
-  background: var(--bg-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
-}
-
-.wizard-actions .btn-secondary:hover:not(:disabled) {
-  background: var(--bg-card-hover);
-  border-color: var(--gold-primary);
-}
-
-.wizard-actions .btn-secondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ============================================================================
    BUTTONS
    ============================================================================ */
@@ -660,41 +612,6 @@
 .btn-icon svg,
 .btn-icon span.icon {
   font-size: 14px;
-}
-
-.btn-copy {
-  background: var(--gold-subtle);
-  border: 1px solid var(--gold-primary);
-  color: var(--gold-bright);
-}
-
-.btn-copy:hover {
-  background: var(--gold-primary);
-  color: var(--text-inverse);
-}
-
-.btn-generate {
-  background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
-  color: var(--text-inverse);
-  border: none;
-  padding: 10px 20px;
-  box-shadow: var(--shadow-md);
-}
-
-.btn-generate:hover {
-  box-shadow: var(--shadow-gold);
-  transform: translateY(-1px);
-}
-
-.btn-refresh {
-  background: var(--info-bg);
-  border: 1px solid rgba(59, 130, 246, 0.3);
-  color: var(--info);
-}
-
-.btn-refresh:hover {
-  background: var(--info);
-  color: white;
 }
 
 /* ============================================================================
@@ -768,11 +685,6 @@
     padding: var(--space-md);
     flex-direction: column;
     gap: var(--space-sm);
-  }
-
-  .wizard-actions button {
-    width: 100%;
-    justify-content: center;
   }
   
   .input-group {

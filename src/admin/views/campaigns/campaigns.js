@@ -5,8 +5,8 @@
 
 import { STATE, CONFIG, AUTH, utils, ui } from '../../js/kortex-core.js';
 import { apiFetch } from '../../js/config.js';
-import { escapeHtml } from '../../js/utils.js';
-
+import { escapeHtml, showError, showSuccess } from '../../js/utils.js';
+import { askYes } from '../../js/ask.js';
 let CURRENT_EDIT_CAMPAIGN = null;
 let CURRENT_CAMPAIGNS = [];
 let listenersBound = false;
@@ -55,7 +55,7 @@ function initializeEventListeners() {
 
   document.getElementById('members-content').addEventListener('click', (e) => {
     const b = e.target.closest('[data-member-out]');
-    if (b && confirm(`Remove ${b.dataset.who} from this campaign?`)) memberChange(`/${encodeURIComponent(b.dataset.memberOut)}`, { method: 'DELETE' }, 'Removed.');
+    if (b) askYes(`Remove ${b.dataset.who}?`, { body: 'They lose access to this campaign.', ok: 'Remove', danger: true }).then((yes) => yes && memberChange(`/${encodeURIComponent(b.dataset.memberOut)}`, { method: 'DELETE' }, 'Removed.'));
   });
   document.getElementById('members-content').addEventListener('submit', (e) => {
     e.preventDefault(); const f = e.target.elements;
@@ -236,9 +236,7 @@ function attachActionListeners() {
   document.querySelectorAll('.archive-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const campaignId = e.target.dataset.id;
-      if (confirm('Archive this campaign? Links will be disabled. You can resume it later.')) {
-        changeCampaignStatus(campaignId, 'archived');
-      }
+      askYes('Archive this campaign?', { body: 'Its links stop. You can resume it later.', ok: 'Archive', danger: true }).then((yes) => { if (yes) changeCampaignStatus(campaignId, 'archived'); });
     });
   });
   
@@ -391,7 +389,7 @@ async function openEditModal(campaignId) {
   try {
     const campaign = CURRENT_CAMPAIGNS.find(c => c.campaignId === campaignId);
     if (!campaign) {
-      alert('Campaign not found');
+      showError('That campaign is no longer in the list. Reload the page.');
       return;
     }
     
@@ -413,7 +411,7 @@ async function openEditModal(campaignId) {
     document.getElementById('campaign-modal').style.display = 'flex';
   } catch (error) {
     console.error('[Campaigns] Error opening edit modal:', error);
-    alert('Error loading campaign details');
+    showError('The campaign could not be opened. Reload the page and try again.');
   }
 }
 
@@ -441,7 +439,7 @@ async function handleSaveCampaign(e) {
       new Date(document.getElementById('campaign-expiry').value).toISOString() : null;
     
     if (!name || !slug || !type) {
-      alert('Please fill in all required fields');
+      showError('Not saved. Name, address and type are needed.');
       return;
     }
     
@@ -470,11 +468,13 @@ async function handleSaveCampaign(e) {
     }
 
     if (!CURRENT_EDIT_CAMPAIGN && window.phTrack) phTrack('campaign_created', { type });
+    const did = CURRENT_EDIT_CAMPAIGN ? 'saved' : 'created';
     closeCampaignModal();
     await loadCampaigns();
+    showSuccess(`${name} is ${did}.`);
   } catch (error) {
     console.error('[Campaigns] Error saving campaign:', error);
-    alert(`Error: ${error.message}`);
+    showError(`Not saved. ${error.message}`);
   }
 }
 
@@ -494,9 +494,10 @@ async function changeCampaignStatus(campaignId, newStatus) {
     }
     
     await loadCampaigns();
+    showSuccess({ active: 'The campaign is running. Its links open.', paused: 'The campaign is paused. Its links are off until you resume it.', archived: 'The campaign is archived. Its links are off.' }[newStatus]);
   } catch (error) {
     console.error('[Campaigns] Error changing status:', error);
-    alert(`Error: ${error.message}`);
+    showError(`Not saved. ${error.message}`);
   }
 }
 

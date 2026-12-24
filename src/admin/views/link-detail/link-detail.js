@@ -25,7 +25,7 @@ import * as utils from '../../js/utils.js';
 import * as ui from '../../js/ui.js';
 import { STATE } from '../../js/kortex-core.js';
 import { mountChannels, openCopyFor } from '../../js/channels.js';
-
+import { askYes } from '../../js/ask.js';
 const esc = (v) => utils.escapeHtml(String(v ?? ''));
 const RELIABILITY_ISO = '2026-08-17';
 // Below this many delivered scans the individual scans are the story; above it
@@ -506,7 +506,7 @@ function showShareUrl(shareUrl, expiresAt) {
 }
 
 async function onShareClick(code, kind, container) {
-  if (SHARE_CONFIRMS[kind] && !window.confirm(SHARE_CONFIRMS[kind])) return;
+  if (SHARE_CONFIRMS[kind] && !(await askYes('Are you sure?', { body: SHARE_CONFIRMS[kind], ok: 'Yes, continue', danger: true }))) return;
   const buttons = container.querySelectorAll('[data-ld-share]');
   buttons.forEach(b => { b.disabled = true; });
   try {

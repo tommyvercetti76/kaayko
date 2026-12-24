@@ -26,7 +26,7 @@
 import { apiFetch } from '../../js/config.js';
 import { escapeHtml, jsAttr, formatDate, showSuccess, showError, showInfo } from '../../js/utils.js';
 import { renderEditor, bindEditor, fetchSpot, saveEditorIfDirty } from '../spots/spot-editor.js';
-
+import { askText, askYes } from '../../js/ask.js';
 // ---------------------------------------------------------------------------
 // Module state
 // ---------------------------------------------------------------------------
@@ -282,7 +282,7 @@ async function approveEdit(id, card) {
 }
 
 async function reject(id, btn) {
-  const reason = window.prompt('Reason (optional). It is emailed to the person who sent it and shown on their Scout page; leave blank to reject without one.');
+  const reason = await askText('Reject this?', { label: 'Reason, if you want to give one', hint: 'It is emailed to the person who sent it and shown on their Scout page.', ok: 'Reject', danger: true });
   if (reason === null) return; // user cancelled
 
   const card = btn.closest('.submission-card');
@@ -292,7 +292,7 @@ async function reject(id, btn) {
     await postAction(id, 'reject', trimmed ? { rejectionReason: trimmed } : {});
     markStatus(id, 'rejected');
     const was = allSubmissions.find((s) => cardId(s) === id);
-    showInfo(was && was.kind === 'edit' ? 'Edit rejected. The live spot is unchanged; its new photos were deleted.' : 'Submission rejected. Uploaded images were deleted.');
+    showInfo(was && was.kind === 'edit' ? 'Edit rejected. The live spot is unchanged; its new photos were deleted.' : 'Rejected. Its photos were deleted.');
     refreshUI();
   } catch (err) {
     console.error('[Submissions] Reject failed:', err);
@@ -594,9 +594,9 @@ async function decideTakedown(id, decision, btn) {
   if (decision === 'remove') {
     const sub = allSubmissions.find((s) => cardId(s) === id);
     const picked = (sub && (sub.pick || sub.mapmakerPickId)) || ((picksData && picksData.takedowns) || []).some((t) => t.id === id && t.picked);
-    if (!window.confirm(`Take ${name} off the map? Its photos and the finder's details on the entry and in the edit log are deleted, and the finder is emailed. This cannot be undone.${picked ? '\n\nThis lake has a Kaayko Scouts pick. It is not withdrawn by this; withdraw it in Picks if it should be.' : ''}`)) return;
+    if (!(await askYes(`Take ${name} off the map?`, { body: `Its photos and the finder's details are deleted, and the finder is emailed. This cannot be undone.${picked ? '\nThis lake has a Kaayko Scouts pick. Withdraw that separately, below, if it should go too.' : ''}`, ok: 'Take it down', danger: true }))) return;
   } else {
-    const answer = window.prompt(`Keep ${name} on the map? The finder is emailed; say why (sent to them):`, '');
+    const answer = await askText(`Keep ${name} on the map?`, { label: 'Why', hint: 'Emailed to the finder.', ok: 'Keep and email' });
     if (answer === null) return;
     note = answer.trim();
   }
@@ -606,7 +606,7 @@ async function decideTakedown(id, decision, btn) {
     if (!res) throw new Error('Session expired. Please sign in again.');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Failed (${res.status})`);
-    showSuccess(`${decision === 'remove' ? 'Taken down.' : 'Kept.'} ${data.emailed ? 'The finder has been emailed.' : 'There is no email on the entry, so nobody was told.'}`);
+    showSuccess(`${name} ${decision === 'remove' ? 'is off the map.' : 'stays on the map.'} ${data.emailed ? 'The finder has been emailed.' : 'There is no email on the entry, so nobody was told.'}`);
     await load();
     if (currentFilter === 'picks') await loadPicks(picksMonth);
   } catch (err) {
@@ -634,7 +634,7 @@ async function sendFinderLink(id, btn) {
 async function pickLake(id, btn) {
   const sub = allSubmissions.find((s) => cardId(s) === id);
   const name = mapmakerName(id);
-  if (!window.confirm(`Pick ${name} for this month's Scouts picks? This emails the finder a link to choose one store piece, free.`)) return;
+  if (!(await askYes(`Pick ${name}?`, { body: 'The finder is emailed a link to choose one store piece, free.', ok: 'Pick and email' }))) return;
   btn.disabled = true;
   try {
     const res = await apiFetch('/paddlingOut/admin/mapmakers/picks', { method: 'POST', body: JSON.stringify({ submissionId: id }) });
@@ -696,9 +696,9 @@ function renderReports() {
 
 async function decideReport(id, decision, btn) {
   let reason = '';
-  if (decision === 'remove' && !window.confirm('Take this report down? It stops showing, and its photo and the sender\'s details are deleted. This cannot be undone.')) return;
+  if (decision === 'remove' && !(await askYes('Take this report down?', { body: 'It stops showing, and its photo and the sender’s details are deleted. This cannot be undone.', ok: 'Take it down', danger: true }))) return;
   if (decision === 'reject') {
-    const answer = window.prompt('Reason (optional). It is emailed to the person who sent it, if they left an address, and shown on their Scout page.', '');
+    const answer = await askText('Reject this report?', { label: 'Reason, if you want to give one', hint: 'Emailed to the sender if they left an address, and shown on their Scout page.', ok: 'Reject', danger: true });
     if (answer === null) return;
     reason = answer.trim();
   }
@@ -708,7 +708,7 @@ async function decideReport(id, decision, btn) {
     if (!res) throw new Error('Session expired. Please sign in again.');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Failed (${res.status})`);
-    showSuccess(decision === 'remove' ? 'Taken down.' : `${decision === 'approve' ? 'Approved: it shows on the spot page.' : 'Rejected.'} ${data.emailed ? 'The reporter has been emailed.' : 'No email on it, so nobody was told.'}`);
+    showSuccess(decision === 'remove' ? 'The report is down. Its photo and the sender’s details are deleted.' : `${decision === 'approve' ? 'Approved: it shows on the spot page.' : 'Rejected.'} ${data.emailed ? 'The reporter has been emailed.' : 'No email on it, so nobody was told.'}`);
     await loadReports(reportsStatus);
   } catch (err) {
     showError(err.message || 'Could not record the decision.');
@@ -810,10 +810,10 @@ async function pickAction(pickId, what, btn) {
   const name = p ? `${p.lakeName} (No. ${p.number})` : 'this pick';
   let body = {};
   if (what === 'revoke') {
-    const reason = window.prompt(`Withdraw ${name}? The pick can no longer be claimed, an open checkout is closed, an unshipped order is cancelled and the month's slot comes back. The finder is emailed. Reason (sent to them, and kept in the log):`, '');
+    const reason = await askText(`Withdraw ${name}?`, { body: 'It can no longer be claimed, and an order that has not shipped is cancelled.', label: 'Reason', hint: 'Emailed to the finder and kept in the log.', ok: 'Withdraw and email', danger: true });
     if (reason === null) return;
     body = { reason };
-  } else if (what === 'release' && !window.confirm(`Release ${name}? An order is written and it ships like any other.`)) {
+  } else if (what === 'release' && !(await askYes(`Release ${name}?`, { body: 'An order is made and it ships like any other.', ok: 'Release' }))) {
     return;
   }
   btn.disabled = true;

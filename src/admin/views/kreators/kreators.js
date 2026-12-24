@@ -27,7 +27,7 @@
 
 import { apiFetch, CONFIG } from '../../js/config.js';
 import { escapeHtml, formatDate, showSuccess, showError } from '../../js/utils.js';
-
+import { askForm, askText, askYes } from '../../js/ask.js';
 const TABS = [
   { key: 'pending',  label: 'Applications',  load: () => applications('pending') },
   { key: 'listings', label: 'Listings to review', load: () => listings('pending') },
@@ -436,15 +436,14 @@ function sellerCard(k) {
  * free on kaay.store, kaay.link and the shelves, or the admin cancels.
  */
 async function chooseHandle(name) {
-  let suggestion = (await getJson(`/kreators/admin/store-address?name=${encodeURIComponent(name || '')}`)).handle;
-  for (;;) {
-    const typed = prompt('Shop address — kaay.store/kreator/… and kaay.link/…\n(lower-case letters, numbers and hyphens)', suggestion || '');
-    if (typed === null) return null;
-    const check = await getJson(`/kreators/admin/store-address?handle=${encodeURIComponent(typed.trim().toLowerCase())}`);
-    if (check.ok) return check.handle;
-    alert(check.message);
-    suggestion = typed;
-  }
+  const suggestion = (await getJson(`/kreators/admin/store-address?name=${encodeURIComponent(name || '')}`)).handle;
+  let handle = null;
+  const typed = await askText(`Choose the shop address for ${name || 'this seller'}`, {
+    label: 'Address', type: 'text', value: suggestion || '', required: true, max: 60, ok: 'Use this address',
+    hint: 'It opens at kaay.store/kreator/… and kaay.link/…. Small letters, numbers and hyphens. It cannot be changed later.',
+    check: async (v) => { const c = await getJson(`/kreators/admin/store-address?handle=${encodeURIComponent(v.toLowerCase())}`); handle = c.ok ? c.handle : null; return c.ok ? '' : c.message; }
+  });
+  return typed === null ? null : handle;
 }
 
 async function onAction(e) {
@@ -456,7 +455,7 @@ async function onAction(e) {
     if (act === 'approve') {
       const handle = await chooseHandle(name);
       if (!handle) return;
-      if (!confirm(`Approve ${name}?\n\nShop: kaay.store/kreator/${handle}\nShort link and QR: kaay.link/${handle}\n\nThis creates their seller account and emails them how to open it (an activation link, or, if the email already signs in to Kaayko, to sign in as usual). The shop address cannot be changed later.`)) return;
+      if (!(await askYes(`Approve ${name}?`, { body: `Shop: kaay.store/kreator/${handle}\nShort link and QR code: kaay.link/${handle}\nThis makes their seller account and emails them how to open it.`, ok: 'Approve and email' }))) return;
       btn.disabled = true;
       const data = await getJson(`/kreators/admin/applications/${encodeURIComponent(id)}/approve`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) });
       const parts = [`Approved: kaay.store/kreator/${data.handle || handle}.`];
@@ -468,16 +467,16 @@ async function onAction(e) {
     } else if (act === 'address') {
       const handle = await chooseHandle(name);
       if (!handle) return;
-      if (!confirm(`Give this shop kaay.store/kreator/${handle} and kaay.link/${handle}? It cannot be changed later.`)) return;
+      if (!(await askYes('Give this shop its address?', { body: `kaay.store/kreator/${handle} and kaay.link/${handle}. It cannot be changed later.`, ok: 'Give address' }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/${encodeURIComponent(uid)}/store-address`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) });
       showSuccess(`Shop address set: kaay.store/kreator/${handle}`);
     } else if (act === 'reject') {
-      const reason = prompt('Why is this application refused? The applicant sees this.', '');
-      if (!reason || !reason.trim()) return;
+      const reason = await askText('Refuse this application?', { label: 'Why', hint: 'The applicant sees this.', required: true, ok: 'Refuse', danger: true });
+      if (reason === null) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/applications/${encodeURIComponent(id)}/reject`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reason.trim() }) });
-      showSuccess('Rejected.');
+      showSuccess(`${name || 'The application'} was refused.`);
     } else if (act === 'finish-link') {
       btn.disabled = true;
       await getJson(`/kreators/admin/${encodeURIComponent(uid)}/store-address`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle: knownHandle }) });
@@ -492,96 +491,97 @@ async function onAction(e) {
         : d.qr.status === 'error' ? ' The QR code was NOT made — Sellers → "Make missing QR codes" retries it.' : '';
       (d.emailQueued && (!d.qr || d.qr.status !== 'error') ? showSuccess : showError)(`${d.outcome === 'changes-approved' ? 'Changes are live.' : 'Approved: it is on the store.'}${qrNote} ${mailNote(d, 'The seller')}`);
     } else if (act === 'list-reject') {
-      const note = prompt('What should the seller change? They see this.', '');
-      if (!note || note.trim().length < 5) return;
+      const note = await askText('Send this back to the seller?', { label: 'What should they change?', hint: 'They see this.', required: true, least: 5, ok: 'Send back' });
+      if (note === null) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/listings/${encodeURIComponent(id)}/review`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'reject', note: note.trim(), version: Number(version) }) });
       const what = { 'changes-returned': 'Changes returned; the current version stays on sale.', 'taken-down': 'Taken off the store.', returned: 'Sent back.' }[d.outcome] || 'Done.';
       (d.emailQueued ? showSuccess : showError)(`${what} ${mailNote(d, 'The seller')}`);
     } else if (act === 'resend') {
-      if (!confirm('Send the activation email again? A link sent before keeps working until the new email has gone.')) return;
+      if (!(await askYes('Send the activation email again?', { body: 'The link they have now works until the new email has gone.', ok: 'Send email' }))) return;
       btn.disabled = true;
       const data = await getJson(`/kreators/admin/${encodeURIComponent(uid)}/resend-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (data.emailQueued) showSuccess(data.linkedAccount ? `Emailed ${data.email} again: they sign in with their existing Kaayko sign-in.` : `New activation link emailed to ${data.email}.`);
       else showError(`The email did NOT queue, so nothing changed: ${data.email}'s current link still works. Check Mail health and try again.`);
     } else if (act === 'suspend') {
-      const reason = prompt(`Suspend ${name || 'this seller'}? Every listing comes off sale, their sessions end and their shop reads closed.\n\nWhy? (kept in the audit log)`, '');
-      if (!reason || reason.trim().length < 5) return;
+      const reason = await askText(`Suspend ${name || 'this seller'}?`, { body: 'Every listing comes off sale, they are signed out and their shop reads closed.', label: 'Why', hint: 'Kept in the log.', required: true, least: 5, ok: 'Suspend', danger: true });
+      if (reason === null) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/${encodeURIComponent(uid)}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'suspended', reason: reason.trim() }) });
-      showSuccess(`Suspended. ${d.listings} listing${d.listings === 1 ? '' : 's'} off sale.`);
+      showSuccess(`${name || 'The seller'} is suspended. ${d.listings} listing${d.listings === 1 ? '' : 's'} off sale.`);
     } else if (act === 'reinstate') {
-      if (!confirm('Reinstate this seller? Their approved listings go back on sale.')) return;
+      if (!(await askYes('Reinstate this seller?', { body: 'Their approved listings go back on sale.', ok: 'Reinstate' }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/${encodeURIComponent(uid)}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'active' }) });
-      showSuccess('Reinstated.');
+      showSuccess('Reinstated. Their approved listings are back on sale.');
     } else if (act === 'qr-make') {
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/${encodeURIComponent(uid)}/qr-codes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       (d.failed ? showError : showSuccess)(`${d.made ? `${d.made} QR code${d.made === 1 ? '' : 's'} made` : 'No codes were missing'}; ${d.used} of ${d.limit} in use.${d.failed ? ` ${d.failed} could not be made — try again.` : ''}`);
     } else if (act === 'qr-limit') {
-      const answer = prompt(`How many product QR codes may ${name || 'this shop'} hold? (now ${currentLimit}; 1–500)\n\nRaising it makes the codes its approved pieces are waiting for. Lowering it never removes a code already made.`, currentLimit);
-      if (answer === null) return;
-      const limit = Number(answer);
-      if (!Number.isInteger(limit) || limit < 1 || limit > 500) { showError('Enter a whole number from 1 to 500.'); return; }
+      const answer = await askForm({ title: `How many QR codes may ${name || 'this shop'} have?`, body: 'Raising it makes the codes its approved pieces are waiting for. Lowering it never removes one.', ok: 'Save limit', fields: [{ name: 'limit', label: 'QR codes', type: 'number', value: currentLimit, min: 1, max: 500 }] });
+      if (!answer) return;
+      const { limit } = answer;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/${encodeURIComponent(uid)}/qr-limit`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit }) });
       showSuccess(`QR limit ${d.limit}. ${d.used} in use${d.made ? `; ${d.made} new code${d.made === 1 ? '' : 's'} made` : ''}.`);
     } else if (act === 'release-rating') {
-      if (!confirm('Mark this report resolved and release its payout hold? Only the rating hold is lifted; anything else waiting on the line stays.')) return;
+      if (!(await askYes('Resolve this report and release its payout?', { body: 'Only the hold from this rating is lifted. Any other hold on the line stays.', ok: 'Resolve and release' }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/earnings/${encodeURIComponent(id)}/release`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reasons: String(name || '').split(',').filter(Boolean) }) });
-      showSuccess('Resolved and released.');
+      showSuccess('The report is resolved and its payout hold is lifted.');
     } else if (act === 'resolve-rating') {
-      if (!confirm('Mark this report resolved? It stops counting in the Kreator\'s standing.')) return;
+      if (!(await askYes('Resolve this report?', { body: 'It stops counting against the seller.', ok: 'Resolve' }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/ratings/${encodeURIComponent(id)}/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      showSuccess('Resolved.');
+      showSuccess('The report is resolved. It no longer counts against the seller.');
     } else if (act === 'vet-teacher') {
-      const subjects = prompt('What do they teach? (This vets them as a teacher, so they can list lessons.)', '');
-      if (!subjects || subjects.trim().length < 3) return;
-      const insurance = (prompt('Liability insurance? yes / no / not_sure', 'not_sure') || 'not_sure').trim().toLowerCase();
-      const bg = confirm('Have they agreed to a background check (needed to open a lesson to under-18s)? OK = yes, Cancel = no');
+      const v = await askForm({ title: 'Vet as a teacher', body: 'They can list lessons once this is saved.', ok: 'Save vetting', fields: [
+        { name: 'subjects', label: 'What they teach', required: true, least: 3, max: 200 },
+        { name: 'insurance', label: 'Liability insurance', type: 'select', value: 'not_sure', options: [['yes', 'Yes'], ['no', 'No'], ['not_sure', 'Not sure']] },
+        { name: 'bg', label: 'They agreed to a background check (needed for lessons open to under-18s)', type: 'check' }] });
+      if (!v) return;
+      const { subjects, insurance, bg } = v;
       btn.disabled = true;
       await getJson(`/kreators/admin/kreators/${encodeURIComponent(uid)}/teaching`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subjects: subjects.trim(), insurance, backgroundCheckOk: bg }) });
-      showSuccess('Vetted as a teacher.');
+      showSuccess('Vetting saved. They can list lessons now.');
     } else if (act === 'release-hold') {
-      if (!confirm('Release the hold on this line? It is paid with the seller\'s next statement, and a buyer report counts as resolved.')) return;
+      if (!(await askYes('Release this hold?', { body: 'It is paid with the seller’s next statement, and a buyer report on it counts as resolved.', ok: 'Release' }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/earnings/${encodeURIComponent(id)}/release`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      showSuccess('Released.');
+      showSuccess('Released. It is paid with the seller’s next statement.');
     } else if (act === 'pause-lessons') {
-      if (!confirm('Pause new bookings of this Kreator\'s lessons? People already booked keep their place, and the teacher is emailed that Kaayko has paused them.')) return;
+      if (!(await askYes('Pause new lesson bookings?', { body: 'People already booked keep their place. The teacher is emailed.', ok: 'Pause and email' }))) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/kreators/${encodeURIComponent(uid)}/pause-lessons`, { method: 'POST' });
       showSuccess(`${d.paused} lesson${d.paused === 1 ? '' : 's'} paused.`);
     } else if (act === 'resume-lessons') {
-      if (!confirm('Resume new bookings of this Kreator\'s lessons? Do this only once the report has been looked into.')) return;
+      if (!(await askYes('Open lessons for booking again?', { body: 'Do this only once the report has been looked into.', ok: 'Open bookings' }))) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/kreators/${encodeURIComponent(uid)}/resume-lessons`, { method: 'POST' });
       showSuccess(`${d.resumed} lesson${d.resumed === 1 ? '' : 's'} open for booking again.`);
     } else if (act === 'assign') {
       const charge = name === 'charge';
-      if (!confirm(charge ? 'Charge this to the maker? They earn nothing on this line (taken from a later statement if already paid).' : 'Kaayko bears it: the maker keeps this earning.')) return;
+      if (!(await askYes(charge ? 'Charge this to the seller?' : 'Kaayko pays for this one?', { body: charge ? 'They earn nothing on this line. If it was already paid, it comes off a later statement.' : 'The seller keeps this earning.', ok: charge ? 'Charge the seller' : 'Kaayko pays', danger: charge }))) return;
       btn.disabled = true;
       await getJson(`/kreators/admin/earnings/${encodeURIComponent(id)}/assign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ outcome: charge ? 'charge' : 'kaayko' }) });
-      showSuccess(charge ? 'Charged to the maker.' : 'Released; Kaayko bears it.');
+      showSuccess(charge ? 'Charged to the seller.' : 'Released. Kaayko pays for it and the seller keeps the earning.');
     } else if (act === 'draft-statements') {
       btn.disabled = true;
       const d = await getJson('/kreators/admin/payouts/run', { method: 'POST' });
       const extra = [d.paused && `${d.paused} seller${d.paused === 1 ? '' : 's'} paused by an open buyer report (Ratings tab)`, d.failed && `${d.failed} could not be drafted — try again`].filter(Boolean).join('; ');
       showSuccess(`${d.statements ? `${d.statements} statement${d.statements === 1 ? '' : 's'} drafted.` : 'Nothing is due yet.'}${extra ? ` ${extra}.` : ''}`);
     } else if (act === 'pay') {
-      if (!confirm(`Transfer ${usd(currentLimit)} to ${name} through Stripe now? This moves real money once Stripe is live.`)) return;
+      if (!(await askYes(`Pay ${name} ${usd(currentLimit)}?`, { body: 'Stripe sends it now. Once Stripe is live, this is real money.', ok: `Pay ${usd(currentLimit)}`, danger: true }))) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/payouts/${encodeURIComponent(id)}/pay`, { method: 'POST' });
       showSuccess(d.status === 'paid' ? `Paid ${usd(d.totalCents)} (${d.transferId}).` : 'Nothing left to pay on that statement.');
     } else if (act === 'bio-approve' || act === 'bio-reject') {
-      const note = act === 'bio-reject' ? prompt('Why is the description not published? The seller sees this.', '') : '';
-      if (act === 'bio-reject' && (!note || note.trim().length < 5)) return;
+      const note = act === 'bio-reject' ? await askText('Send this description back?', { label: 'Why', hint: 'The seller sees this.', required: true, least: 5, ok: 'Send back' }) : '';
+      if (note === null) return;
       btn.disabled = true;
       const d = await getJson(`/kreators/admin/${encodeURIComponent(uid)}/bio`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: act === 'bio-approve' ? 'approve' : 'reject', note: (note || '').trim() }) });
-      (d.emailQueued ? showSuccess : showError)(`${act === 'bio-approve' ? 'Published.' : 'Returned.'} ${mailNote(d, 'The seller')}`);
+      (d.emailQueued ? showSuccess : showError)(`${act === 'bio-approve' ? 'The description is on their shop page.' : 'The description went back to them.'} ${mailNote(d, 'The seller')}`);
     }
     await render();
   } catch (err) {

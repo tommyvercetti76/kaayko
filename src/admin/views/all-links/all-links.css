@@ -106,12 +106,6 @@
   text-align: center;
 }
 
-.links-new-link-btn {
-  min-height: 42px;
-  padding-inline: 16px;
-  border-radius: 12px;
-}
-
 .links-workspace-card {
   padding: 0;
   overflow: hidden;
@@ -292,13 +286,6 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.campaign-bulk-btn {
-  min-height: 34px;
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-size: 12px;
 }
 
 .campaign-list {
@@ -799,10 +786,6 @@
     width: 100%;
   }
 
-  .campaign-bulk-btn {
-    flex: 1 1 auto;
-  }
-
   .campaign-accordion-head {
     flex-direction: column;
     align-items: flex-start;
@@ -1056,3 +1039,4 @@
   .acc-chart { flex: none; width: 100%; }
   .acc-breakdowns { flex-wrap: wrap; gap: 16px; }
 }
+.links-page .campaign-menu-popover, .campaign-menu .campaign-menu-popover { left: auto; right: 0; }

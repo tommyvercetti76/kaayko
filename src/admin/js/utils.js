@@ -95,7 +95,8 @@ export function showToast(message, type = 'info', duration = 3000) {
   `;
   toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
   
-  // Add to container
+  // Good news replaces older good news ("hidden" above "showing" says two things); an error stays until read.
+  if (type !== 'error') container.querySelectorAll('.toast:not(.toast-error)').forEach((old) => old.remove());
   container.appendChild(toast);
   
   // Trigger animation

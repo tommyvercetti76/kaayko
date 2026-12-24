@@ -5,7 +5,7 @@
 
 import { CONFIG, AUTH, utils, STATE } from '../../js/kortex-core.js';
 import { apiFetch } from '../../js/config.js';
-
+import { askYes } from '../../js/ask.js';
 // Plan configurations
 const PLANS = {
   starter: {
@@ -460,10 +460,10 @@ async function processUpgrade() {
 /**
  * Confirm downgrade
  */
-function confirmDowngrade(planId) {
+async function confirmDowngrade(planId) {
   const plan = PLANS[planId];
   
-  if (confirm(`Are you sure you want to downgrade to the ${plan.name} plan? This will take effect at the end of your current billing period.`)) {
+  if (await askYes(`Move down to ${plan.name}?`, { body: 'It starts at the end of the period you have paid for.', ok: `Move to ${plan.name}` })) {
     processDowngrade(planId);
   }
 }

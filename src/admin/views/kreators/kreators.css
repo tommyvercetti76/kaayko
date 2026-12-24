@@ -12,18 +12,6 @@
   padding: var(--space-md) var(--space-lg) 0;
   border-bottom: 1px solid var(--border-subtle);
 }
-.kreators-tab {
-  padding: 9px 14px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.kreators-tab:hover { color: var(--text-secondary); }
-.kreators-tab.active { color: var(--gold-primary); border-bottom-color: var(--gold-primary); }
 
 .kreators-list { display: grid; gap: var(--space-md); padding: var(--space-lg); }
 .kreators-empty { color: var(--text-muted); font-size: 14px; margin: 0; }

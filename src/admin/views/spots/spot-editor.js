@@ -15,6 +15,7 @@
 
 import { apiFetch, AUTH, CONFIG } from '../../js/config.js';
 import { escapeHtml, jsAttr, showSuccess, showError } from '../../js/utils.js';
+import { askYes } from '../../js/ask.js';
 
 const WATER_TYPES = ['', 'lake', 'reservoir', 'river', 'coastal', 'bay', 'canal'];
 const MAX_UPLOAD = 5;
@@ -28,6 +29,68 @@ function coords(spot) {
 
 export function safeImageUrl(url) {
   return typeof url === 'string' && /^https:\/\/firebasestorage\.googleapis\.com\/[^\s"'<>]+$/i.test(url) ? url : '';
+}
+
+/* What a paddler should know before the drive, one plain form per fact. The server
+   (spotFacts.js) publishes a fact only with a source and the day it was checked. */
+const YESNO = (yes, no) => [['', 'Not said'], ['true', yes], ['false', no]];
+const FACTS = {
+  fees: ['Fees', 'free', YESNO('Free', 'Costs money')], permits: ['Permits', 'required', YESNO('Needed', 'Not needed')],
+  motorized: ['Motor boats', 'level', [['', 'Not said'], ['none', 'None'], ['limited', 'Limited'], ['mixed', 'Mixed traffic']]],
+  launch: ['Where to put in', 'type', [['', 'Not said'], ['beach', 'Beach'], ['ramp', 'Ramp'], ['dock', 'Dock'], ['shore', 'Shore'], ['steps', 'Steps']]],
+  rentals: ['Rentals', 'onSite', YESNO('On site', 'Not on site')], dogs: ['Dogs', 'allowed', [['', 'Not said'], ['yes', 'Allowed'], ['restricted', 'With limits'], ['no', 'Not allowed']]],
+  season: ['Season'], parking: ['Parking details']
+};
+const MAX_HAZARDS = 5;
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+function sourced(at, f, choice) {
+  const v = f || {};
+  return `<label class="se-wide">What to say<textarea name="${at}.summary" rows="2" maxlength="600">${escapeHtml(v.summary || '')}</textarea></label>
+    ${choice ? `<label>In short<select name="${at}.${choice[0]}">${choice[1].map(([val, label]) => `<option value="${val}"${String(v[choice[0]] ?? '') === val ? ' selected' : ''}>${label}</option>`).join('')}</select></label>` : ''}
+    <label>Day it was checked<input name="${at}.checked" type="date" max="${today()}" value="${escapeHtml(v.checked || '')}"></label>
+    <label class="se-wide">Where it says so<input name="${at}.source" type="url" maxlength="500" placeholder="https://" value="${escapeHtml(v.source || '')}"></label>`;
+}
+
+function closureFields(status) {
+  return `<fieldset class="se-wide se-set"><legend>Open or closed</legend><div class="se-grid">
+    <label>Right now<select name="c.state"><option value="open"${status ? '' : ' selected'}>Open</option><option value="closed"${status ? ' selected' : ''}>Closed: hide its Paddle Score everywhere</option></select></label>
+    <label class="se-closed">Closed until, if known<input name="c.until" type="date" value="${escapeHtml(status?.until || '')}"></label>
+    <div class="se-closed se-grid se-wide">${sourced('c', status)}</div></div></fieldset>`;
+}
+
+function factFields(facts) {
+  const f = facts || {}, hazards = f.hazards || [];
+  const one = (at, title, v, choice) => `<details class="se-fact"><summary><strong>${title}</strong><span>${v ? escapeHtml(v.summary) : 'Nothing said'}</span></summary><div class="se-grid">${sourced(at, v, choice)}</div></details>`;
+  return `<fieldset class="se-wide se-set"><legend>Know before you go</legend><p class="se-hint">Each one needs a source and the day it was checked. Clear the words to take one off the page.</p>
+    ${Object.entries(FACTS).map(([k, [title, prop, options]]) => one(`f.${k}`, title, f[k], prop && [prop, options])).join('')}
+    ${Array.from({ length: Math.min(MAX_HAZARDS, hazards.length + 1) }, (_, i) => one(`f.hazards.${i}`, hazards[i] ? `Hazard ${i + 1}` : 'Add a hazard', hazards[i])).join('')}</fieldset>`;
+}
+
+/** Back into the server's shape. Anything a fact carries that has no box here (its quote, its feed) is kept. */
+function collectFacts(fd, before, closedBefore) {
+  const read = (at, old, prop) => {
+    const get = (k) => String(fd.get(`${at}.${k}`) ?? '').trim();
+    const summary = get('summary');
+    if (!summary) return null;
+    const source = get('source'), checked = get('checked');
+    if (!/^https:\/\/\S+\.\S+/.test(source)) return { error: 'Add the web page that says so, starting with https://.', field: `${at}.source` };
+    if (!checked) return { error: 'Add the day it was checked.', field: `${at}.checked` };
+    const out = { ...(old || {}), summary, source, checked };
+    if (prop) { const v = get(prop); out[prop] = v === '' ? null : v === 'true' ? true : v === 'false' ? false : v; }
+    return out;
+  };
+  const facts = {}, hazards = [];
+  for (const [k, [, prop]] of Object.entries(FACTS)) { const v = read(`f.${k}`, before?.[k], prop); if (v?.error) return v; if (v) facts[k] = v; }
+  for (let i = 0; i < MAX_HAZARDS; i++) { const v = read(`f.hazards.${i}`, before?.hazards?.[i]); if (v?.error) return v; if (v) hazards.push(v); }
+  let status = null;
+  if (fd.get('c.state') === 'closed') {
+    status = read('c', closedBefore);
+    if (!status) return { error: 'Say why it is closed.', field: 'c.summary' };
+    if (status.error) return status;
+    status.state = 'closed'; status.until = String(fd.get('c.until') || '') || null;
+  }
+  return { facts: Object.keys(facts).length || hazards.length ? { ...facts, hazards } : null, status };
 }
 
 /** HTML for the editor form. `spot` is an admin-shaped spot payload. */
@@ -53,7 +116,7 @@ export function renderEditor(spot) {
   }).join('');
 
   return `
-    <form class="se-editor" data-se-id="${jsAttr(spot.id)}" novalidate>
+    <form class="se-editor" data-se-id="${jsAttr(spot.id)}" data-facts="${escapeHtml(JSON.stringify(spot.facts || null))}" data-status="${escapeHtml(JSON.stringify(spot.status || null))}" novalidate>
       <div class="se-grid">
         <label>Name
           <input name="title" type="text" maxlength="120" value="${escapeHtml(spot.title || spot.lakeName || '')}" required>
@@ -102,17 +165,7 @@ export function renderEditor(spot) {
         ${spot.communitySubmission && spot.submissionStatus === 'validated' ? `<label class="se-wide">Added by <span class="se-hint">Shown on the lake&rsquo;s page. Clear it if the person asks to be taken off.</span>
           <input name="addedByName" type="text" maxlength="40" autocomplete="off" value="${escapeHtml(spot.addedByName || '')}" data-orig="${escapeHtml(spot.addedByName || '')}">
         </label>` : ''}
-        <details class="se-wide se-advanced"${spot.status || spot.facts ? ' open' : ''}>
-        <summary>Advanced: closure &amp; know-before-you-go <span class="se-hint">JSON, optional. Leave empty if unsure</span></summary>
-        <div class="se-grid">
-        <label class="se-wide">Closure <span class="se-hint">JSON or empty. {"state":"closed","summary":…,"source":"https://…","checked":"YYYY-MM-DD"} hides the live score on every surface</span>
-          <textarea name="status" rows="3" spellcheck="false" class="se-json">${escapeHtml(spot.status ? JSON.stringify(spot.status, null, 1) : '')}</textarea>
-        </label>
-        <label class="se-wide">Know before you go <span class="se-hint">JSON: fees, permits, motorized, launch, rentals, dogs, season, parking, hazards[]. Every fact needs summary, an https source and a checked date</span>
-          <textarea name="facts" rows="8" spellcheck="false" class="se-json">${escapeHtml(spot.facts ? JSON.stringify(spot.facts, null, 1) : '')}</textarea>
-        </label>
-        </div>
-        </details>
+${closureFields(spot.status)}${factFields(spot.facts)}
       </div>
 
       <div class="se-photos-head">
@@ -127,14 +180,13 @@ export function renderEditor(spot) {
 
       <div class="se-actions">
         <span class="se-status" data-se="status" aria-live="polite"></span>
-        <button type="button" class="btn btn-secondary btn-sm" data-se="warm">Recompute score</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-se="warm">Work out the score again</button>
         <button type="submit" class="btn btn-primary" data-se="save">Save changes</button>
       </div>
     </form>
   `;
 }
 
-const JSON_LABEL = { facts: 'Know before you go', status: 'Closure' };
 
 /** Show a message next to the field it is about, open its section, and focus it. */
 function fieldError(form, name, msg) {
@@ -151,22 +203,15 @@ function fieldError(form, name, msg) {
   field.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
-/**
- * Read the form into a PATCH body. Returns { patch } or { error, field }.
- * macOS and iOS turn typed quotes into curly ones, which made hand-typed JSON
- * fail every time; they are straightened before parsing.
- */
+/** Read the form into a PATCH body. Returns { patch } or { error, field }. */
 export function collectPatch(form) {
   const fd = new FormData(form);
   const patch = {};
   ['title', 'city', 'region', 'country', 'launchHint', 'text', 'parkingAvl', 'restroomsAvl', 'youtubeURL', 'waterType']
     .forEach(k => { patch[k] = String(fd.get(k) ?? '').trim(); });
-  for (const k of ['facts', 'status']) {
-    const raw = String(fd.get(k) ?? '').trim().replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'");
-    if (!raw) { patch[k] = null; continue; }
-    try { patch[k] = JSON.parse(raw); }
-    catch (err) { return { field: k, error: `${JSON_LABEL[k]} is not valid JSON (${err.message}). Fix it or clear the box.` }; }
-  }
+  const made = collectFacts(fd, JSON.parse(form.dataset.facts || 'null'), JSON.parse(form.dataset.status || 'null'));
+  if (made.error) return made;
+  patch.facts = made.facts; patch.status = made.status;
   const lat = String(fd.get('lat') || '').trim();
   const lng = String(fd.get('lng') || '').trim();
   if (lat || lng) {
@@ -214,7 +259,7 @@ export function bindEditor(root, { onChange } = {}) {
 
   // Anything typed or picked marks the form unsaved, so Approve can save it
   // first instead of publishing the old values.
-  const markDirty = (e) => { if (!e.target.closest('[data-se="add-photos"]')) form.dataset.dirty = '1'; };
+  const markDirty = (e) => { if (e.target.closest('[data-se="add-photos"]')) return; form.dataset.dirty = '1'; form.querySelectorAll('.se-field-err').forEach((x) => x.remove()); setStatus('Not saved yet.'); };
   form.addEventListener('input', markDirty);
   form.addEventListener('change', markDirty);
 
@@ -244,9 +289,10 @@ export function bindEditor(root, { onChange } = {}) {
     try {
       const spot = await patchSpot(id, patch);
       form.dataset.dirty = '';
-      setStatus(spot.paddleScore?.warmed ? 'Saved. Score recomputed.' : 'Saved.', 'ok');
-      showSuccess('Spot updated.');
-      if (onChange) onChange(spot.spot);
+      const live = spot.spot?.isPublic ? 'Paddling Out shows it now.' : 'It is hidden, so Paddling Out does not show it.';
+      const text = `${patch.title} is saved. ${live}${spot.paddleScore?.warmed ? ' Its score was worked out again.' : ''}`;
+      if (onChange) await onChange(spot.spot);
+      showSuccess(text);
     } catch (err) {
       setStatus(err.message, 'err');
       showError(err.message);
@@ -264,7 +310,7 @@ export function bindEditor(root, { onChange } = {}) {
     try {
       const result = await addPhotos(id, files);
       setStatus(`Added ${result.added.length}.`, 'ok');
-      showSuccess('Photos added.');
+      showSuccess(`${result.added.length} photo${result.added.length === 1 ? '' : 's'} added.`);
       await refresh();
     } catch (err) {
       setStatus(err.message, 'err');
@@ -278,7 +324,7 @@ export function bindEditor(root, { onChange } = {}) {
     const del = e.target.closest('[data-se="del-photo"]');
     if (del) {
       e.preventDefault();
-      if (!window.confirm('Remove this photo? This cannot be undone.')) return;
+      if (!(await askYes('Remove this photo?', { body: 'This cannot be undone.', ok: 'Remove', danger: true }))) return;
       busy(true); setStatus('Removing photo…');
       try {
         await deletePhoto(id, del.dataset.path);
@@ -298,7 +344,7 @@ export function bindEditor(root, { onChange } = {}) {
       busy(true); setStatus('Computing score…');
       try {
         const r = await warmScore(id);
-        setStatus(r.warmed ? `Score cached: ${Number(r.rating).toFixed(1)}` : `No score: ${r.reason || 'unavailable'}`, r.warmed ? 'ok' : 'err');
+        setStatus(r.warmed ? `Paddle Score: ${Number(r.rating).toFixed(1)}` : `No score: ${r.reason || 'unavailable'}`, r.warmed ? 'ok' : 'err');
         await refresh();
       } catch (err) {
         setStatus(err.message, 'err');

@@ -5,7 +5,7 @@
 
 import { STATE, utils, ui, switchView } from '../../js/kortex-core.js';
 import { apiFetch } from '../../js/config.js';
-
+import { askYes } from '../../js/ask.js';
 const LINK_LIMIT = 250;
 
 const FILTER_STATE = {
@@ -1072,7 +1072,7 @@ async function bulkSetGroupEnabled(groupKey, enabled) {
   }
 
   const action = enabled ? 'enable' : 'disable';
-  const confirmed = confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} ${targets.length} link${targets.length === 1 ? '' : 's'} in "${group.label}"?`);
+  const confirmed = await askYes(`${enabled ? 'Turn on' : 'Turn off'} ${targets.length} link${targets.length === 1 ? '' : 's'}?`, { body: `In “${group.label}”.${enabled ? '' : ' Anyone who opens one sees that it is off.'}`, ok: enabled ? 'Turn on' : 'Turn off', danger: !enabled });
   if (!confirmed) return;
 
   try {
@@ -1086,7 +1086,7 @@ async function bulkSetGroupEnabled(groupKey, enabled) {
     if (failureCount > 0) {
       utils.showToast(`${successCount} link${successCount === 1 ? '' : 's'} updated, ${failureCount} failed`, 'warning', 5000);
     } else {
-      utils.showSuccess(`${group.label} ${enabled ? 'enabled' : 'disabled'} successfully`);
+      utils.showSuccess(`${targets.length} link${targets.length === 1 ? ' is' : 's are'} ${enabled ? 'on' : 'off'} in “${group.label}”.`);
     }
 
     await loadLinks();
@@ -1106,7 +1106,7 @@ async function bulkSetSelectedGroupsEnabled(enabled) {
   }
 
   const action = enabled ? 'enable' : 'disable';
-  const confirmed = confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} ${targets.length} link${targets.length === 1 ? '' : 's'} across ${groups.length} campaign${groups.length === 1 ? '' : 's'}?`);
+  const confirmed = await askYes(`${enabled ? 'Turn on' : 'Turn off'} ${targets.length} link${targets.length === 1 ? '' : 's'}?`, { body: `Across ${groups.length} group${groups.length === 1 ? '' : 's'}.`, ok: enabled ? 'Turn on' : 'Turn off', danger: !enabled });
   if (!confirmed) return;
 
   try {
@@ -1122,7 +1122,7 @@ async function bulkSetSelectedGroupsEnabled(enabled) {
     if (failureCount > 0) {
       utils.showToast(`${successCount} link${successCount === 1 ? '' : 's'} updated, ${failureCount} failed`, 'warning', 5000);
     } else {
-      utils.showSuccess(`${groups.length} campaign${groups.length === 1 ? '' : 's'} ${enabled ? 'enabled' : 'disabled'} successfully`);
+      utils.showSuccess(`${targets.length} link${targets.length === 1 ? ' is' : 's are'} ${enabled ? 'on' : 'off'}.`);
     }
 
     await loadLinks();
@@ -1160,13 +1160,13 @@ export async function toggleLink(code) {
   const newStatus = !link.enabled;
   const action = newStatus ? 'enable' : 'disable';
 
-  if (!confirm(`${action.charAt(0).toUpperCase() + action.slice(1)} link "${code}"?`)) {
+  if (!(await askYes(`${action === 'enable' ? 'Turn on' : 'Turn off'} ${code}?`, { body: action === 'enable' ? 'It opens again straight away.' : 'Anyone who opens it sees that it is off.', ok: action === 'enable' ? 'Turn on' : 'Turn off', danger: action !== 'enable' }))) {
     return;
   }
 
   try {
     await setLinkEnabled(code, newStatus);
-    utils.showSuccess(`✅ Link "${code}" ${action}d successfully`);
+    utils.showSuccess(`${code} is ${action === 'enable' ? 'on. It opens now.' : 'off. Anyone who opens it is told so.'}`);
     await loadLinks();
   } catch (err) {
     utils.showError(err.message);
@@ -1177,7 +1177,7 @@ export async function toggleLink(code) {
  * Delete link
  */
 export async function deleteLink(code) {
-  if (!confirm(`⚠️ Delete link "${code}"?\n\nThis action cannot be undone.`)) {
+  if (!(await askYes(`Delete ${code}?`, { body: 'Every printed code for it stops working. This cannot be undone.', ok: 'Delete link', danger: true }))) {
     return;
   }
 
@@ -1193,7 +1193,7 @@ export async function deleteLink(code) {
       throw new Error(data.error || 'Failed to delete link');
     }
 
-    utils.showSuccess(`✅ Link "${code}" deleted successfully`);
+    utils.showSuccess(`${code} is deleted.`);
     await loadLinks();
   } catch (err) {
     utils.showError(err.message);

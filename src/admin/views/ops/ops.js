@@ -17,7 +17,7 @@
 import { apiFetch } from '../../js/config.js';
 import { escapeHtml, showSuccess, showError } from '../../js/utils.js';
 import * as router from '../../js/router.js';
-
+import { askText } from '../../js/ask.js';
 const esc = (v) => escapeHtml(v == null ? '' : String(v));
 let root = null;
 const state = { review: null, appeals: null, reports: null, support: null, tenants: null, alerts: null, health: null, caps: null, errors: {} };
@@ -203,21 +203,21 @@ async function load() {
 
 async function act(btn) {
   const a = btn.dataset.act, code = btn.dataset.code, id = btn.dataset.id;
-  const ask = (q) => { const v = window.prompt(q); return v === null ? null : v.trim(); };
+  const ask = (title, o = {}) => askText(title, { ok: 'Save', ...o });
   try {
     btn.disabled = true;
     if (a === 'open') { router.navigate('link-detail', code); return; }
     if (a === 'approve') { await call(`/kortex/review/${encodeURIComponent(code)}/approve`, 'POST', {}); showSuccess(`${code} is live.`); }
-    if (a === 'block') { const reason = ask(`Block ${code}. Reason (shown in the audit log):`); if (reason === null) return; await call(`/kortex/review/${encodeURIComponent(code)}/block`, 'POST', { reason }); showSuccess(`${code} blocked.`); }
+    if (a === 'block') { const reason = await ask(`Block ${code}?`, { hint: 'Kept in the log.', ok: 'Block', danger: true }); if (reason === null) return; await call(`/kortex/review/${encodeURIComponent(code)}/block`, 'POST', { reason }); showSuccess(`${code} blocked.`); }
     if (a === 'approve-appeal') { await call(`/kortex/review/${encodeURIComponent(code)}/approve`, 'POST', {}); await call(`/kortex/appeals/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: 'Approved after appeal' }); showSuccess(`${code} is live; appeal resolved.`); }
-    if (a === 'resolve-appeal') { const note = ask('Resolution note (the owner may be told this):'); if (note === null) return; await call(`/kortex/appeals/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: note }); showSuccess('Appeal resolved.'); }
-    if (a === 'resolve-report') { const note = ask('Resolution (kept with the report):'); if (note === null) return; await call(`/kortex/reports/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: note }); showSuccess('Report resolved.'); }
-    if (a === 'resolve-support') { const note = ask('Outcome note:'); if (note === null) return; await call(`/kortex/support/${encodeURIComponent(id)}/resolve`, 'POST', { note }); showSuccess('Request resolved.'); }
-    if (a === 'kill') { const reason = ask(`Switch off workspace ${id}? Every one of its links stops within a minute. Reason:`); if (reason === null) return; await call(`/kortex/tenants/${encodeURIComponent(id)}/kill`, 'POST', { reason }); showSuccess(`${id} switched off.`); }
+    if (a === 'resolve-appeal') { const note = await ask('Resolve this appeal?', { label: 'Note', hint: 'The owner may be told this.', ok: 'Resolve' }); if (note === null) return; await call(`/kortex/appeals/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: note }); showSuccess('Appeal resolved.'); }
+    if (a === 'resolve-report') { const note = await ask('Resolve this report?', { label: 'What you decided', hint: 'Kept with the report.', ok: 'Resolve' }); if (note === null) return; await call(`/kortex/reports/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: note }); showSuccess('Report resolved.'); }
+    if (a === 'resolve-support') { const note = await ask('Close this request?', { label: 'What happened', ok: 'Close request' }); if (note === null) return; await call(`/kortex/support/${encodeURIComponent(id)}/resolve`, 'POST', { note }); showSuccess('Request resolved.'); }
+    if (a === 'kill') { const reason = await ask(`Switch off ${id}?`, { body: 'Every one of its links stops within a minute.', ok: 'Switch off', danger: true }); if (reason === null) return; await call(`/kortex/tenants/${encodeURIComponent(id)}/kill`, 'POST', { reason }); showSuccess(`${id} switched off.`); }
     if (a === 'kill-id' || a === 'restore-id') {
       const form = btn.closest('form'); const wid = (form.querySelector('[name="id"]').value || '').trim();
       if (!wid) { showError('Enter a workspace id.'); return; }
-      if (a === 'kill-id') { const reason = ask(`Switch off ${wid}? Reason:`); if (reason === null) return; await call(`/kortex/tenants/${encodeURIComponent(wid)}/kill`, 'POST', { reason }); showSuccess(`${wid} switched off.`); }
+      if (a === 'kill-id') { const reason = await ask(`Switch off ${wid}?`, { body: 'Every one of its links stops within a minute.', ok: 'Switch off', danger: true }); if (reason === null) return; await call(`/kortex/tenants/${encodeURIComponent(wid)}/kill`, 'POST', { reason }); showSuccess(`${wid} switched off.`); }
       else { await call(`/kortex/tenants/${encodeURIComponent(wid)}/restore`, 'POST', {}); showSuccess(`${wid} restored.`); }
     }
     if (a === 'job') {

@@ -7,6 +7,7 @@ import * as R from '../../js/store-report.js';
 import * as S from './shared.js';
 import * as router from '../../js/router.js';
 import { satireFor } from '/js/store-satire.js';
+import { askYes } from '../../js/ask.js';
 const { esc, money, plural } = K;
 
 const TABS = { details: 'Details', media: 'Variants and photos', preview: 'Store preview', performance: 'Performance', history: 'History' };
@@ -260,7 +261,7 @@ function onClick(e) {
   const rp = t('[data-replace]'); if (rp) { choose(Number(rp.dataset.replace)); return; }
   if (t('[data-add-photo]')) { choose(); return; }
   const ph = t('[data-phone]'); if (ph) { phone = Boolean(ph.dataset.phone); body(); return; }
-  if (t('[data-cancel]')) { if (window.confirm('Drop these changes? What is saved stays as it is.')) { const had = draftVersion; reset(); draftVersion = null; note = null; if (had) K.call(S.pathOf(id, '/draft'), { method: 'DELETE' }).catch(() => say('warn', 'Your edits are gone from this page, but the saved draft could not be removed.')); all(); } return; }
+  if (t('[data-cancel]')) { askYes('Drop these changes?', { body: 'What is saved stays as it is.', ok: 'Drop changes', danger: true }).then((yes) => { if (!yes) return; const had = draftVersion; reset(); draftVersion = null; note = null; if (had) K.call(S.pathOf(id, '/draft'), { method: 'DELETE' }).catch(() => say('warn', 'Your edits are gone from this page, but the saved draft could not be removed.')); all(); }); return; }
   if (t('[data-draft]')) { saveDraft(); return; }
   if (t('[data-publish]')) { if (review) publish(); else { review = true; bar(); root.querySelector('#pe-review').focus(); } return; }
   if (t('[data-clash-go]')) {
@@ -329,7 +330,7 @@ export async function init(STATE) {
     window.addEventListener('beforeunload', warn);
     window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'kaayko-preview-ready' && e.source === root.querySelector('#pe-frame')?.contentWindow) feedPreview(); });
   }
-  router.setLeaveGuard(() => { const r = router.current(); if ((r.view === 'product' && r.param === id) || !(dirty() || uploads)) return false; if (!window.confirm('Leave without publishing? Changes you have not saved as a draft will be lost.')) return true; reset(); return false; });
+  router.setLeaveGuard({ unsaved: () => { const r = router.current(); return !(r.view === 'product' && r.param === id) && Boolean(dirty() || uploads); }, drop: reset, body: 'Your changes to this product are not published or saved as a draft. They will be lost.' });
   if (!same2 || !dirty()) { reset(); id = STATE.routeParam; d = null; hist = rep = usual = note = restoring = null; draftVersion = null; saving = false; uploads = 0; }
   root.innerHTML = `<div class="sk"><p><a class="sk-link" href="#/products" data-back-link>← Products</a></p><div id="pe-head">${K.skeleton('Reading the product…')}</div><div id="pe-copy"></div><nav class="sk-seg" id="pe-tabs" aria-label="Product" style="margin-bottom:16px"></nav><div id="pe-body"></div><div class="pe-bar" id="pe-bar" hidden></div></div>`;
   if (STATE.previousHash) { const a = root.querySelector('[data-back-link]'); a.href = STATE.previousHash; a.textContent = `← ${STATE.previousName}`; }
