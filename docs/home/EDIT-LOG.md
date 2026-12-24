@@ -22,6 +22,8 @@ checked, and how to undo it.
   turn over to the exact prompt, with Copy the prompt and Copy the command. The essays and
   the test and speed figures are gone; the FLUX.1 [dev] "shown and not sold" line stays.
   Footer is the brand one, like About. The sitemap lists `/forge` only.
+- **kaay.store:** later the same day, `/forge` and `/forge-gallery` there redirect (301) to
+  `kaayko.com/forge`, so there is one Forge page.
 - **To undo:** revert this commit, deploy.
 
 ## 2026-12-24 · About: the same four services as the home page, 60% fewer words

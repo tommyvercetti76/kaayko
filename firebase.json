@@ -1021,6 +1021,26 @@
       ],
       "redirects": [
         {
+          "source": "/forge",
+          "destination": "https://kaayko.com/forge",
+          "type": 301
+        },
+        {
+          "source": "/forge.html",
+          "destination": "https://kaayko.com/forge",
+          "type": 301
+        },
+        {
+          "source": "/forge-gallery",
+          "destination": "https://kaayko.com/forge",
+          "type": 301
+        },
+        {
+          "source": "/forge-gallery.html",
+          "destination": "https://kaayko.com/forge",
+          "type": 301
+        },
+        {
           "source": "/gtavi",
           "destination": "https://kaay.link/gtavi",
           "type": 302
