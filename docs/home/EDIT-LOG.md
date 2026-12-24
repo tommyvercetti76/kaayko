@@ -10,6 +10,24 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · About: the same four services as the home page, 60% fewer words
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026 (kaayko.com only)
+- **Why:** Rohan: "About has too many words, shows options that we don't show on home page.
+  Cut it down by 50%, show for true services we offer and do not be AI slop in writing."
+- **What:** `src/about.html`, about 357 words to 142. Paddling Out, Forge, kaay.link and Store,
+  in the home cards' order, each with its name, what it does, and one button. The Store
+  section is no longer behind the `store` switch. Gone: Stories, the "Why" questions, the
+  notes, and the extra links (Methodology, Scouts, Add a spot, the Forge code, Take a card).
+  The life jacket line, the live scores and the Forge pictures stay. Descriptions and
+  JSON-LD name the same four.
+- **Keep it so:** say what a thing is and does. No aphorisms, no rhetorical questions. If a
+  home card is added or removed, change this page too.
+- **Stories:** the pages are still up at `/stories` and in the sitemap, but nothing on the
+  home page or About links to them now.
+- **To undo:** revert this commit, deploy.
+
 ## 2026-12-24 · Privacy: the Key Point is accurate, and Kortex is kaay.link
 
 - **Commit:** the commit carrying this entry

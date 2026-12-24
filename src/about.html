@@ -11,20 +11,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <title>About — Kaayko</title>
-  <meta name="description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change." />
+  <meta name="description" content="Kaayko makes Paddling Out (paddling forecasts), Forge (AI art software for Mac), kaay.link (QR codes you can change) and the Kaayko Store (printed to order)." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://kaayko.com/about" />
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaayko.com/about">
   <meta property="og:title" content="About — Kaayko">
-  <meta property="og:description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change.">
+  <meta property="og:description" content="Kaayko makes Paddling Out (paddling forecasts), Forge (AI art software for Mac), kaay.link (QR codes you can change) and the Kaayko Store (printed to order).">
   <meta property="og:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
   <meta property="og:site_name" content="Kaayko">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="About — Kaayko">
-  <meta name="twitter:description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change.">
+  <meta name="twitter:description" content="Kaayko makes Paddling Out (paddling forecasts), Forge (AI art software for Mac), kaay.link (QR codes you can change) and the Kaayko Store (printed to order).">
   <meta name="twitter:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
 
   <script type="application/ld+json">
@@ -36,7 +36,7 @@
       "@id": "https://kaayko.com/about#page",
       "name": "About Kaayko",
       "url": "https://kaayko.com/about",
-      "description": "Paddling Out, Stories, Forge and kaay.link: the question behind each one, and where to write to Kaayko.",
+      "description": "What Kaayko makes: Paddling Out, Forge, kaay.link and the Store. How to contact Kaayko.",
       "mainEntity": {
         "@id": "https://kaayko.com/#founder"
       },
@@ -57,7 +57,7 @@
       "name": "Rohan Ramekar",
       "url": "https://kaayko.com/about",
       "email": "help@kaayko.com",
-      "description": "Builds and maintains Kaayko — Paddling Out, Stories, Forge and kaay.link — solo.",
+      "description": "Builds and maintains Kaayko — Paddling Out, Forge, kaay.link and the Store — solo.",
       "worksFor": {
         "@id": "https://kaayko.com/#organization"
       },
@@ -109,10 +109,9 @@
     .plate { display: block; aspect-ratio: 7 / 8; overflow: hidden; border-radius: var(--r-lg); background: #fdfbe9; }
     .plate img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
     .words { display: flex; flex-direction: column; align-items: flex-start; }
-    h2 { font-size: clamp(1.9rem, 4.1vw, 3.35rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; text-wrap: balance; }
-    h2 .name { margin-bottom: 0.85rem; }
-    .answer { max-width: 46ch; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.0625rem, 1.35vw, 1.1875rem); text-wrap: pretty; }
-    .note { max-width: 46ch; margin-top: 1.9rem; color: var(--muted); font-size: 0.95rem; line-height: 1.55; text-wrap: pretty; }
+    h1 .big { margin-left: -0.062em; font-size: 27vw; font-size: 31cqw; }
+    h2 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+    .answer { max-width: 30ch; margin-top: 1.25rem; font-size: clamp(1.2rem, 1.75vw, 1.5rem); letter-spacing: -0.012em; line-height: 1.45; text-wrap: pretty; }
 
     /* ── What each one is making right now ── */
     .strip { margin-top: clamp(2.5rem, 5vw, 4rem); }
@@ -134,16 +133,13 @@
     .contact h2 { font-size: 1rem; letter-spacing: -0.005em; color: var(--gold-bright); }
     .mail { display: inline-block; margin: 0.6rem 0 0 -0.03em; padding: 0.25em 0; font-size: clamp(1.75rem, 7.4vw, 5.5rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; text-decoration: none; transition: color 200ms ease; }
     .mail:hover { color: var(--gold-bright); }
-    .contact p { max-width: 46ch; margin-top: 0.75rem; color: var(--muted); }
-    .contact .links { margin-top: 1rem; }
 
     @media (min-width: 640px) { .lakes { grid-auto-columns: 38%; } }
     @media (min-width: 820px) {
       .pair { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 6vw, 5.5rem); }   /* brand.css's two columns */
       .plate { aspect-ratio: 4 / 5; }
-      .words { padding: 0.25rem 0; }
-      .note { margin-top: auto; padding-top: 2rem; }   /* sits on the plate's bottom edge */
-      .lakes { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; overflow: visible; }
+      .words { justify-content: center; }
+        .lakes { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; overflow: visible; }
       .renders { grid-template-columns: repeat(6, 1fr); }
     }
     @media (hover: hover) { .plate:hover img, .renders a:hover img { transform: scale(1.03); } }
@@ -159,23 +155,17 @@
 
   <main class="wrap">
     <div class="open">
-      <h1><span class="name">About Kaayko</span> <span class="big">Why?</span></h1>
-      <p class="lead">Kaayko has answers to questions people are too lazy to ask. These are the questions.</p>
+      <h1><span class="name">About</span> <span class="big">Kaayko</span></h1>
+      <p class="lead">Paddling forecasts, AI art software, QR codes and a store.</p>
     </div>
 
     <section class="piece" id="paddling-out">
       <div class="pair">
         <a class="plate" href="/paddlingout" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/paddlingout.webp" alt="" width="802" height="1200" fetchpriority="high" decoding="async"></a>
         <div class="words">
-          <h2><span class="name">Paddling Out</span> Why are you going out to kayak in a blizzard?</h2>
-          <p class="answer">Knowing is half the paddle. Paddling Out turns the weather on the water into one number from 1&nbsp;to&nbsp;5, three days ahead, so you can look before you drive.</p>
-          <div class="links">
-            <a class="go" href="/paddlingout">Open Paddling Out</a>
-            <a class="more" href="/paddlingout/methodology">Methodology</a>
-            <a class="more" href="/paddlingout/scouts">Kaayko Scouts</a>
-            <a class="more" href="/paddlingout/search?mode=add">Add a spot</a>
-          </div>
-          <p class="note">The number knows the weather. It does not know your skill, your boat or the launch. Wear a life jacket every time.</p>
+          <h2>Paddling Out</h2>
+          <p class="answer">Three-day forecasts for lakes, rivers, bays and beaches, scored from 1&nbsp;to&nbsp;5. The score covers the weather only. Always wear a life jacket.</p>
+          <div class="links"><a class="go" href="/paddlingout">Open Paddling Out</a></div>
         </div>
       </div>
       <div class="strip" id="lakes" hidden>
@@ -184,36 +174,17 @@
       </div>
     </section>
 
-    <section class="piece" id="stories">
-      <div class="pair">
-        <a class="plate" href="/stories" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/stories.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
-        <div class="words">
-          <h2><span class="name">Stories</span> Why does every trip end up as a photo with no story?</h2>
-          <p class="answer">Paddling days written down, one lake a chapter. The open one runs Grand Canyon to Lake Powell in a single day: a sedan stuck in the sand twice, a dust devil, and a reason to keep going.</p>
-          <div class="links">
-            <a class="go" href="/stories">Open Stories</a>
-            <a class="more" href="/stories/never-give-up">Read Never Give Up</a>
-          </div>
-          <p class="note">One chapter of sixteen is open. The rest sit sealed on the contents page, so you can see every lake still to come.</p>
-        </div>
-      </div>
-    </section>
-
     <section class="piece" id="forge">
       <div class="pair">
-        <a class="plate" href="/forge-gallery" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/forge.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
+        <a class="plate" href="/forge" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/forge.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
         <div class="words">
-          <h2><span class="name">Forge</span> Why are you not using local AI to create art?</h2>
-          <p class="answer">Forge is a studio that lives on your own Mac. No account, no subscription, nothing uploaded. It is open source, and it runs offline.</p>
-          <div class="links">
-            <a class="go" href="/forge-gallery">See the gallery</a>
-            <a class="more" href="https://github.com/tommyvercetti76/Forge" rel="noopener noreferrer">Read the code</a>
-          </div>
-          <p class="note">We wrote the passing mark down before a benchmark, missed it, and published the result anyway.</p>
+          <h2>Forge</h2>
+          <p class="answer">Free, open-source software that makes art on your own Mac. It works offline.</p>
+          <div class="links"><a class="go" href="/forge">Open Forge</a></div>
         </div>
       </div>
       <div class="strip">
-        <p class="caption">Rendered on a Mac with FLUX.1-dev</p>
+        <p class="caption">Made with Forge</p>
         <ul class="renders">
           <li><a href="/forge-gallery"><img src="/assets/forge/brown-winged-kingfisher.jpg" alt="Brown-winged Kingfisher" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
           <li><a href="/forge-gallery"><img src="/assets/forge/chinkara.jpg" alt="Chinkara" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
@@ -229,25 +200,20 @@
       <div class="pair">
         <a class="plate" href="https://kaay.link" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/kortex.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
         <div class="words">
-          <h2><span class="name">kaay.link</span> Why does the QR code on a thousand posters go to a dead page?</h2>
-          <p class="answer">Print it once. Point it anywhere. When the plan changes, send the same code somewhere new, years after the ink dried. No account, and you see every scan.</p>
-          <div class="links">
-            <a class="go" href="https://kaay.link" rel="noopener noreferrer">Open kaay.link</a>
-          </div>
-          <p class="note">Ink does not take corrections. We keep the code working. Where it points stays yours to decide.</p>
+          <h2>kaay.link</h2>
+          <p class="answer">Free QR codes and short links. You can change where they go after printing. No account needed.</p>
+          <div class="links"><a class="go" href="https://kaay.link" rel="noopener noreferrer">Open kaay.link</a></div>
         </div>
       </div>
     </section>
 
-    <section class="piece" id="store" data-feature="store">
+    <section class="piece" id="store">
       <div class="pair">
         <a class="plate" href="https://kaay.store/" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/kaayko.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
         <div class="words">
-          <h2><span class="name">Store</span> Why are you not buying this overpriced t-shirt?</h2>
-          <p class="answer">Style your soul. Unique designs on day to day products, printed to order.</p>
-          <div class="links">
-            <a class="go" href="https://kaay.store/" rel="noopener noreferrer">Open the Store</a>
-          </div>
+          <h2>Store</h2>
+          <p class="answer">T-shirts, mugs, magnets, totes and bottles, printed to order.</p>
+          <div class="links"><a class="go" href="https://kaay.store/" rel="noopener noreferrer">Open the Store</a></div>
         </div>
       </div>
     </section>
@@ -256,8 +222,6 @@
     <section class="contact" id="contact">
       <h2>Contact</h2>
       <a class="mail" href="mailto:help@kaayko.com">help@kaayko.com</a>
-      <p>Questions, orders, press or partnerships. One inbox for all of it.</p>
-      <div class="links"><a class="more" href="/">Take a card</a></div>
     </section>
   </main>
 
