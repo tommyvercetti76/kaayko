@@ -78,8 +78,8 @@
   <link rel="dns-prefetch" href="https://api-vwcc5j4qda-uc.a.run.app">
   <!-- The type arrives when it arrives. As a plain stylesheet it held the first paint: with fonts.googleapis.com
        unreachable (a DNS outage, 26 Nov 2026) the page stayed blank until the request timed out. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
   <noscript><style>.feat{display:block!important}.feat-card[hidden]{visibility:visible!important;margin-top:22px}</style></noscript>
 
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/kaaylink/icon-32.png?v=2">
@@ -104,7 +104,7 @@
      the text colour, never gold). A heading is larger and white.
    · Gold means "you can press this". Nothing that cannot be pressed is gold.
    · Italic is for one thing: the hint under a control.
-   · Text is never smaller than 15px; body is 18px (Cormorant runs small).
+   · Text is never smaller than 15px; body is 16px.
    · One column, one left edge: .wrap. Text sits on the plain ground or on
      an opaque plate; nothing decorative passes behind it.
    · Nothing waits for a script or an animation to become visible.
@@ -115,11 +115,11 @@
   --fg:#ede8df; --muted:rgba(237,232,223,.82); --dim:rgba(237,232,223,.66);
   --gold:#cdab6b; --gold-bright:#e6cd92; --gold-ink:#17120a; --gold-line:rgba(205,171,107,.42);
   --danger:#f29384; --danger-line:rgba(242,147,132,.5); --ok:#93d6a4; --err:#f6a195;
-  /* --serif is the TEXT face. It was Cormorant Garamond until 20 Dec 2026 (Rohan: hard to read); it is Inter now, and
-     the old serif is kept for the one big headline only (--head). The name stays so every rule follows. */
-  --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
-  --head:'Cormorant Garamond',Georgia,'Times New Roman',serif;
-  --display:'Bebas Neue',Impact,'Arial Narrow',sans-serif;
+  /* One typeface since 24 Dec 2026 (Rohan: "fix kaay.link for fonts"): Plus Jakarta Sans, as on kaayko.com/about and /forge.
+     --serif and --display are both that face; the names stay so every rule follows. --mono is for keys only. Bebas Neue
+     is loaded for one thing: the preview of a guest's event poster (.iv-prev), which wears the poster's own face. */
+  --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --display:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
   --w:1040px; --gut:16px; --r:6px; --top:56px;
   /* names the shared findings/graphs sheet (kortex-views.css) reads */
@@ -147,20 +147,20 @@ button, input, select, textarea { font:inherit; color:inherit }
 .sec > .lead { margin-bottom:20px }
 
 /* ── type ── */
-h1 { font-family:var(--head); font-weight:600; font-size:clamp(1.7rem,6.2vw,2.5rem); line-height:1.12; letter-spacing:-.005em }
-h2 { font-family:var(--display); font-weight:400; font-size:clamp(1.7rem,4.6vw,2.1rem); line-height:1.05; letter-spacing:.04em; text-transform:uppercase }
+h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.7rem,6.2vw,2.5rem); line-height:1.12; letter-spacing:-.035em}
+h2 { font-family:var(--serif); font-weight:600; font-size:clamp(1.7rem,4.6vw,2.1rem); line-height:1.05; letter-spacing:-.01em; }
 h3 { font-family:var(--serif); font-weight:600; font-size:1.22rem; line-height:1.25 }
 p { max-width:62ch }
 .lead { color:var(--muted); font-size:1.06rem }
 .small { font-size:.94rem; color:var(--muted) }
 .hint { font-size:.9rem; color:var(--dim); line-height:1.4 }
-.label { display:block; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.label { display:block; font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--dim); line-height:1.2; font-weight:600 }
 .mono { font-family:var(--mono); font-size:.92em; letter-spacing:0 }
 strong, b { font-weight:600 }
 
 /* ── things you can press ── */
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 22px; border:1px solid var(--gold); border-radius:var(--r);
-  background:var(--gold); color:var(--gold-ink); font-family:var(--display); font-size:1.06rem; letter-spacing:.07em; text-transform:uppercase; text-decoration:none; cursor:pointer; white-space:nowrap; line-height:1 }
+  background:var(--gold); color:var(--gold-ink); font-family:var(--serif); font-size:1.06rem; letter-spacing:-.01em; text-decoration:none; cursor:pointer; white-space:nowrap; line-height:1; font-weight:600 }
 .btn:hover:not(:disabled) { background:var(--gold-bright); border-color:var(--gold-bright) }
 .btn:disabled { opacity:.45; cursor:default }
 .btn.second { background:transparent; color:var(--gold-bright); border-color:var(--gold-line) }
@@ -177,7 +177,7 @@ button.link { background:none; border:0; min-height:44px; padding:0 2px; font-we
 /* ── the top bar: where you are, and the three other places ── */
 .top { position:sticky; top:0; z-index:100; height:var(--top); background:#070b18; border-bottom:1px solid var(--line-soft) }
 .top-in { height:100%; display:flex; align-items:center; justify-content:space-between; gap:12px }
-.top-brand { font-family:var(--display); font-size:1.4rem; letter-spacing:.12em; text-decoration:none; color:var(--fg); line-height:1; min-height:44px; display:inline-flex; align-items:center; flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap }
+.top-brand { font-family:var(--serif); font-size:1.4rem; letter-spacing:-.02em; text-decoration:none; color:var(--fg); line-height:1; min-height:44px; display:inline-flex; align-items:center; flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap; font-weight:600 }
 .top-nav { display:flex; gap:clamp(4px,2.2vw,18px); align-items:center; flex:none }
 .top-nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 6px; color:var(--muted); text-decoration:none; font-weight:600; font-size:1rem; border-bottom:2px solid transparent; white-space:nowrap }
 .top-nav a:hover { color:#fff }
@@ -188,7 +188,7 @@ button.link { background:none; border:0; min-height:44px; padding:0 2px; font-we
 
 /* ── forms ── */
 .field { margin:0 0 16px; min-width:0 }
-.field-label { display:block; margin-bottom:6px; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); line-height:1.2 }
+.field-label { display:block; margin-bottom:6px; font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--dim); line-height:1.2; font-weight:600 }
 .field-label.say { font-family:var(--serif); font-weight:600; font-size:1rem; letter-spacing:0; text-transform:none; color:var(--fg) }
 .field-input, .field-select { display:block; width:100%; min-height:48px; padding:10px 12px; background:var(--field); border:1px solid var(--line); border-radius:var(--r); color:var(--fg); font-family:var(--serif); font-size:1.06rem; line-height:1.3 }
 .field-input::placeholder { color:var(--dim); opacity:1 }
@@ -219,7 +219,7 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 
 /* ── a choice of one from a few: looks like a switch, not like links ── */
 .seg { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--field) }
-.seg-btn { min-height:48px; padding:6px 8px; background:none; border:0; border-left:1px solid var(--line); cursor:pointer; color:var(--muted); font-family:var(--display); font-size:.94rem; letter-spacing:.06em; text-transform:uppercase; line-height:1.1 }
+.seg-btn { min-height:48px; padding:6px 8px; background:none; border:0; border-left:1px solid var(--line); cursor:pointer; color:var(--muted); font-family:var(--serif); font-size:.94rem; letter-spacing:0; line-height:1.1; font-weight:600 }
 .seg-btn:first-child { border-left:0 }
 .seg-btn:hover { color:#fff }
 .seg-btn.active, .seg-btn[aria-pressed="true"] { background:var(--plate-2); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
@@ -271,8 +271,8 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 /* pricing */
 .plans { display:grid; gap:16px; align-items:stretch }
 .plan { display:flex; flex-direction:column; gap:8px }
-.plan-name { font-family:var(--display); font-size:1.4rem; letter-spacing:.06em; text-transform:uppercase; line-height:1 }
-.plan-price { font-family:var(--display); font-size:2.3rem; letter-spacing:.03em; line-height:1 }
+.plan-name { font-family:var(--serif); font-size:1.4rem; letter-spacing:-.01em; line-height:1; font-weight:600 }
+.plan-price { font-family:var(--serif); font-size:2.3rem; letter-spacing:-.01em; line-height:1; font-weight:600 }
 .plan-price small { font-family:var(--serif); font-size:.94rem; font-weight:500; letter-spacing:0; color:var(--muted) }
 .plan-list { list-style:none; margin:4px 0 12px; display:grid; gap:6px; font-size:.94rem }
 .plan-list li { padding-left:20px; position:relative; color:var(--fg) }
@@ -306,9 +306,9 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .result .qr-frame { width:min(100%,176px); padding:10px }
 .qr-frame img, .qr-frame canvas { width:100%; height:100%; display:block; image-rendering:pixelated }
 .short-line { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; max-width:100% }
-.short-url { font-family:var(--mono); font-size:.94rem; color:#fff; overflow-wrap:anywhere }
+.short-url { font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.94rem; color:#fff; overflow-wrap:anywhere }
 .code-card { border:1px solid var(--gold-line); border-radius:var(--r); background:var(--plate-2); padding:16px; text-align:left }
-.code-label { font-family:var(--display); font-size:1.06rem; letter-spacing:.07em; text-transform:uppercase; color:#fff; line-height:1.1 }
+.code-label { font-family:var(--serif); font-size:1.06rem; letter-spacing:-.01em; color:#fff; line-height:1.1; font-weight:600 }
 .code-value { font-family:var(--mono); font-size:clamp(.78rem,3.3vw,1rem); color:#fff; margin:8px 0 12px; padding:10px 12px; background:var(--field); border:1px dashed var(--gold-line); border-radius:var(--r); overflow-wrap:anywhere; user-select:all; -webkit-user-select:all }
 .code-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px }
 .code-card .note { font-size:.94rem }
@@ -335,12 +335,12 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .link-row:hover { border-color:var(--gold-line); background:var(--plate-2) }
 .link-row > * { min-width:0 }
 .link-title { font-weight:600; font-size:1.06rem; line-height:1.3; overflow-wrap:anywhere }
-.link-sub { font-family:var(--mono); font-size:.86rem; color:var(--dim); overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-top:2px; line-height:1.35 }
-.link-count { text-align:right; font-family:var(--display); font-size:1.4rem; line-height:1; letter-spacing:.03em; white-space:nowrap }
+.link-sub { font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.86rem; color:var(--dim); overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin-top:2px; line-height:1.35 }
+.link-count { text-align:right; font-family:var(--serif); font-size:1.4rem; line-height:1; letter-spacing:-.01em; white-space:nowrap; font-weight:600 }
 .link-count small { display:block; font-family:var(--serif); font-size:.94rem; letter-spacing:0; color:var(--dim); font-weight:500; margin-top:2px }
 .link-row::after { content:'›'; grid-column:3; grid-row:1 / span 2; color:var(--gold); font-size:1.6rem; line-height:1 }
 .link-row { grid-template-columns:minmax(0,1fr) auto auto }
-.st { display:inline-block; font-family:var(--display); font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; padding:2px 8px 1px; border-radius:999px; border:1px solid rgba(147,214,164,.5); color:var(--ok); line-height:1.3; vertical-align:middle; margin-left:8px }
+.st { display:inline-block; font-family:var(--serif); font-size:.86rem; letter-spacing:0; padding:2px 8px 1px; border-radius:999px; border:1px solid rgba(147,214,164,.5); color:var(--ok); line-height:1.3; vertical-align:middle; margin-left:8px; font-weight:600 }
 .st.off { border-color:var(--danger-line); color:var(--danger) }
 .st.wait { border-color:var(--gold-line); color:var(--gold-bright) }
 .ws-block { margin-top:28px; padding-top:20px; border-top:1px solid var(--line-soft) }
@@ -386,11 +386,11 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .mini-list ul { list-style:none; margin-top:6px }
 .mini-list li { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line-soft); color:var(--muted); font-size:.94rem }
 .mini-list li b { color:var(--fg) }
-.mini-list h4 { font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); font-weight:400; margin-top:18px }
+.mini-list h4 { font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--dim); font-weight:600; margin-top:18px }
 .answers { margin:0 0 16px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:var(--plate) }
 .answers h4 { font-family:var(--serif); font-size:1.06rem; font-weight:600; letter-spacing:0; text-transform:none; color:#fff; margin:0 }
 .ans { width:100%; border-collapse:collapse; margin-top:8px; font-size:.94rem }
-.ans th { text-align:left; font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); padding:4px 0; border-bottom:1px solid var(--line) }
+.ans th { text-align:left; font-family:var(--serif); font-weight:600; font-size:.86rem; letter-spacing:0; color:var(--dim); padding:4px 0; border-bottom:1px solid var(--line) }
 .ans td { padding:8px 0; border-bottom:1px solid var(--line-soft) }
 .ans .n { text-align:right; width:5.5em; font-variant-numeric:lining-nums tabular-nums }
 .share-box { margin-top:12px; padding:12px; border:1px dashed var(--gold-line); border-radius:var(--r); background:var(--field) }
@@ -400,7 +400,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .looks { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
 .look { position:relative; display:block }
 .look input { position:absolute; inset:0; opacity:0; cursor:pointer }
-.look span { display:flex; align-items:flex-end; height:56px; padding:6px 8px; font-family:var(--display); font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line); border-radius:var(--r) }
+.look span { display:flex; align-items:flex-end; height:56px; padding:6px 8px; font-family:var(--serif); font-size:.86rem; letter-spacing:0; border:1px solid var(--line); border-radius:var(--r); font-weight:600 }
 .look input:checked + span { outline:3px solid var(--gold-bright); outline-offset:2px }
 .look input:focus-visible + span { outline:3px solid #fff; outline-offset:2px }
 .look-night span { background:radial-gradient(120% 90% at 80% 0%, #25306b, #0a0d1c); color:#f3f1ea }
@@ -415,11 +415,11 @@ details.fold > .fold-in { padding:4px 14px 16px }
 /* ── the shared findings, graphs and tables, set upright and readable here ── */
 .kl .views { margin-top:14px }
 .kl .views-nav { display:inline-grid; grid-auto-flow:column; grid-auto-columns:minmax(96px,1fr); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--field); margin-bottom:12px; gap:0 }
-.kl .views-nav button { min-height:44px; padding:4px 14px; background:none; border:0; border-left:1px solid var(--line); border-radius:0; color:var(--muted); font-family:var(--display); font-style:normal; font-size:.94rem; letter-spacing:.06em; text-transform:uppercase; cursor:pointer }
+.kl .views-nav button { min-height:44px; padding:4px 14px; background:none; border:0; border-left:1px solid var(--line); border-radius:0; color:var(--muted); font-family:var(--serif); font-style:normal; font-size:.94rem; letter-spacing:0; cursor:pointer; font-weight:600 }
 .kl .views-nav button:first-child { border-left:0 }
 .kl .views-nav button[aria-pressed="true"] { background:var(--plate); color:#fff; box-shadow:inset 0 -3px 0 var(--gold) }
 /* column heads are one or two words: small capitals. Titles are sentences: set as sentences, upright, never gold. */
-.kl .k-tables h5, .kl .k-table th { font-family:var(--display); font-style:normal; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--dim) }
+.kl .k-tables h5, .kl .k-table th { font-family:var(--serif); font-style:normal; font-size:.86rem; letter-spacing:0; color:var(--dim); font-weight:600 }
 .kl .graph-grid h5, .kl .ac-section > h5, .kl .ac-empty h5 { font-family:var(--serif); font-style:normal; font-weight:600; font-size:1rem; letter-spacing:0; text-transform:none; color:var(--muted) }
 .kl .ki h5 { color:#fff; font-family:var(--serif); font-style:normal; font-weight:600; font-size:1.06rem; letter-spacing:0; text-transform:none }
 .kl .ki p, .kl .ac-plain, .kl .ac-support, .kl .ac-low, .kl .ac-none, .kl .ac-empty p, .kl .ac-since p, .kl .kq-issue, .kl .kq-empty, .kl .kq-note, .kl .ki-empty { font-style:normal; font-size:.94rem }
@@ -436,7 +436,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 /* the number a bar stands for rides on the bar (the free page asks the shared charts for it), so it never squeezes it */
 .kl .graph-grid .bars.has-n { padding-top:22px; box-sizing:border-box }
 .kl .graph-grid .bars.has-n .bar i { position:relative; flex:none }
-.kl .graph-grid .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
+.kl .graph-grid .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
 .kl .k-tip { font-size:.8rem }
 
 /* ── one link's scans, said plainly (KortexViews.renderPlainScans): numbers, a week of bars, one list per question ── */
@@ -444,7 +444,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ps h4 { font-family:var(--serif); font-weight:600; font-size:1.06rem; color:#fff; margin:0 0 8px; letter-spacing:0; text-transform:none }
 .ps h4 small { font-weight:400; font-size:.9rem; color:var(--dim); margin-left:6px }
 .ps-nums { display:flex; flex-wrap:wrap; gap:8px 28px; margin-bottom:6px }
-.ps-nums b { display:block; font-family:var(--display); font-weight:400; font-size:2.3rem; line-height:1; color:#fff; font-variant-numeric:lining-nums tabular-nums }
+.ps-nums b { display:block; font-family:var(--serif); font-weight:600; font-size:2.3rem; line-height:1; color:#fff; font-variant-numeric:lining-nums tabular-nums }
 .ps-nums div:first-child b { color:var(--gold-bright) }
 .ps-nums span { display:block; margin-top:4px; font-size:.94rem; color:var(--muted) }
 .ps-trend, .ps-ok, .ps-none, .ps-note p { font-size:1rem; color:var(--muted); margin:6px 0 0 }
@@ -454,7 +454,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ps-days .bars.dense { gap:2px }
 .ps-days .bar { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative }
 .ps-days .bar i { display:block; flex:none; width:100%; position:relative; background:linear-gradient(180deg, var(--gold-bright), var(--gold)); border-radius:2px 2px 0 0 }
-.ps-days .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
+.ps-days .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
 .ps-days .bar span { position:absolute; bottom:-20px; font-size:.86rem; color:var(--muted); white-space:nowrap }
 .ps-days .bars.dense .bar span { display:none }
 .ps-days .bars.dense .bar:nth-child(6n+1) span { display:block }
@@ -466,8 +466,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .ps-ask li:last-child { border-bottom:0 }
 .ps-l { grid-area:l; min-width:0; overflow-wrap:anywhere }
 .ps-l small { color:var(--dim); font-size:.86rem; margin-left:4px; white-space:nowrap }
-.ps-ask b { grid-area:n; text-align:right; font-family:var(--mono); font-weight:400; font-size:.94rem; color:var(--fg) }
-.ps-ask em { grid-area:p; text-align:right; font-style:normal; font-family:var(--mono); font-size:.86rem; color:var(--dim) }
+.ps-ask b { grid-area:n; text-align:right; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-weight:400; font-size:.94rem; color:var(--fg) }
+.ps-ask em { grid-area:p; text-align:right; font-style:normal; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.86rem; color:var(--dim) }
 .ps-bar { grid-area:bar; height:6px; background:var(--line-soft); border-radius:3px; overflow:hidden }
 .ps-bar i { display:block; height:100%; background:var(--gold-line); border-radius:3px }
 .ps-ask li.is-top { color:#fff } .ps-ask li.is-top .ps-bar i { background:var(--gold) }
@@ -510,7 +510,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
   .field-row.stack { grid-template-columns:1fr }
 }
 @media (max-width:380px) {
-  .top-brand { font-size:1.2rem; letter-spacing:.08em }
+  .top-brand { font-size:1.2rem; letter-spacing:-.02em}
   .top-nav a { font-size:.94rem; padding:0 3px }
   .seg-btn { font-size:.86rem; letter-spacing:.03em; padding:6px 4px }
 }
@@ -520,7 +520,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 #visitor { background:radial-gradient(900px 420px at 50% -80px, rgba(205,171,107,.13), transparent 70%) }
 .hero { display:block; padding-top:36px }
 .hero-say { position:static; padding:0; max-width:760px; margin:0 auto 24px; text-align:center }
-.hero h1 { font-size:clamp(2.3rem,9.4vw,3.9rem); line-height:1.04; letter-spacing:-.015em; text-wrap:balance }
+.hero h1 { font-size:clamp(2.3rem,9.4vw,3.9rem); line-height:1.04; letter-spacing:-.032em; text-wrap:balance }
 .hero-say .lead { margin-top:12px; font-size:1.12rem; color:var(--gold-bright) }
 .maker { max-width:680px; margin:0 auto; border-radius:18px; border-color:var(--line-soft); box-shadow:0 30px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(205,171,107,.06) }
 .maker .seg { display:flex; width:max-content; max-width:100%; margin:0 auto 18px; padding:4px; gap:2px; border-radius:999px; border-color:var(--line-soft) }
@@ -537,7 +537,7 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .go-row .field-input:focus, .go-row .field-input:focus-visible { outline:0; box-shadow:none }
 .go-row .btn { width:auto; border-radius:10px; padding:10px 18px }
 .opts { border-top:0; margin-top:16px; padding-top:0; gap:8px 10px }
-.opts-say { font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim) }
+.opts-say { font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--dim); font-weight:600 }
 .chips { gap:8px }
 .chip { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; color:var(--fg); font-weight:500; text-decoration:none }
 .chip::before { color:var(--gold); margin-right:2px }
@@ -579,8 +579,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
    It is a picture, never a control: nothing depends on it and it stays still for reduced motion. ── */
 .top-brand { gap:8px; flex:none; overflow:visible }
 .top-nav { min-width:0 }
-@media (max-width:430px) { .top-brand { font-size:1.2rem; letter-spacing:.06em; gap:6px } .top-zeb { width:26px; height:26px } .top-nav { gap:2px } .top-nav a { padding:0 5px; font-size:.94rem } }
-@media (max-width:340px) { .top-brand { font-size:1.06rem; letter-spacing:.04em } .top-nav a { padding:0 4px; font-size:.86rem } }
+@media (max-width:430px) { .top-brand { font-size:1.2rem; letter-spacing:-.02em; gap:6px } .top-zeb { width:26px; height:26px } .top-nav { gap:2px } .top-nav a { padding:0 5px; font-size:.94rem } }
+@media (max-width:340px) { .top-brand { font-size:1.06rem; letter-spacing:-.02em} .top-nav a { padding:0 4px; font-size:.86rem } }
 .top-zeb { width:30px; height:30px; flex:none; display:block }
 .zeb { position:relative; width:clamp(128px,34vw,208px); aspect-ratio:880/775; margin:0 auto 12px; -webkit-tap-highlight-color:transparent }
 .zeb img { display:block; width:100%; height:100% }
@@ -607,15 +607,15 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .how-qr { position:relative; display:block; width:132px; height:132px; overflow:hidden; border-radius:4px }
 .how-qr svg { display:block; width:100%; height:100%; shape-rendering:crispEdges }
 .how-beam { position:absolute; left:0; right:0; top:0; height:26%; background:linear-gradient(180deg,transparent,rgba(205,171,107,.55) 70%,#cdab6b); transform:translateY(-110%); mix-blend-mode:multiply }
-.how-print figcaption { font-family:var(--mono); font-size:.86rem; color:#17120a }
+.how-print figcaption { font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.86rem; color:#17120a }
 .how-arrow svg { display:block; width:48px; height:24px; fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transform:rotate(90deg) }
 .how-goes { display:grid; gap:8px; justify-items:center; width:100%; min-width:0 }
 .how-dest { list-style:none; display:grid; gap:8px; width:100%; max-width:340px }
-.how-dest li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--field); font-family:var(--mono); font-size:.86rem; color:var(--fg); overflow-wrap:anywhere }
-.how-dest li span { flex:none; font-family:var(--display); font-size:.86rem; letter-spacing:.09em; text-transform:uppercase; color:var(--gold-bright); min-width:3.2em }
+.how-dest li { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--field); font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.86rem; color:var(--fg); overflow-wrap:anywhere }
+.how-dest li span { flex:none; font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--gold-bright); min-width:3.2em; font-weight:600 }
 .how-steps { list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:760px; margin:14px auto 0 }
 .how-steps li { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; min-width:0 }
-.how-steps b { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:1px solid var(--gold-line); font-family:var(--display); font-weight:400; font-size:1.06rem; color:var(--gold-bright) }
+.how-steps b { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; border:1px solid var(--gold-line); font-family:var(--serif); font-weight:600; font-size:1.06rem; color:var(--gold-bright) }
 .how-steps span { font-size:1.06rem; line-height:1.2; color:#fff }
 .how-steps small { display:block; margin-top:3px; font-size:.86rem; line-height:1.3; color:var(--dim) }
 @media (min-width:720px) {
@@ -671,11 +671,11 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .v-arrow { flex:none; width:22px; height:2px; background:var(--gold); position:relative }
 .v-arrow::after { content:""; position:absolute; right:0; top:-4px; width:9px; height:9px; border-top:2px solid var(--gold); border-right:2px solid var(--gold); transform:rotate(45deg) }
 .v-stack, .v-rows { display:grid; gap:8px; min-width:0 } .v-rows { width:100%; max-width:330px }
-.v-addr { display:block; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#0b1022; font-family:var(--mono); font-size:.8rem; color:var(--fg); overflow-wrap:anywhere }
+.v-addr { display:block; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#0b1022; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.8rem; color:var(--fg); overflow-wrap:anywhere }
 .v-addr.is-old { color:var(--faint); text-decoration:line-through }
 .v-addr.is-live, .v-row.is-on .v-addr { border-color:var(--gold); background:rgba(205,171,107,.12) }
 .v-row { display:flex; align-items:center; gap:10px; min-width:0 } .v-row .v-addr { flex:1 }
-.v-row b, .v-tags b { flex:none; font-family:var(--display); font-weight:400; font-size:.86rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
+.v-row b, .v-tags b { flex:none; font-family:var(--serif); font-weight:600; font-size:.86rem; letter-spacing:0; color:var(--muted) }
 .v-row > b:first-child { min-width:5.6em }
 .v-bars { display:flex; align-items:flex-end; gap:7px; height:110px } .v-bars.is-small { height:54px; justify-content:center }
 .v-bars i { display:block; width:18px; height:var(--h); border-radius:4px 4px 0 0; background:linear-gradient(180deg,var(--gold-bright),rgba(205,171,107,.35)); transform-origin:50% 100% }
@@ -755,7 +755,7 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .maker-foot a, .ent-in a, .ent-ask .hint a, .foot-in > p a { display:inline-block; padding:13px 6px; margin:-13px -6px }
 
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
-.btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:.09em;
+.btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:0;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
 .btn:hover:not(:disabled) { background:linear-gradient(180deg,#f3e3b8,#d9ba7c); border-color:transparent }
 .btn:active:not(:disabled) { transform:translateY(1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.3) }
@@ -780,7 +780,7 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .case .tag:hover, .case .tag:focus-visible { transform:translateY(-4px) rotate(0); box-shadow:0 30px 60px -22px rgba(205,171,107,.45) }
 .tag-qr { display:block; width:100%; aspect-ratio:1; border-radius:4px; overflow:hidden }
 .tag-qr svg { display:block; width:100%; height:100%; shape-rendering:crispEdges }
-.tag-addr { font-family:var(--mono); font-size:.68rem; line-height:1.2; overflow-wrap:anywhere }
+.tag-addr { font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.68rem; line-height:1.2; overflow-wrap:anywhere }
 @media (min-width:720px) { .cases { gap:28px } .tag { padding:16px 16px 12px } .tag-addr { font-size:.8rem } }
 .plans { grid-template-columns:1fr; max-width:820px; margin:0 auto }
 @media (min-width:820px) { .plans { grid-template-columns:1fr 1fr; align-items:start } }
@@ -800,7 +800,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
   background:repeating-linear-gradient(90deg,#ede8df 0 3px,transparent 3px 7px,#ede8df 7px 9px,transparent 9px 16px,#ede8df 16px 22px,transparent 22px 26px,#ede8df 26px 27px,transparent 27px 33px); opacity:.9 }
 .foot-in { display:grid; gap:14px }
 .foot-brand { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap }
-.foot-mark { font-family:var(--display); font-size:clamp(2.4rem,11vw,4.4rem); letter-spacing:.08em; line-height:.9; color:#fff }
+.foot-mark { font-family:var(--serif); font-size:clamp(2.4rem,11vw,4.4rem); letter-spacing:-.02em; line-height:.9; color:#fff; font-weight:600 }
 .foot nav { display:flex; flex-wrap:wrap; gap:0 22px; margin:0 }
 .foot nav div { display:grid; align-content:start; justify-items:start }
 .foot nav .label { margin-bottom:2px; color:var(--dim) }
@@ -826,7 +826,7 @@ details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .maker.is-live > #result.show { display:contents }
 .maker.is-live .result-top { order:2; display:grid; grid-template-columns:auto auto minmax(0,1fr); grid-template-areas:"qr title title" "qr url url" "qr copy dl" "line line line"; gap:4px 12px; justify-items:start; align-items:center; text-align:left; margin:0 0 14px; padding:12px; border:1px solid var(--line-soft); border-radius:var(--r); background:#0b1022 }
 .maker.is-live .result-top .qr-frame { grid-area:qr; width:104px; padding:6px; align-self:start }
-.maker.is-live .result-top .rs-title { grid-area:title; font-size:1rem; letter-spacing:.06em; color:var(--ok); align-self:end }
+.maker.is-live .result-top .rs-title { grid-area:title; font-size:1rem; letter-spacing:0; color:var(--ok); align-self:end }
 .maker.is-live .result-top .short-line, .maker.is-live .result-top > .btn-row { display:contents }
 .maker.is-live #rs-url { grid-area:url; overflow-wrap:anywhere; min-width:0; font-size:.92rem !important; letter-spacing:0 }
 .maker.is-live #rs-copy-url { grid-area:copy } .maker.is-live #rs-dl-png { grid-area:dl }
@@ -896,8 +896,7 @@ body * { font-style:normal !important }
 .foot nav { gap:0 22px }
 
 /* ══ 20 Dec 2026, evening (Rohan: "fonts are now too basic", "buttons too boxy, not premium at all").
-   Text, labels and buttons are Plus Jakarta Sans; Cormorant stays for the big headline, Bebas only for the
-   wordmark and the footer mark. Every button, the address row and every option is a pill. ══ */
+   Text, labels and buttons are Plus Jakarta Sans; one typeface since 24 Dec 2026, headline and wordmark included. Every button, the address row and every option is a pill. ══ */
 :root { --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif }
 body { font-weight:400 }
 .btn { font-family:var(--serif); font-weight:600; font-size:.98rem; letter-spacing:-.005em; text-transform:none; border-radius:999px; min-height:48px; padding:0 24px; border:0;
@@ -913,7 +912,7 @@ body { font-weight:400 }
 .field-input, .field-select { border-radius:14px }
 .go-row .field-input { border-radius:0 }
 .field-label, .label, .opts-say, .mini-list h4 { font-family:var(--serif); font-weight:600; font-size:.92rem; letter-spacing:0; text-transform:none; color:var(--fg) }
-.code-label { font-family:var(--serif); font-weight:600; font-size:.78rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim) }
+.code-label { font-family:var(--serif); font-weight:600; font-size:.78rem; letter-spacing:0; color:var(--dim) }
 .rs-title, h2 { font-family:var(--serif); font-weight:700; letter-spacing:-.015em; text-transform:none }
 .rs-title { font-size:1.3rem }
 #mk-opts > .chips { display:flex !important; flex-wrap:wrap; gap:8px }
@@ -943,7 +942,7 @@ body { font-weight:400 }
 .rs-name .name-row { display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:999px; background:var(--field); padding:0 16px; min-height:52px }
 .rs-name .name-row:focus-within { border-color:var(--gold) }
 .rs-name .name-pre, .rs-name .name-tag { flex:none; color:var(--muted); font-family:var(--mono); font-size:.92rem }
-.rs-name .name-row .field-input { flex:1 1 auto; min-width:0; border:0; background:none; padding:0 2px; min-height:48px; font-family:var(--mono); font-size:.95rem; box-shadow:none; outline:none }
+.rs-name .name-row .field-input { flex:1 1 auto; min-width:0; border:0; background:none; padding:0 2px; min-height:48px; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.95rem; box-shadow:none; outline:none }
 .rs-name .field-help { margin:8px 0 10px }
 .rs-name .field-help.bad { color:#ffb4a8 } .rs-name .field-help.ok { color:var(--ok) }
 .rs-name .btn-row { display:flex; gap:10px; flex-wrap:wrap }
@@ -958,7 +957,7 @@ body { font-weight:400 }
 .foot { margin-top:56px; padding:0 0 18px }
 .foot-ground { height:8px; margin-bottom:14px }
 .foot-in { display:flex; align-items:center; flex-wrap:wrap; gap:0 22px }
-.foot-mark { font-size:1.35rem; letter-spacing:.1em; line-height:1 }
+.foot-mark { font-size:1.35rem; letter-spacing:-.02em; line-height:1 }
 .foot-by { margin:0 0 0 auto; font-size:.88rem }
 @media (max-width:519px) { .foot-by { margin-left:0; flex-basis:100% } }
 </style>
@@ -971,7 +970,7 @@ body { font-weight:400 }
 <!-- ═══ THE TOP BAR: the brand once, and the three other places ═══ -->
 <header class="top">
   <div class="wrap top-in">
-    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><span class="zc zc-head top-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async"></span>KAAY.LINK</a>
+    <a class="top-brand" href="#make" aria-label="kaay.link, the front page"><span class="zc zc-head top-zeb"><img src="/assets/kaaylink/zebra-head.webp?v=2" alt="" width="30" height="30" decoding="async"></span>kaay.link</a>
     <nav class="top-nav" aria-label="Main">
       <a href="#make" data-nav="make" id="nav-new">New QR</a>
       <a href="#manage" data-nav="manage">My links</a>
@@ -1262,9 +1261,9 @@ body { font-weight:400 }
       <p class="alert success show" id="mg-said" role="status" hidden style="margin-bottom:14px"></p>
       <h2>My links</h2>
             <form id="code-form" autocomplete="off">
+        <label class="field-label" for="mg-code">Your key</label>
         <div class="go-row">
           <div class="field">
-            <label class="field-label" for="mg-code">Your key</label>
             <input class="field-input mono" type="text" id="mg-code" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" maxlength="40">
           </div>
           <button type="submit" class="btn" id="mg-submit">Open</button>
@@ -1273,8 +1272,9 @@ body { font-weight:400 }
       </form>
       <p style="margin-top:14px"><button type="button" class="link" id="mg-lost" aria-expanded="false" aria-controls="recover-form" hidden>Lost your key?</button><span class="hint" id="mg-lost-off">A lost key cannot be recovered: nothing else identifies you. Your QR keeps working.</span></p>
       <form id="recover-form" hidden>
+        <label class="field-label" for="rc-email">Your email</label>
         <div class="go-row">
-          <div class="field"><label class="field-label" for="rc-email">Your email</label><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="field"><input class="field-input" type="email" id="rc-email" autocomplete="email" placeholder="you@example.com"></div>
           <button type="submit" class="btn second">Send a new key</button>
         </div>
         <p class="field-help">The email you attached to your key. We send a new key there. Your old key keeps working until you use the new one. If you never attached one, the key cannot be recovered; that is what keeps your links yours.</p>
@@ -1355,7 +1355,7 @@ body { font-weight:400 }
   <div class="foot-ground" aria-hidden="true"></div>
   <div class="wrap foot-in">
     <div class="foot-brand">
-      <span class="foot-mark">KAAY.LINK</span>
+      <span class="foot-mark">kaay.link</span>
     </div>
     <nav aria-label="Footer">
       <a href="https://kaayko.com/kortex/support">Help</a>
@@ -1369,7 +1369,7 @@ body { font-weight:400 }
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
 <script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261221a"></script>
+<script src="/js/kortex-app.js?v=20261224a"></script>
 <script src="/js/kaaylink-invite.js?v=20261220e"></script>
 </body>
 </html>

@@ -10,10 +10,10 @@
   <meta name="theme-color" content="#060b1e">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     /* A shared report: one link's numbers, read-only, in the same plain shape as the owner's Scans view on kaay.link. */
-    :root { --bg:#070b18; --plate:#0c1226; --field:#060916; --fg:#ede8df; --muted:rgba(237,232,223,.78); --dim:rgba(237,232,223,.62); --faint:rgba(237,232,223,.5); --line:rgba(237,232,223,.18); --line-soft:rgba(237,232,223,.10); --gold:#cdab6b; --gold-bright:#e6cd92; --gold-line:rgba(205,171,107,.42); --warn:#e7ab4b; --serif:'Cormorant Garamond',Georgia,serif; --display:'Bebas Neue',Impact,'Arial Narrow',sans-serif; --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace }
+    :root { --bg:#070b18; --plate:#0c1226; --field:#060916; --fg:#ede8df; --muted:rgba(237,232,223,.78); --dim:rgba(237,232,223,.62); --faint:rgba(237,232,223,.5); --line:rgba(237,232,223,.18); --line-soft:rgba(237,232,223,.10); --gold:#cdab6b; --gold-bright:#e6cd92; --gold-line:rgba(205,171,107,.42); --warn:#e7ab4b; --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; --display:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace }
     *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
     html { -webkit-text-size-adjust:100% }
     html, body { overflow-x:clip }
@@ -25,10 +25,10 @@
     .nav a { color:var(--muted); text-decoration:none; font-weight:600; min-height:44px; display:inline-flex; align-items:center; white-space:nowrap }
     .nav a:hover { color:#fff }
     .nav-zeb { display:block; flex:none; width:30px; height:30px }
-    .nav .nav-back { display:inline-flex; align-items:center; gap:8px; font-family:var(--display); font-weight:400; font-size:1.4rem; letter-spacing:.12em; color:var(--fg) }
+    .nav .nav-back { display:inline-flex; align-items:center; gap:8px; font-family:var(--serif); font-weight:600; font-size:1.4rem; letter-spacing:-.01em; color:var(--fg) }
     main { max-width:880px; margin:0 auto; padding:36px 16px 56px }
     .lead { text-align:center; margin-bottom:26px }
-    .eyebrow { font-family:var(--display); font-size:.86rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-bright); margin-bottom:10px }
+    .eyebrow { font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--gold-bright); margin-bottom:10px; font-weight:600 }
     h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.9rem,6.5vw,2.9rem); line-height:1.08; letter-spacing:-.01em; overflow-wrap:anywhere; text-wrap:balance }
     .sub { color:var(--dim); margin-top:10px; font-size:1rem }
     .plate { background:var(--plate); border:1px solid var(--line-soft); border-radius:18px; padding:22px 18px; box-shadow:0 30px 80px -30px rgba(0,0,0,.8) }
@@ -39,7 +39,7 @@
     .qr-frame { width:96px; height:96px; flex:none; background:#fff; padding:6px; border-radius:8px }
     .qr-frame img { width:100%; height:100%; display:block; image-rendering:pixelated }
     .qr-meta { min-width:0; overflow-wrap:anywhere; color:var(--dim); font-size:.94rem }
-    .qr-meta b { display:block; font-family:var(--mono); font-weight:400; font-size:1rem; color:#fff }
+    .qr-meta b { display:block; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-weight:400; font-size:1rem; color:#fff }
     .tag { display:inline-block; margin-top:6px; font-size:.86rem; color:var(--gold-bright); border:1px solid var(--gold-line); border-radius:999px; padding:2px 10px }
     .note { font-size:.94rem; color:var(--dim); line-height:1.45 }
     .note b { color:var(--fg); font-weight:600 }
@@ -49,7 +49,7 @@
     .ps h4 { font-family:var(--serif); font-weight:600; font-size:1.06rem; color:#fff; margin:0 0 8px }
     .ps h4 small { font-weight:400; font-size:.9rem; color:var(--dim); margin-left:6px }
     .ps-nums { display:flex; flex-wrap:wrap; gap:8px 28px; margin-bottom:6px }
-    .ps-nums b { display:block; font-family:var(--display); font-weight:400; font-size:2.3rem; line-height:1; color:#fff; font-variant-numeric:lining-nums tabular-nums }
+    .ps-nums b { display:block; font-family:var(--serif); font-weight:600; font-size:2.3rem; line-height:1; color:#fff; font-variant-numeric:lining-nums tabular-nums }
     .ps-nums div:first-child b { color:var(--gold-bright) }
     .ps-nums span { display:block; margin-top:4px; font-size:.94rem; color:var(--muted) }
     .ps-trend, .ps-ok { color:var(--muted); margin:6px 0 0 }
@@ -58,7 +58,7 @@
     .ps-days .bars.dense { gap:2px }
     .ps-days .bar { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; position:relative }
     .ps-days .bar i { display:block; flex:none; width:100%; position:relative; background:linear-gradient(180deg, var(--gold-bright), var(--gold)); border-radius:2px 2px 0 0 }
-    .ps-days .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--mono); font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
+    .ps-days .bar .bar-n { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:4px; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.8rem; font-weight:400; font-style:normal; line-height:1; color:var(--muted); white-space:nowrap }
     .ps-days .bar span { position:absolute; bottom:-20px; font-size:.86rem; color:var(--muted); white-space:nowrap }
     .ps-days .bars.dense .bar span { display:none }
     .ps-days .bars.dense .bar:nth-child(6n+1) span { display:block }
@@ -68,8 +68,8 @@
     .ps-ask li { display:grid; grid-template-columns:minmax(0,1fr) 3.2em 2.8em; grid-template-areas:"l n p" "bar bar bar"; gap:4px 8px; align-items:baseline; padding:7px 0 8px; border-bottom:1px solid var(--line-soft); font-size:.98rem; color:var(--muted) }
     .ps-ask li:last-child { border-bottom:0 }
     .ps-l { grid-area:l; min-width:0; overflow-wrap:anywhere }
-    .ps-ask b { grid-area:n; text-align:right; font-family:var(--mono); font-weight:400; font-size:.94rem; color:var(--fg) }
-    .ps-ask em { grid-area:p; text-align:right; font-style:normal; font-family:var(--mono); font-size:.86rem; color:var(--dim) }
+    .ps-ask b { grid-area:n; text-align:right; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-weight:400; font-size:.94rem; color:var(--fg) }
+    .ps-ask em { grid-area:p; text-align:right; font-style:normal; font-family:var(--serif); font-variant-numeric:lining-nums tabular-nums; font-size:.86rem; color:var(--dim) }
     .ps-bar { grid-area:bar; height:6px; background:var(--line-soft); border-radius:3px; overflow:hidden }
     .ps-bar i { display:block; height:100%; background:var(--gold-line); border-radius:3px }
     .ps-ask li.is-top { color:#fff } .ps-ask li.is-top .ps-bar i { background:var(--gold) }

@@ -233,7 +233,7 @@ async function keyCard(code, link, ws) {
   x.fillStyle = '#0a1130'; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(205,171,107,0.7)'; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#ede8df'; x.font = '44px "Bebas Neue", Impact, sans-serif'; x.fillText('KAAY.LINK   ·   YOUR KEY', W / 2, 120);
+  x.fillStyle = '#ede8df'; x.font = '600 38px "Plus Jakarta Sans", sans-serif'; x.fillText('kaay.link   ·   your key', W / 2, 120);
   x.fillStyle = '#ffffff'; x.font = '600 58px ui-monospace, Menlo, Consolas, monospace'; x.fillText(code, W / 2, 250);
   x.fillStyle = 'rgba(237,232,223,0.88)'; x.font = `500 34px ${serif}`;
   const title = link && link.title ? String(link.title).slice(0, 40) : '';
