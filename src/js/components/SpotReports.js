@@ -180,10 +180,17 @@
     if (!host || !spot || !spot.id || String(spot.id).indexOf('custom_') === 0) return;
     var old = document.getElementById('spr-block');
     if (old) old.remove();
+    // Silence here would read as "no reports": say the list could not be read.
+    var unavailable = function () {
+      if (document.getElementById('spr-block')) return;
+      host.insertAdjacentHTML('beforeend', '<div class="kbg-block spr-block" id="spr-block"><h3 class="kbg-title" id="spr-h">Reported by paddlers</h3>' +
+        '<p class="spr-empty">Reports unavailable right now. Hazards may still be present.</p></div>');
+    };
     fetch(apiBase() + '/paddlingOut/spots/' + encodeURIComponent(spot.id) + '/reports')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (b) {
-        if (!b || !b.success || document.getElementById('spr-block')) return;
+        if (document.getElementById('spr-block')) return;
+        if (!b || !b.success) { unavailable(); return; }
         var list = (b.reports || []).map(row).join('');
         host.insertAdjacentHTML('beforeend',
           '<div class="kbg-block spr-block" id="spr-block"><h3 class="kbg-title" id="spr-h">Reported by paddlers</h3>' +
@@ -197,7 +204,7 @@
           form(spot, b.kinds || {}) + '</div>');
         wire(spot, b.kinds || {});
       })
-      .catch(function () { /* the rest of the page does not depend on this */ });
+      .catch(unavailable);   // the rest of the page does not depend on this
   }
 
   /**

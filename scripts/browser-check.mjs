@@ -307,13 +307,14 @@ async function main() {
         await checkPage(b.port, `forecast ${s.id}`, `${BASE}/paddlingout/forecast?id=${s.id}`, view, async (ev) => {
           const ff = forecasts[s.id];
           const now = T.nowAt(ff.location);
-          const dom = await ev(`fetch('${API}/paddleScore?spotId=${s.id}').then(x => x.json()).then(ps => ({ ps, labels: [...document.querySelectorAll('.khm-day-label')].map(e => e.textContent.replace(/\\s+/g,' ').trim()), now: (document.querySelector('.khm-now') || {}).style?.left || null, nightMark: !!document.querySelector('.night-mark'), next: ((document.querySelector('.night-next-when') || {}).textContent || '').trim() }))`);
+          const dom = await ev(`fetch('${API}/paddleScore?spotId=${s.id}').then(x => x.json()).then(ps => ({ ps, labels: [...document.querySelectorAll('.khm-day-label')].map(e => [...e.querySelectorAll('strong, span')].map((x) => x.textContent).join('').replace(/\\s+/g,' ').trim()), now: (document.querySelector('.khm-now') || {}).style?.left || null, nightMark: !!document.querySelector('.night-mark'), next: ((document.querySelector('.night-next-when') || {}).textContent || '').trim() }))`);
           const p = [];
           const night = T.isNightAt({ ...dom.ps.paddleScore, conditions: dom.ps.conditions });
           if (night !== dom.nightMark) p.push(night ? 'it is night at the lake but the hero shows a score' : 'the hero says "after dark" in daylight at the lake');
           p.push(...sameEverywhere(`forecast ${s.id}|${night}|${T.nowAt(forecasts[s.id].location).date}|${T.nowAt(forecasts[s.id].location).hour}`, view.name, { labels: dom.labels, now: dom.now, night: dom.nightMark, next: dom.next }));
-          const want = ff.forecast.slice(0, 3).map((d) => { const l = T.dayLabels(d.date, now); return `${l.primary} ${l.secondary}`; });
+          const want = ff.forecast.slice(0, 3).filter((d) => d.date >= now.date).map((d) => { const l = T.dayLabels(d.date, now); return `${l.primary} ${l.secondary}`; });
           want.forEach((w, i) => { if (dom.labels[i] && dom.labels[i].replace(/\s/g, '') !== w.replace(/\s/g, '')) p.push(`day ${i} labelled "${dom.labels[i]}", lake says "${w}"`); });
+          if (dom.labels.length !== want.length) p.push(`${dom.labels.length} days drawn, ${want.length} of the forecast's are today or later`);
           const todayOnForecast = ff.forecast.slice(0, 3).some((d) => d.date === now.date);
           const inStrip = now.hour >= 6 && now.hour <= 20 && todayOnForecast;
           if (inStrip && !dom.now) p.push(`no "this hour" marker at the lake's ${now.hour}:00`);

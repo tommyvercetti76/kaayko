@@ -142,7 +142,9 @@ main.forecast-main {
   width: 100%;
   /* Scales with the width (11 Oct 2026). A fixed 320px across a wide window
      was a 3–5:1 slice through the middle of a 3:2 photo: sky, cut-off peaks. */
-  min-height: clamp(300px, 34vw, 520px);
+  /* 200px since 24 Dec 2026: at 34vw the photo put today's hours below the first
+     screen on every laptop. It still says which water this is; the forecast leads. */
+  min-height: 200px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -161,7 +163,7 @@ main.forecast-main {
      which is where the water and shoreline are. */
   background:
     linear-gradient(to bottom, rgba(8,8,8,0.40) 0%, rgba(8,8,8,0) 22%),
-    linear-gradient(to top, rgba(8,8,8,0.88) 0%, rgba(8,8,8,0.55) 18%, rgba(8,8,8,0) 48%);
+    linear-gradient(to top, rgba(8,8,8,0.88) 0%, rgba(8,8,8,0.62) 45%, rgba(8,8,8,0) 95%);
   z-index: 1;
   pointer-events: none;
 }
@@ -466,134 +468,6 @@ main.forecast-main {
     inset 0 1px 0 rgba(217,189,123,0.10) !important;
 }
 
-/* ── 12b. RatingHero weather stat refinement ────────────────────────────── */
-/*
-   Drop the circular text badges (AIR/WND etc.) — they read as clipart.
-   Replace with: large Cormorant Garamond values, gold micro-labels, clean dividers.
-*/
-
-/* Quiet, unframed line-icon — the value is the hero, the icon only whispers */
-#ratingHeroContainer .weather-icon {
-  display: grid !important;
-  place-items: center;
-  width: auto !important;
-  height: auto !important;
-  border: 0 !important;
-  background: none !important;
-  color: var(--gold) !important;
-  opacity: 0.55;
-  margin-bottom: 0.28rem;
-}
-#ratingHeroContainer .weather-icon svg { width: 16px; height: 16px; }
-
-/* Each stat cell: column-centred, clip bar flush to bottom edge */
-#ratingHeroContainer .weather-stat {
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  gap: 0.22rem !important;
-  padding: 0.85rem 0.5rem 0 !important;  /* bottom pad = 0 so bar sits flush */
-  border-radius: 0 !important;
-  min-height: 72px !important;
-  overflow: hidden !important;
-  position: relative !important;
-}
-
-/* Elegant serif value — big, readable, confident */
-#ratingHeroContainer .weather-value {
-  font-family: 'Cormorant Garamond', Georgia, serif !important;
-  font-size: 1.3rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em !important;
-  line-height: 1 !important;
-  color: var(--fg) !important;
-}
-
-/* Gold micro-label — whisper, not shout */
-#ratingHeroContainer .weather-label {
-  font-family: var(--font-sans) !important;
-  font-size: 0.56rem !important;
-  letter-spacing: 0.16em !important;
-  text-transform: uppercase !important;
-  color: var(--gold) !important;
-  opacity: 1 !important;
-}
-
-/* 2-column grid — Wind Dir merged in, only 4 visible cells → clean 2×2.
-   No box tint, faint hairline dividers, generous air — the data floats. */
-#ratingHeroContainer .core-weather-inline {
-  background: transparent !important;
-  border: 1px solid rgba(181,147,90,0.09) !important;
-  border-radius: 16px !important;
-  overflow: hidden !important;
-  grid-template-columns: repeat(2, 1fr) !important;
-  grid-template-rows: unset !important;
-}
-#ratingHeroContainer .weather-stat {
-  border-right-color:  rgba(181,147,90,0.07) !important;
-  border-bottom-color: rgba(181,147,90,0.07) !important;
-  min-height: 0 !important;
-  padding: 0.95rem 0.5rem !important;
-}
-
-/* Hidden stat cells — removed from grid flow */
-#ratingHeroContainer .stat-hidden {
-  display: none !important;
-}
-
-/* Cloud cover (5th cell when shown) spans full row */
-#ratingHeroContainer .stat-full-width {
-  grid-column: span 2 !important;
-}
-
-/* Mobile: stay column, smaller type */
-@media (max-width: 780px) {
-  #ratingHeroContainer .weather-stat {
-    min-height: 0 !important;
-    padding: 0.8rem 0.4rem !important;
-  }
-  #ratingHeroContainer .weather-value {
-    font-size: 1.22rem !important;
-  }
-  #ratingHeroContainer .weather-label {
-    font-size: 0.52rem !important;
-  }
-}
-
-/* ── 12c. Weather stat graphical bar indicators ─────────────────────────── */
-
-/* Magnitude bars removed from the stat grid — the value already conveys it, and
-   removing them lightens each cell (the crown-jewel wants calm, not chart chrome). */
-.stat-bar-track { display: none !important; }
-
-/* One quiet gold fill — the Paddle Score carries the verdict; the bar only shows
-   magnitude, so it stays a single restrained tone (overrides JS per-metric color). */
-.stat-bar-fill {
-  height: 100%;
-  width: 0;
-  background: rgba(181,147,90,0.5) !important;
-  transition: width 0.85s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Compass arrow — sits between value and label inside Wind cell */
-.stat-compass {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-  line-height: 1;
-}
-
-.stat-compass-arrow {
-  display: inline-block;
-  font-size: 0.95rem;
-  line-height: 1;
-  color: var(--gold);
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-
 /* ── 14. Heatmap ─────────────────────────────────────────────────────────── */
 #heatmapContainer {
   margin: 0.55rem 0 1.25rem;
@@ -674,7 +548,9 @@ main.forecast-main {
 @media (max-width: 600px) {
   main.forecast-main { padding: 0 0 2.5rem !important; }
   .forecast-body { padding: 1.25rem 0.75rem 0; }
-  .forecast-page-header { min-height: clamp(240px, 62vw, 340px); }
+  .forecast-page-header { min-height: 132px; padding: 1rem 1.25rem 1rem; }
+  .forecast-page-title { padding-right: 3.5rem; }   /* the heart's corner */
+  .forecast-fav-slot { top: 0.75rem; right: 1rem; }
   .alert-summary { padding-right: 3rem; }
   .alert-details { padding-left: 1rem; }
   .loc-row {
@@ -1042,105 +918,36 @@ main.forecast-main {
   margin-left: 0.45rem;
   letter-spacing: 0.08em;
 }
-.score-meter {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  margin: 1rem 0 1.05rem;
-}
-.score-meter i {
-  width: 17px;
-  height: 7px;
-  background: rgba(217,189,123,0.14);
-  border-radius: 999px;          /* small rounded ticks; they were slanted slivers */
-}
 #ratingHeroContainer .ring-label {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   letter-spacing: 0.24em;
 }
-/* When the score was made: a small quiet chip under the verdict */
-#ratingHeroContainer .now-indicator {
-  display: inline-block;
-  margin-top: 0.7rem;
-  padding: 0.3rem 0.7rem 0.22rem;
+/* When the reading was taken: one quiet line. As a boxed chip it wrapped in the
+   narrow column and leaned on the line above it. */
+.forecast-main #ratingHeroContainer .now-indicator {
+  margin-top: 0.6rem;
   font-family: var(--font-sans);
-  font-size: 0.6rem;
-  letter-spacing: 0.26em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
   color: var(--gold-bright);
-  border: 1px solid var(--line-gold);
-  clip-path: var(--clip-sm); border-radius: var(--r-sm);
 }
 
 /* AUDIT-2026-09-18 #6 — the hero is an OBSERVATION, the 3-day strip is a
    FORECAST, and they legitimately disagree. This names the hero's source in
    the page's own type so the two can be told apart at a glance. */
-#ratingHeroContainer .reading-source {
+.forecast-main #ratingHeroContainer .reading-source {
   font-family: var(--font-sans);
-  font-size: 0.58rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-top: 0.45rem;
-  max-width: 24ch;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  margin-top: 0.25rem;
+  max-width: none;
+  text-align: center;
   /* This is the honesty label, not decoration — it has to be readable. */
   color: rgba(237, 232, 223, 0.72);
   opacity: 1;
-}
-
-/* ── The stats ledger: one hairline row per reading, label left, value right,
-     sharing The Spot dossier's anatomy ── */
-#ratingHeroContainer .core-weather-inline {
-  display: flex !important;
-  flex-direction: column !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0.2rem 0 !important;
-}
-#ratingHeroContainer .weather-stat {
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.8rem !important;
-  padding: 0.72rem 0.1rem !important;
-  min-height: 0 !important;
-  border: none !important;
-  border-bottom: 1px solid rgba(181,147,90,0.14) !important;
-}
-#ratingHeroContainer .weather-stat:last-child { border-bottom: none !important; }
-#ratingHeroContainer .stat-full-width { grid-column: unset !important; }
-#ratingHeroContainer .weather-data {
-  display: flex !important;
-  flex-direction: row-reverse !important;   /* source order value→label becomes label | value */
-  justify-content: space-between !important;
-  align-items: baseline !important;
-  flex: 1 !important;
-  gap: 0.75rem !important;
-}
-#ratingHeroContainer .weather-value {
-  font-family: var(--font-serif) !important;
-  font-size: 1.16rem !important;
-  color: rgba(237,232,223,0.94) !important;
-  text-align: right !important;
-}
-#ratingHeroContainer .weather-label {
-  font-family: var(--font-sans) !important;
-  font-size: 0.63rem !important;
-  letter-spacing: 0.2em !important;
-  text-transform: uppercase !important;
-  color: var(--gold) !important;
-}
-
-/* v2.5 fixups: an earlier !important column rule kept icons stacked above
-   their labels — force true ledger rows, icon inline-left at fixed rhythm */
-#ratingHeroContainer .weather-stat { flex-direction: row !important; text-align: left !important; }
-#ratingHeroContainer .weather-icon {
-  display: inline-flex !important;
-  width: 20px !important;
-  height: 20px !important;
-  margin: 0 !important;
-  flex: 0 0 20px !important;
-  align-items: center !important;
-  justify-content: center !important;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1161,18 +968,26 @@ main.forecast-main {
   font-family: var(--font-serif);
   font-size: 1.15rem;
   color: rgba(237,232,223,0.9);
-  margin: 0.5rem 0 1.1rem;
+  margin: 0.35rem 0 0.8rem;
   line-height: 1.35;
 }
 .night-next {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.95rem 1rem 1rem;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 20rem;
+  margin: 0 auto;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  align-items: center;
+  padding: 0.8rem 1rem;
   border: 1px solid var(--line);
   clip-path: var(--clip-md); border-radius: var(--r-md);
   background: rgba(0,0,0,0.28);
 }
+.night-next:hover { border-color: rgba(181,147,90,0.6); }
 .night-next-label {
   font-family: var(--font-sans);
   font-size: 0.6rem;
@@ -1203,21 +1018,14 @@ main.forecast-main {
 .wt-measured { color: rgba(126,169,140,0.85); letter-spacing: 0.08em; }
 .wt-none { color: rgba(237,232,223,0.45) !important; font-size: 0.95rem !important; }
 
-/* ── Chamfer outlines (12 Sep 2026) ────────────────────────────────────────
-   `border` + `clip-path` cuts the border off along every diagonal, which read
-   as truncated hexagons. Each shape below draws its outline as a layer clipped
-   to the polygon, with the fill clipped 1px inside it. Per element:
-   --kc-clip (polygon), --kc-line (outline colour), --kc-bg (fill). */
-.forecast-location-info, .kbg-block, .night-next, .amenity-pill, .forecast-retry-btn { position: relative; isolation: isolate; border-color: transparent !important; background: transparent !important; }
-.forecast-location-info::before, .kbg-block::before, .night-next::before, .amenity-pill::before, .forecast-retry-btn::before, .forecast-location-info::after, .kbg-block::after, .night-next::after, .amenity-pill::after, .forecast-retry-btn::after { content: ''; position: absolute; z-index: -1; clip-path: var(--kc-clip); pointer-events: none; }
-.forecast-location-info::before, .kbg-block::before, .night-next::before, .amenity-pill::before, .forecast-retry-btn::before { inset: 0; background: var(--kc-line); }
-.forecast-location-info::after, .kbg-block::after, .night-next::after, .amenity-pill::after, .forecast-retry-btn::after { inset: 1px; background: var(--kc-bg); -webkit-backdrop-filter: var(--kc-blur, none); backdrop-filter: var(--kc-blur, none); }
-
-.forecast-location-info, .kbg-block, .night-next { --kc-clip: var(--clip-md); --kc-line: var(--line); --kc-bg: var(--surface); }
-.night-next { --kc-bg: rgba(0,0,0,0.28); }
-.amenity-pill { --kc-clip: var(--clip-sm); --kc-line: rgba(217,189,123,0.22); --kc-bg: rgba(217,189,123,0.06); }
-.forecast-retry-btn { --kc-clip: var(--clip-sm); --kc-line: var(--gold); --kc-bg: transparent; }
-.forecast-retry-btn:hover { --kc-bg: rgba(181,147,90,0.14); }
+/* ── Panels ────────────────────────────────────────────────────────────────
+   These were outlined by a gold layer under the fill (a workaround for the old cut
+   corners). With a 6% fill on top, that 28% layer showed through the whole box and
+   every panel read as solid brown. The corners are plain radii now, so the outline
+   is a border and the fill is the token it always claimed to be (24 Dec 2026). */
+.forecast-location-info, .kbg-block { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0 !important; clip-path: none; padding: 1.15rem 0 0.25rem; }
+.amenity-pill { border: 1px solid rgba(217,189,123,0.28); background: transparent; }
+.forecast-retry-btn { border: 1px solid var(--gold); }
 
 /* Hero heart: same outline-follows-the-cut treatment (prefs.js clips it at 8px) */
 .forecast-fav-slot .kaayko-fav-btn { position: relative; isolation: isolate; border: 0 !important; background: transparent !important;
@@ -1248,7 +1056,7 @@ main.forecast-main {
 /* ── Band + reason (14 Oct 2026): the band leads, the number is an aside ── */
 .score-mark-verdict {
   font-family: var(--font-serif);
-  font-size: clamp(2.6rem, 4.6vw, 3.6rem);
+  font-size: clamp(2.6rem, 3.6vw, 3.2rem);
   font-weight: 600;
   line-height: 1.05;
 }
@@ -1261,10 +1069,9 @@ main.forecast-main {
 }
 .score-mark-scale, .night-next-scale {
   font-family: var(--font-sans);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: rgba(237,232,223,0.75);
 }
 .night-next-score { font-size: 2.1rem; }
 .night-next-reason { font-family: var(--font-serif); font-size: 1rem; color: rgba(237,232,223,0.9); }
@@ -1286,11 +1093,63 @@ main.forecast-main {
 }
 .loc-credit .loc-credit-link:hover { color: var(--fg, #ede8df); }
 
-/* A row that has nothing to report is not drawn (a UV index of 0). */
-#ratingHeroContainer .weather-stat[hidden] { display: none !important; }
+/* ── Conditions: readings placed by name (24 Dec 2026) ──────────────────────
+   RatingHero.css loads after this file; the `.forecast-main` in front is what wins. */
+.cond-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.cond-cell { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; padding: 0.7rem 0; border-bottom: 1px solid rgba(181,147,90,0.16); }
+.cond-icon { flex: 0 0 28px; width: 28px; height: 28px; display: grid; place-items: center; color: var(--gold); }
+.cond-icon svg { width: 18px; height: 18px; display: block; }
+/* Forge's icons (kaayko-icons-forge.js) are filled shapes: under 28px the weather
+   vane, the river and the thermometer close up (16 Nov 2026). */
+.cond-icon svg[viewBox="0 0 256 256"] { width: 28px; height: 28px; }
+.cond-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; text-align: left; }
+.cond-label { font-family: var(--font-sans); font-size: 0.75rem; letter-spacing: 0.03em; color: var(--gold-bright); }
+.cond-value { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; line-height: 1.1; color: var(--fg); }
+.cond-value.wt-none { color: rgba(237,232,223,0.72) !important; font-size: 1.1rem !important; font-weight: 400; }
+.cond-sub { font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.2; color: rgba(237,232,223,0.85); }
+.cond-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-family: var(--font-sans); font-size: 0.8rem; letter-spacing: 0.03em; color: var(--gold-bright); }
+.cond-more summary::marker, .cond-more summary::-webkit-details-marker { display: none; content: ''; }
+.cond-more summary::after { content: '+'; margin-left: 0.5rem; font-size: 1.05rem; }
+.cond-more[open] summary::after { content: '\2212'; }
+.cond-more summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; border-radius: var(--r-sm); }
 
-/* Forge's condition icons (kaayko-icons-forge.js) are filled shapes, not 2px
-   strokes, and are drawn at 28px: at the line icons' 17px the weather vane,
-   the river and the compass closed up (16 Nov 2026). */
-#ratingHeroContainer .weather-icon svg[viewBox="0 0 256 256"] { width: 28px; height: 28px; }
-#ratingHeroContainer .weather-icon:has(svg[viewBox="0 0 256 256"]) { width: 28px; min-width: 28px; }
+/* A vote on a score that is not shown is not asked. `display:flex` beat [hidden]. */
+.paddle-feedback[hidden], .paddle-score-label[hidden] { display: none !important; }
+#feedbackSlot:not(:has(.paddle-feedback:not([hidden]))) { display: none; }
+#feedbackSlot .paddle-feedback { margin: 0; padding: 0.9rem 0; flex-wrap: wrap; border-radius: 0; }
+#feedbackSlot .feedback-btn { white-space: nowrap; }
+
+/* Two even columns: at 0.72/1.28 "Hard pass" and every reading beside it wrapped. */
+@media (min-width: 900px) {
+  .forecast-main #ratingHeroContainer .header-content { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 1.5rem; align-items: start; }
+  .forecast-main #ratingHeroContainer .rating-section { padding-right: 1rem; justify-content: flex-start; }
+}
+@media (max-width: 1500px) and (min-width: 900px) {
+  .cond-cell:first-child { grid-column: 1 / -1; }   /* the wind needs the width */
+}
+
+.score-mark-scale { margin-top: 0.6rem; }
+.score-mark.is-unscored .score-mark-verdict { color: var(--fg); }
+
+/* The first phone screen holds the verdict, the readings and today's hours. */
+@media (max-width: 899px) {
+  .forecast-body { padding-top: 0.8rem; }
+  .forecast-col-left { gap: 0.8rem; }
+  #heatmapContainer { margin: 0; }
+  .forecast-main #ratingHeroContainer .header-content { gap: 0.5rem; }
+  .forecast-main #ratingHeroContainer .rating-section { min-height: 0; padding-bottom: 0.7rem; margin-bottom: 0; }
+  .alert-summary { min-height: 56px; }
+  .forecast-main #ratingHeroContainer .paddle-score-label { margin-bottom: 0.1rem; }
+  .forecast-main #ratingHeroContainer .now-indicator { margin-top: 0.45rem; }
+  .score-mark-scale { margin-top: 0.35rem; }
+  .score-mark-reason { margin-top: 0.2rem; }
+  .forecast-main #ratingHeroContainer .reading-source { margin-top: 0.1rem; }
+  .cond-grid { grid-template-columns: 1.35fr 1fr; }
+  .cond-cell { padding: 0.45rem 0; }
+  .cond-icon { height: 34px; }
+  .alert-summary { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+}
+@media (max-width: 374px) {
+  #feedbackSlot .feedback-buttons { gap: 4px; }
+  body #feedbackSlot .feedback-btn { padding: 4px 7px; font-size: 0.85rem; }
+}

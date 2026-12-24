@@ -4,6 +4,26 @@ Newest first. What changed, why, the commit, whether it is live, and how it was 
 
 ---
 
+## 2026-12-24 · Forecast page: the forecast first, and nothing on it wrong (NOT LIVE YET, preview only)
+
+- **Why:** Rohan approved the plan built from the 24 Dec forecast UX review ("Build the plan").
+- **Wrong, now right:** after dark, screen readers still heard the daytime score and the vote stayed on screen (`display:flex`
+  beat `hidden`); the wind arrow always pointed north because readings were picked by row position; an hour with no score
+  opened as "Hard pass"; a cached forecast opened with "Yesterday" after the lake's midnight (days keep their original
+  index); failed reports read as "no reports"; a restroom nobody confirmed read as "no restroom".
+- **Order:** photo 200px (132px on phones). Phones: alert, score, readings, hours, vote, before you go, reports, The Spot.
+  Cloud, humidity, UV and visibility sit in "More weather"; UV 6+ and visibility under 9 km come up beside the wind.
+- **Hours:** flat 56px bars; "Best 8 AM to 5 PM" is a stretch in one band within half a point, never drawn below Careful;
+  previous and next hour buttons; arrow keys, one Tab stop a day; every hour says its day, time, source and score;
+  gusts, wind direction and rain chance added. The tick meter is gone (Rohan).
+- **Panels:** the brown boxes were an outline layer showing through the fill; they are real borders now.
+- **API (words only, needs its own deploy):** under 10°C the reason says "Cold", at 0 or below "Freezing", not "Cool".
+  No change to the score, the model or its inputs.
+- **Files:** `forecast.html`, `forecast.js`, `RatingHero.js`, `KonditionsHeatmap.js/.css`, `SpotReports.js`, `forecast.css`,
+  `po-system.css`; API `localModel.js`. **Tests:** `tests/forecastPage.test.mjs`.
+
+---
+
 ## 2026-12-23 · Search: our spots show at once, and a lake we cover is found by its name
 
 - **Why:** Rohan: "Fix the search page", before the first "In Focus" Substack post links to it.

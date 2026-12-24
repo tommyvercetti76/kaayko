@@ -23,30 +23,7 @@ class RatingHero {
     // Extract weather values
     const temp          = weather?.temperature ?? '--';
     const wind          = weather?.windSpeed   ?? '--';
-    const windDirection = weather?.windDirection || 'N';
-    // Gusts are what tip a boat, and the page showed only the sustained wind:
-    // "2 mph" under a Wind Advisory with 41 mph gusts forecast (16 Nov 2026).
-    // The row is the provider's own gust figure, or it is not drawn.
-    // Rain chance decides a trip; a UV index of 0 (every night, and under heavy
-    // cloud) decides nothing, so that row is only drawn when there is UV to report.
-    const rainPct = parseFloat(weather?.precipChancePercent);
-    const rainStat = Number.isFinite(rainPct) ? `<div class="weather-stat">
-                <div class="weather-icon">${window.KaaykoIcons ? (window.KaaykoIcons.get('fx-rain') || window.KaaykoIcons.get('rain')) : ''}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${Math.round(rainPct)}%</span>
-                  <span class="weather-label">Rain chance</span>
-                </div>
-              </div>
-              ` : '';
-    const gustKph = parseFloat(weather?.gustSpeed);
-    const gustStat = Number.isFinite(gustKph) && window.KaaykoPrefs?.fmtWind ? `
-              <div class="weather-stat">
-                <div class="weather-icon">${window.KaaykoIcons ? (window.KaaykoIcons.get('fx-gusts') || window.KaaykoIcons.get('wind')) : ''}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${window.KaaykoPrefs.fmtWind(gustKph)}</span>
-                  <span class="weather-label">Gusts</span>
-                </div>
-              </div>` : '';
+    const windDirection = weather?.windDirection || null;   // unknown stays unknown, never "N"
     const uvIndex       = weather?.uvIndex     !== undefined ? weather.uvIndex   : '--';
     const cloudCover    = weather?.cloudCover  !== undefined ? weather.cloudCover : '--';
 
@@ -88,7 +65,7 @@ class RatingHero {
     const waterTempClass = hasWaterTemp ? '' : ' wt-none';
     const waterTempTitle = hasWaterTemp
       ? ''
-      : ' title="No water-temperature sensor covers this spot. We do not publish a figure we have not measured."';
+      : 'No water-temperature sensor covers this spot. We do not publish a figure we have not measured.';
     // Shared line-icons (single icon language across the app)
     const ic = (n) => (window.KaaykoIcons ? window.KaaykoIcons.get(n) : '');
     // The conditions block draws Forge's icons (js/kaayko-icons-forge.js, traced from
@@ -127,16 +104,44 @@ class RatingHero {
       : obsMin !== null
         ? `Nearest station · scored ${fmtAge(ageMin).toLowerCase()}`
         : 'Nearest station · rescored every 15 minutes';
-    // A river's flow is as much "the conditions" as its wind. It sat at the foot
-    // of the page between the coordinates and a video link.
-    const flowStat = weather?.flow && weather.flow.text ? `
-              <div class="weather-stat"${weather.flow.title ? ` title="${window.KaaykoUtil.escapeHtml(weather.flow.title)}"` : ''}>
-                <div class="weather-icon">${window.KaaykoIcons ? (window.KaaykoIcons.get('fx-flow') || window.KaaykoIcons.get('droplet')) : ''}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${window.KaaykoUtil.escapeHtml(weather.flow.text)}</span>
-                  <span class="weather-label">River flow</span>
+    // Every reading is placed by NAME. A second pass in forecast.js used to pick
+    // rows by position; when Gusts joined the list it read "5 mph" as a compass
+    // point and drew every wind arrow due north (found 24 Dec 2026).
+    const esc = (t) => window.KaaykoUtil.escapeHtml(String(t));
+    const cell = (icon, label, value, o = {}) => `
+              <div class="cond-cell${o.cls ? ' ' + o.cls : ''}"${o.title ? ` title="${esc(o.title)}"` : ''}>
+                <span class="cond-icon" aria-hidden="true">${icon}</span>
+                <div class="cond-text">
+                  <span class="cond-label">${label}</span>
+                  <span class="cond-value${o.valueCls || ''}">${value}</span>${o.sub ? `
+                  <span class="cond-sub">${o.sub}</span>` : ''}
                 </div>
-              </div>` : '';
+              </div>`;
+    // Gusts are what tip a boat: always beside the wind, always the provider's own figure.
+    const gustKph = parseFloat(weather?.gustSpeed);
+    const windText = dispWindStr + (windDirection ? ` from ${esc(windDirection)}` : '');
+    const rainPct = parseFloat(weather?.precipChancePercent);
+    const uvNum = parseFloat(uvIndex), visKm = parseFloat(weather?.visibility);
+    const humid = parseFloat(weather?.humidity), cloudNum = parseFloat(cloudCover);
+    const uvCell = Number.isFinite(uvNum) && uvNum > 0 ? cell(ic('sun'), 'UV index', esc(uvIndex)) : '';
+    const visCell = Number.isFinite(visKm) && P.fmtDist ? cell(ic('eye'), 'Visibility', P.fmtDist(visKm)) : '';
+    // UV and visibility come up beside the wind when they are part of the decision
+    // (the briefing's own lines: UV 6 and over, under 9 km); otherwise they wait in the details.
+    const uvMatters = uvNum >= 6, visMatters = visKm < 9;
+    const primary = [
+      cell(fx('wind', 'wind'), 'Wind', windText, { sub: Number.isFinite(gustKph) ? `Gusts ${P.fmtWind(gustKph)}` : '' }),
+      cell(fx('thermometer', 'thermometer'), 'Air', dispTempStr),
+      cell(fx('water-temp', 'water-temp'), 'Water temp', dispWaterStr, { valueCls: waterTempClass, title: waterTempTitle }),
+      Number.isFinite(rainPct) ? cell(fx('rain', 'rain'), 'Rain chance', `${Math.round(rainPct)}%`) : '',
+      // A river's flow is as much "the conditions" as its wind.
+      weather?.flow?.text ? cell(fx('flow', 'droplet'), 'River flow', esc(weather.flow.text), { title: weather.flow.title }) : '',
+      uvMatters ? uvCell : '', visMatters ? visCell : ''
+    ].join('');
+    const more = [
+      Number.isFinite(cloudNum) ? cell(fx('cloud', 'cloud'), 'Cloud cover', `${Math.round(cloudNum)}%`) : '',
+      Number.isFinite(humid) ? cell(ic('humidity'), 'Humidity', `${Math.round(humid)}%`) : '',
+      uvMatters ? '' : uvCell, visMatters ? '' : visCell
+    ].join('');
 
     const heroHTML = `
       <div class="skill-level-section">
@@ -156,52 +161,12 @@ class RatingHero {
             <div class="reading-source">${sourceText}</div>
           </div>
 
-          <!-- ── Weather stats + unit toggle ── -->
+          <!-- ── Conditions ── -->
           <div class="skill-info">
-            <div class="core-weather-inline">
-              <div class="weather-stat">
-                <div class="weather-icon">${fx('thermometer', 'thermometer')}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${dispTempStr}</span>
-                  <span class="weather-label">Air Temp</span>
-                </div>
-              </div>
-              <div class="weather-stat">
-                <div class="weather-icon">${fx('wind', 'wind')}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${dispWindStr}</span>
-                  <span class="weather-label">Wind Speed</span>
-                </div>
-              </div>${gustStat}${flowStat}
-              <div class="weather-stat">
-                <div class="weather-icon">${fx('compass', 'compass')}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${windDirection}</span>
-                  <span class="weather-label">Wind Dir</span>
-                </div>
-              </div>
-              <div class="weather-stat">
-                <div class="weather-icon">${fx('water-temp', 'water-temp')}</div>
-                <div class="weather-data">
-                  <span class="weather-value${waterTempClass}"${waterTempTitle}>${dispWaterStr}</span>
-                  <span class="weather-label">Water Temp</span>
-                </div>
-              </div>
-              ${rainStat}<div class="weather-stat"${Number(uvIndex) > 0 ? '' : ' hidden'}>
-                <div class="weather-icon">${ic('sun')}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${uvIndex}</span>
-                  <span class="weather-label">UV Index</span>
-                </div>
-              </div>
-              <div class="weather-stat">
-                <div class="weather-icon">${fx('cloud', 'cloud')}</div>
-                <div class="weather-data">
-                  <span class="weather-value">${cloudCover}%</span>
-                  <span class="weather-label">Cloud Cover</span>
-                </div>
-              </div>
-            </div>
+            <div class="cond-grid">${primary}
+            </div>${more ? `
+            <details class="cond-more"><summary>More weather</summary><div class="cond-grid">${more}
+            </div></details>` : ''}
             <!-- Units are now chosen in Settings (kaayko_units); no per-page toggle here.
                  Display still honors that preference via this.useMetric. -->
           </div>
@@ -210,7 +175,7 @@ class RatingHero {
       </div>
 
       <!-- ── Feedback widget ── -->
-      <div class="paddle-feedback" data-submitted="false">
+      <div class="paddle-feedback" data-submitted="false"${Number.isFinite(parseFloat(rating)) ? '' : ' hidden'}>
         <span class="feedback-prompt">Was this score accurate?</span>
         <div class="feedback-buttons">
           <button class="feedback-btn" data-vote="5"    title="Way better than predicted">👍👍</button>
@@ -232,14 +197,6 @@ class RatingHero {
     container.innerHTML = heroHTML;
     this.element = container;
 
-    // Animate the ring after a tick (CSS transition from 0 → target)
-    requestAnimationFrame(() => {
-      const ring = this.element?.querySelector('.ring-progress');
-      if (ring) {
-        ring.style.strokeDasharray = `${ring.dataset.fill} ${ring.dataset.gap}`;
-      }
-    });
-
     this.setupFeedback();
     return this.element;
   }
@@ -247,18 +204,15 @@ class RatingHero {
   // ── SVG Donut Ring ────────────────────────────────────────────────────────
 
   buildScoreRing(rating, weather = {}) {
-    // The score as typography, not a widget: a monumental serif numeral over a
-    // ten-segment half-point meter (one chamfered tick per 0.5 — the scale
-    // itself made visible). The old donut ring was the one curve-heavy,
-    // fitness-app element on a hard-edged page.
-    const r = Math.max(0, Math.min(5, parseFloat(rating) || 0));
+    // No number is not a zero: "Hard pass, 0 of 5" would be an invented verdict.
+    if (!Number.isFinite(parseFloat(rating))) {
+      return '<div class="score-mark is-unscored"><div class="score-mark-verdict">No score</div>' +
+        '<div class="score-mark-reason">The data for one is missing right now</div></div>';
+    }
+    const r = Math.max(0, Math.min(5, parseFloat(rating)));
     const color = this.getRingColor(r);
     const label = this.getScoreLabel(r);
     const display = Number(r).toFixed(1);
-    const filled = Math.round(r * 2);
-    const ticks = Array.from({ length: 10 }, (_, i) =>
-      i < filled ? `<i class="on" style="background:${color}"></i>` : '<i></i>'
-    ).join('');
 
     // The band leads and the reason follows; the number is an aside with its
     // typical error. "3.0 / 5" in a 5 rem numeral claimed a precision the
@@ -272,7 +226,6 @@ class RatingHero {
       <div class="score-mark" role="img" aria-label="${esc(word)}${reason ? '. ' + esc(reason) : ''}. ${esc(scale)}">
         <div class="score-mark-verdict" aria-hidden="true" style="color:${color}">${esc(word)}</div>
         ${reason ? `<div class="score-mark-reason" aria-hidden="true">${esc(reason)}</div>` : ''}
-        <div class="score-meter" aria-hidden="true">${ticks}</div>
         <div class="score-mark-scale" aria-hidden="true">${esc(scale)}</div>
       </div>
     `;

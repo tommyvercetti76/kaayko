@@ -211,10 +211,9 @@ body .search-here-btn:hover { --kc-bg: linear-gradient(135deg, #e6cd8e, var(--go
    ══════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 600px) {
   /* forecast */
-  body .night-next-label, body .night-next-scale, body .reading-source,
-  body .weather-label, body .kbg-title, body .card-eyebrow, body .loc-label,
+  body .night-next-label, body .kbg-title, body .card-eyebrow, body .loc-label,
   body .forecast-api-status,
-  body .khm-eyebrow, body .khm-source, body .khm-day-label > span, body .khm-tick,
+  body .khm-eyebrow,
   /* rate */
   body .rate-card-label, body .wx-lbl, body .rate-label,
   /* grid */
@@ -222,9 +221,6 @@ body .search-here-btn:hover { --kc-bg: linear-gradient(135deg, #e6cd8e, var(--go
   /* search */
   body .map-legend, body .results-hint, body .search-suggest-item .tag,
   body .search-map-hint { font-size: 0.6875rem; }
-  /* these two are set under an id on the forecast page, so they need one here */
-  #ratingHeroContainer .weather-label, #ratingHeroContainer .reading-source { font-size: 0.6875rem !important; }   /* forecast.css pins the label with !important */
-  body .khm-now span { font-size: 0.5625rem; }
 
   /* tap targets */
   body .feedback-btn { min-width: 44px; min-height: 44px; padding: 4px 12px; }

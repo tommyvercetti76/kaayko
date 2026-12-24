@@ -91,6 +91,6 @@ test('with no penalties passed the reason is exactly what it was', () => {
 });
 
 test('the hero shows gusts beside wind, from the provider figure only', () => {
-  assert.match(hero({ gustSpeed: 23.5 }), /15 mph<\/span>\s*<span class="weather-label">Gusts/);
-  assert.doesNotMatch(hero({}), /weather-label">Gusts/);
+  assert.match(hero({ gustSpeed: 23.5 }), /cond-label">Wind<[\s\S]{0,120}cond-sub">Gusts 15 mph</);
+  assert.doesNotMatch(hero({}), /Gusts/);
 });

@@ -241,108 +241,20 @@ function renderTripBriefing(currentData, forecastData, spot) {
   });
 }
 
-// ── Weather stats graphical bars ────────────────────────────────────────
-function enhanceWeatherStats() {
-  const container = document.getElementById('ratingHeroContainer');
-  if (!container) return;
-  const stats = container.querySelectorAll('.weather-stat');
-  if (!stats.length) return;
-
-  const COMPASS = {N:0,NNE:22,NE:45,ENE:67,E:90,ESE:112,SE:135,SSE:157,
-                   S:180,SSW:202,SW:225,WSW:247,W:270,WNW:292,NW:315,NNW:337};
-
-  // ── Step 1: Remove recalculable elements; keep structural changes ──────
-  container.querySelectorAll('.stat-bar-track').forEach(el => el.remove());
-
-  // ── Step 2: Merge Wind Dir into Wind Speed (once per page load) ────────
-  if (!container.dataset.windMerged) {
-    const windSpeedStat = stats[1];  // index 1 = Wind Speed
-    const windDirStat   = stats[2];  // index 2 = Wind Dir
-    if (windSpeedStat && windDirStat) {
-      const dirText = windDirStat.querySelector('.weather-value')?.textContent?.trim() || '';
-      const labelEl = windSpeedStat.querySelector('.weather-label');
-      if (dirText && dirText !== '--') {
-        // Relabel to "Wind"
-        if (labelEl) labelEl.textContent = 'Wind';
-        // Inject compass arrow into .weather-data, between value and label
-        const deg        = COMPASS[dirText.toUpperCase()] ?? 0;
-        const compass    = document.createElement('div');
-        compass.className = 'stat-compass';
-        compass.innerHTML = `<span class="stat-compass-arrow" style="transform:rotate(${deg}deg)">↑</span>`;
-        const weatherData = windSpeedStat.querySelector('.weather-data');
-        if (weatherData && labelEl) {
-          weatherData.insertBefore(compass, labelEl);
-        } else {
-          windSpeedStat.appendChild(compass);
-        }
-      }
-      windDirStat.classList.add('stat-hidden');
-    }
-    container.dataset.windMerged = '1';
-  }
-
-  // ── Step 3: Hide Cloud Cover when absent or zero ──────────────────────
-  const cloudStat  = stats[5];
-  const cloudValue = cloudStat?.querySelector('.weather-value')?.textContent?.trim() || '';
-  if (cloudStat) {
-    const isAbsent = ['0%', '--', '', '--%', '0'].includes(cloudValue);
-    cloudStat.classList.toggle('stat-hidden', isAbsent);
-    if (!isAbsent) cloudStat.classList.add('stat-full-width');
-    else            cloudStat.classList.remove('stat-full-width');
-  }
-
-  // ── Step 4: Add animated bars to visible stats ────────────────────────
-  let barIdx = 0;
-  stats.forEach(stat => {
-    if (stat.classList.contains('stat-hidden')) return;
-    const labelEl = stat.querySelector('.weather-label');
-    const valueEl = stat.querySelector('.weather-value');
-    if (!labelEl || !valueEl) return;
-
-    const label     = labelEl.textContent.trim().toLowerCase();
-    const valueText = valueEl.textContent.trim();
-    const num       = parseFloat(valueText);
-    if (isNaN(num)) { barIdx++; return; }
-
-    let pct = 0, color = '#316d43';
-
-    if (label === 'wind' || label.includes('wind speed')) {
-      const v = valueText.includes('mph') ? num * 1.60934 : num;
-      pct   = Math.min(100, (v / 40) * 100);
-      color = v <= 15 ? '#316d43' : v <= 25 ? '#c59a61' : '#bd3b2b';
-    } else if (label.includes('uv')) {
-      pct   = Math.min(100, (num / 11) * 100);
-      color = num <= 3 ? '#316d43' : num <= 6 ? '#c59a61' : '#bd3b2b';
-    } else if (label.includes('water') || label.includes('air')) {
-      const c = valueText.includes('°F') ? (num - 32) * 5/9 : num;
-      pct   = Math.min(100, Math.max(0, ((c + 10) / 50) * 100));
-      color = label.includes('water')
-        ? (c >= 18 && c <= 28 ? '#316d43' : c >= 12 ? '#c59a61' : '#bd3b2b')
-        : (c >= 15 && c <= 30 ? '#316d43' : c >= 8  ? '#c59a61' : '#bd3b2b');
-    } else if (label.includes('cloud')) {
-      pct   = Math.min(100, num);
-      color = num <= 30 ? '#316d43' : num <= 70 ? '#c59a61' : '#bd3b2b';
-    } else if (label.includes('humidity')) {
-      pct   = Math.min(100, num);
-      color = num >= 30 && num <= 70 ? '#316d43' : '#c59a61';
-    } else if (label.includes('wave')) {
-      const ft = valueText.toLowerCase().includes(' m') ? num * 3.28084 : num;
-      pct   = Math.min(100, (ft / 6) * 100);
-      color = ft <= 1 ? '#316d43' : ft <= 2.5 ? '#c59a61' : '#bd3b2b';
-    } else { barIdx++; return; }
-
-    const track = document.createElement('div');
-    track.className = 'stat-bar-track';
-    const fill = document.createElement('div');
-    fill.className = 'stat-bar-fill';
-    fill.style.cssText = `width:0;background:${color};box-shadow:0 0 8px ${color}90`;
-    track.appendChild(fill);
-    stat.appendChild(track);
-    const delay = 120 + barIdx * 70;
-    setTimeout(() => { fill.style.width = pct + '%'; }, delay);
-    barIdx++;
-  });
-}
+// ── Phone order ──────────────────────────────────────────────────────────
+// On a phone the hours come straight after the score and the readings; they sat
+// under Prep, the facts and the reports, 1,800 to 2,400px down (24 Dec 2026).
+// The node itself moves, so reading and Tab order match what is on screen.
+(function placeOutlook() {
+  const heat = document.getElementById('heatmapContainer');
+  const slot = document.getElementById('feedbackSlot');
+  const right = document.querySelector('.forecast-col-right');
+  if (!heat || !slot || !right || !window.matchMedia) return;
+  const phone = window.matchMedia('(max-width: 899px)');
+  const place = () => { if (phone.matches) slot.before(heat); else right.prepend(heat); };
+  place();
+  phone.addEventListener?.('change', place);
+})();
 
 // ── Component renderers ─────────────────────────────────────────────────
 /**
@@ -402,9 +314,10 @@ function renderHero(currentData, forecastData, spot) {
     };
     const element = ratingHero.render(rating, interpretation, weather, forecastData, spot?.id || null);
     container.appendChild(element);
-    // Inject graphical bars after render. Units no longer change on this page
-    // (chosen in Settings), so there's no in-page unit-toggle to re-render for.
-    requestAnimationFrame(enhanceWeatherStats);
+    // The vote sits after the hours: it is asked once the forecast has been read.
+    const slot = document.getElementById('feedbackSlot');
+    const vote = element.querySelector('.paddle-feedback');
+    if (slot && vote) { slot.innerHTML = ''; slot.appendChild(vote); }
     requestAnimationFrame(() => markEstimatedWaterTemp(currentData));
     applyNightGate(currentData, forecastData);
   } catch (err) { console.error('RatingHero error:', err); }
@@ -423,7 +336,7 @@ function markEstimatedWaterTemp(currentData, attempt = 0) {
   const c = currentData?.conditions;
   if (!c || !c.waterTempMeasured || !c.waterTempSource) return;
 
-  const label = [...document.querySelectorAll('#ratingHeroContainer .weather-label')]
+  const label = [...document.querySelectorAll('#ratingHeroContainer .cond-label')]
     .find(el => /water temp/i.test(el.textContent));
   if (!label) {
     if (attempt < 10) requestAnimationFrame(() => markEstimatedWaterTemp(currentData, attempt + 1));
@@ -504,21 +417,30 @@ function applyNightGate(currentData, forecastData) {
   const scale = next && P.scoreScale ? P.scoreScale(next.rating, next.uncertainty) : '';
   const esc = (t) => window.KaaykoUtil.escapeHtml(t);
   mark.classList.add('is-night');
+  // The daytime label ("Worth it … 4.5 of 5") was left on the element, so a screen
+  // reader heard a score the page was refusing to show. The text below speaks for itself.
+  mark.removeAttribute('role');
+  mark.removeAttribute('aria-label');
+  const scoreLabel = document.querySelector('.paddle-score-label');
+  if (scoreLabel) scoreLabel.hidden = true;
   mark.innerHTML =
-    '<div class="night-mark" role="img" aria-label="After dark — Kaayko scores daylight paddling only' +
-      (next ? `. Next daylight window ${dayWord} at ${hourWord}: ${esc(word)}${reason ? ', ' + esc(reason) : ''}. ${esc(scale)}` : '') + '">' +
+    '<div class="night-mark">' +
       '<div class="night-eyebrow">After dark</div>' +
-      '<div class="night-copy">We score daylight paddling only</div>' +
+      '<div class="night-copy">We score daylight paddling only. If you are on the water, head in.</div>' +
       (next
-        ? '<div class="night-next">' +
-            '<span class="night-next-label">Next daylight window</span>' +
+        ? `<button type="button" class="night-next" data-day="${next.dayIndex}" data-hour="${next.hour}">` +
+            '<span class="night-next-label">Next rated hour</span>' +
+            `<span class="night-next-when">${dayWord} at ${hourWord}</span>` +
             `<span class="night-next-score" style="color:${color}">${esc(word)}</span>` +
             (reason ? `<span class="night-next-reason">${esc(reason)}</span>` : '') +
-            `<span class="night-next-when">${dayWord} at ${hourWord}</span>` +
             `<span class="night-next-scale">${esc(scale)}</span>` +
-          '</div>'
+          '</button>'
         : '') +
     '</div>';
+  mark.querySelector('.night-next')?.addEventListener('click', (e) => {
+    e.stopPropagation();   // the page closes an open hour on any click outside the strip
+    window.KonditionsHeatmap?.open?.(document.getElementById('heatmapContainer'), next.dayIndex, next.hour);
+  });
 }
 
 function formatHourDisplay(h) {
@@ -623,7 +545,9 @@ let __prepTips = [];
 function renderPrepBlock(tips) {
   if (tips) __prepTips = tips;
   document.querySelectorAll('.prep-block').forEach(el => el.remove());
-  const list = (__prepTips || []).filter(t => t && t.title);
+  // At night the hero already says it, in the same words: one instruction, once.
+  const nightShown = !!document.querySelector('.night-mark');
+  const list = (__prepTips || []).filter(t => t && t.title && !(nightShown && t.code === 'NIGHT'));
   if (list.length === 0) return;
   const host = document.getElementById('prepStack');
   if (!host) return;
@@ -708,17 +632,21 @@ function renderLocationInfo(location, spot) {
     ? `<div class="loc-row"><span class="loc-label">Video</span><span><a class="loc-yt-link" href="${yt.replace(/"/g, '%22')}" target="_blank" rel="noopener">${playSvg} Watch on YouTube</a></span></div>`
     : '';
 
+  // The API sends "N" both for "there is none" and for "nobody has said", so the
+  // page cannot claim there are none: anything but a yes is "not confirmed".
+  const amenityRow = `<div class="loc-row loc-amenities"><span class="loc-label">Amenities</span><span class="amenities-list">
+      ${amenities.map(item => `<span class="amenity-pill ${item.available ? 'available' : 'unavailable'}">${item.available ? `✓ ${item.label}` : `${item.label} not confirmed`}</span>`).join('')}
+    </span></div>`;
+
   document.getElementById('locationInfo').innerHTML = `
     <div class="card-eyebrow">The Spot</div>
     ${creditRow(spot)}
+    ${spot?.isCustom ? '' : amenityRow}
     <div class="loc-row"><span class="loc-label">Region</span><span>${esc(location.region || '—')}, ${esc(location.country || '—')}</span></div>
     <div class="loc-row"><span class="loc-label">Local Time</span><span>${formatLocalTime(location, spot)}</span></div>
     <div class="loc-row"><span class="loc-label">Coordinates</span><span>${coordsCell}</span></div>
     ${enrichmentRows(spot)}
     ${ytRow}
-    <div class="loc-row loc-amenities"><span class="loc-label">Amenities</span><span class="amenities-list">
-      ${amenities.map(item => `<span class="amenity-pill ${item.available ? 'available' : 'unavailable'}">${item.available ? '✓' : '—'} ${item.label}</span>`).join('')}
-    </span></div>
     ${spot?.id && !String(spot.id).startsWith('custom_') ? `<a class="loc-edit" href="/paddlingout/search?mode=add&amp;edit=${encodeURIComponent(spot.id)}">Something wrong or missing? Suggest an edit</a>` : ''}
   `;
   renderLocalTips(spot);
