@@ -1,29 +1,29 @@
 {
   "label": "KAAYKO",
-  "v": "1797982175806",
-  "note": "Offline fallback for /card. The live copy is in Firestore; refresh this with scripts/seed-cards.js --snapshot",
+  "v": "1798140634347",
+  "note": "Built-in copy of the home page cards, drawn before the live words arrive. Refresh with: npm run cards",
   "cards": [
     {
       "n": 1,
       "slug": "paddlingout",
       "name": "Paddling Out",
-      "hook": "So everybody comes home.",
+      "hook": "Knowing is half the paddle.",
       "host": "kaayko.com/paddlingout",
       "url": "https://kaayko.com/paddlingout",
       "accent": "#2E6F76",
       "art": "paddlingout",
-      "line": "Reads the water like a local would, before you make the drive.",
+      "line": "From lakes or rivers to bays or beaches.",
       "facts": [
-        "Curated spots",
-        "Scored daily",
-        "Free, no signup"
+        "Three day forecast",
+        "Share your own spot",
+        "Find new waters"
       ]
     },
     {
       "n": 2,
       "slug": "forge",
       "name": "Forge",
-      "hook": "Brahma's blessings and a MacBook.",
+      "hook": "Local art creator",
       "host": "kaayko.com/forge",
       "url": "https://kaayko.com/forge",
       "accent": "#A6512E",
@@ -32,7 +32,7 @@
       "facts": [
         "MIT licensed",
         "Runs offline",
-        "Source open"
+        "Open source"
       ]
     },
     {
@@ -55,16 +55,16 @@
       "n": 4,
       "slug": "kaayko",
       "name": "Store",
-      "hook": "Style, at exorbitant prices.",
+      "hook": "Style your soul",
       "host": "kaay.store",
-      "url": "https://kaay.store",
+      "url": "https://kaay.store/",
       "accent": "#8A5A2B",
       "art": "kaayko",
-      "line": "Designs go up, people vote, the winners get printed.",
+      "line": "Unique designs on day to day products",
       "facts": [
-        "You pick what runs",
+        "Mogs in public",
         "Printed to order",
-        "No account"
+        "Join as Creator"
       ]
     }
   ]

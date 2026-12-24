@@ -10,6 +10,21 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · The card words no longer change in front of you
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026 (kaayko.com and kaay.store)
+- **Why:** the page draws `assets/cards/index.json` first and swaps in Firestore's words
+  when the API answers. Rohan had reworded three cards in the admin, so every load showed
+  the old line for 0.2 to 0.6 s and then the new one.
+- **What:** `index.json` and the JSON-LD card list carry the live words. New
+  `scripts/sync-cards.js`: `npm run cards` copies the live words in, `npm run cards-check`
+  fails when they differ, and `firebase.json` runs that check before every deploy of
+  either site. The link under the card drops a trailing slash (`kaay.store/`).
+- **After rewording a card in the admin:** `npm run cards`, re-pin `tests/cardRender.test.mjs`,
+  commit, stamp, deploy. Until then the flash is back.
+- **To undo:** revert this commit, `npm run stamp`, commit, deploy both sites.
+
 ## 2026-12-22 · Four cards: Stories and School are off the page
 
 - **Commit:** the commit carrying this entry

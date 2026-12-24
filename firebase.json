@@ -2,6 +2,7 @@
   "hosting": [
     {
       "site": "kaaykostore",
+      "predeploy": "npm run -s cards-check",
       "public": "src",
       "cleanUrls": true,
       "trailingSlash": false,
@@ -629,6 +630,7 @@
     },
     {
       "site": "kaay-store",
+      "predeploy": "npm run -s cards-check",
       "public": "src",
       "cleanUrls": true,
       "trailingSlash": false,

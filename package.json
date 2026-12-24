@@ -6,6 +6,8 @@
     "test": "node --import ./tests/_setup.mjs --test tests/*.test.mjs",
     "check": "node scripts/check-js.js && node scripts/check-dom-ids.js && node scripts/check-store-pages.js && node scripts/check-static-asset-refs.js && node scripts/check-spot-count.js",
     "verify": "npm run check && npm test",
+    "cards": "node scripts/sync-cards.js --write",
+    "cards-check": "node scripts/sync-cards.js",
     "stamp": "node scripts/stamp-version.js",
     "front-check": "node scripts/kaaylink-check/front.mjs",
     "invite-check": "d=$(mktemp -d) && for s in create invite invite-hard cleanup; do node scripts/kaaylink-check/flow.mjs $d $s || { f=1; [ $s = cleanup ] && keep=1; }; done; if [ -n \"$keep\" ]; then echo \"CLEANUP FAILED: the test workspace is still live. Its key is kept in $d; rerun: node scripts/kaaylink-check/flow.mjs $d cleanup\"; else rm -rf $d; fi; exit ${f:-0}",

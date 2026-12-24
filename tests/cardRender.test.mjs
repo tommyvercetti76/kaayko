@@ -66,11 +66,14 @@ const artOf = (c) => `/assets/cards/art/${c.art || c.slug}.png`;
 // Stories is pinned new, on both faces.
 // Re-pinned 22 Dec 2026, when Rohan took Stories and School off the home page.
 // No FRONT moved. Every BACK moved: each prints "N OF 4" now.
+// Re-pinned 24 Dec 2026, when Rohan reworded Paddling Out, Forge and Store in
+// the admin and index.json caught up. Both faces of those three moved; kaay.link,
+// not reworded, did not.
 const PINNED = {
-  paddlingout: ['9bc106d58993f93f', 'c0b0c6ed1dcc1114'],
-  forge:       ['2da71419f1d6d133', 'e48b630e71419607'],
+  paddlingout: ['662c95c23cc7a225', '0ea5e0d371c2be5b'],
+  forge:       ['c8d84bb78a2bf06e', 'a2aa5323296b5a9d'],
   kortex:      ['4572020045776f99', '0762834a7e21bf7c'],
-  kaayko:      ['49b36fd9a9a2cb1e', '480ea20ba6962b6a'],
+  kaayko:      ['320ef3db4c26de15', 'e20763a821d8b6ef'],
 };
 
 const render = (c) => ({

@@ -1254,7 +1254,7 @@ function show(i, { focus = false, relief = 'soon', fade = 0 } = {}) {
   // already — because the one on the card is ink, and this one is a link.
   // The <a> is 44px tall for a thumb (it was a bare 18px line of type, and the
   // only way into a product on a phone); the underline is on the span inside.
-  nowEl.innerHTML = `<i><a class="to-product" href="${esc(c.url)}"><span>${esc(c.url.replace('https://', ''))}</span></a></i>`;
+  nowEl.innerHTML = `<i><a class="to-product" href="${esc(c.url)}"><span>${esc(c.url.replace('https://', '').replace(/\/$/, ''))}</span></a></i>`;
   [...marks.children].forEach((b, j) => {
     b.setAttribute('aria-checked', String(j === at));
     b.tabIndex = j === at ? 0 : -1;
