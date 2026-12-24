@@ -957,25 +957,40 @@ body.store-v2 {
   white-space: nowrap;
 }
 
-.store-v2 .new-badge {
+/* "New" (js/newTag.js, 24 Dec 2026): on the photograph, opposite the heart. */
+.store-v2 .new-tag {
   position: absolute;
   top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  padding: 4px 10px;
+  left: 10px;
+  z-index: 3;
+  height: 28px;
+  padding: 2px 12px 0;           /* Josefin sits high; this centres it, as on the heart */
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
   border-radius: 999px;
   background: var(--v2-new-bg);
   color: var(--v2-new-fg);
   font-family: 'Josefin_Bold', 'Josefin Sans', Arial, sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
+.product-v2 .pdp-stage > .new-tag { top: 12px; left: 12px; }
+/* Beside words (the bag, the About exhibits) rather than on a photograph. */
+.store-v2 .new-tag.is-inline {
+  position: static;
+  height: 20px;
+  padding: 1px 8px 0;
+  font-size: 11px;
+  vertical-align: middle;
+}
+.co-item-title .new-tag { margin-left: 8px; }
+.exhibit-link .new-tag { align-self: flex-start; }
 
 .store-v2 .heart-button {
   position: absolute;
@@ -1665,7 +1680,7 @@ html.dark-theme .store-v2 .footer-elements {
 
 
 /* Featured products (Firestore `featured: true`): they lead the grid and carry a badge.
-   Placed bottom-left so it clears the votes pill (top-left), the NEW badge (top-centre)
+   Placed bottom-left so it clears the votes pill (top-left), the New tag (top-left)
    and the heart control (top-right). */
 .store-v2 .carousel-item.is-featured { position: relative; }
 .store-v2 .carousel-item .featured-flag {

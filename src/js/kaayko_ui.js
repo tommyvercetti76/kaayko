@@ -16,6 +16,7 @@ import { attachExpandingPicker, needsPicker, coloursOf, cardPhotos, isSoldOut, s
 
 // Price: priceMap.js is the client's one authority (a mirror of the server's).
 import { priceCents } from "/js/priceMap.js";
+import { newTag } from "/js/newTag.js";
 
 // Type names and order come from the registry the API sent with the catalogue
 // (productTypes.js); unknown / missing productType lands in "Other".
@@ -23,19 +24,10 @@ import { labelForType, comingSoonTypes, searchTermsFor } from "/js/productTypes.
 import { esc } from "/js/kit.js";
 import { paint, priceSpan, currency, mountCurrencySwitch } from "/js/services/currency.js";
 
-// A product is "new" if it was created in the last NEW_WINDOW_DAYS days.
-const NEW_WINDOW_DAYS = 14;
-const NEW_WINDOW_MS = NEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-
 function getCreatedAtMs(item) {
   if (!item.createdAt) return 0;
   const t = new Date(item.createdAt).getTime();
   return Number.isFinite(t) ? t : 0;
-}
-
-function isNew(item) {
-  const created = getCreatedAtMs(item);
-  return created > 0 && (Date.now() - created) < NEW_WINDOW_MS;
 }
 
 
@@ -737,8 +729,8 @@ function createCarouselItem(item) {
 
   const heartButton = createLikeButton(item);
   const imgContainer = buildImageContainer(item, heartButton);
-  // "Featured" is a sort order, not a sticker: the image carries the heart and
-  // nothing else (and "Sold out", when it is true, because that changes the price).
+  // "Featured" is a sort order, not a sticker: the image carries the heart,
+  // "New" for a piece's first weeks, and "Sold out" when it is true.
   if (isSoldOut(item)) {
     const flag = document.createElement("span");
     flag.className = "sold-out-flag";
@@ -879,10 +871,9 @@ export function cardName(item) {
   return short.length >= 2 ? short : raw;
 }
 
-/** One quiet line: New · Bottle · 1963 stamp. The year comes from the description when it names one. */
+/** One quiet line: Bottle · 1963 stamp. The year comes from the description when it names one. */
 export function cardMeta(item) {
   const parts = [];
-  if (isNew(item)) parts.push("New");
   const type = labelForType(item.productType, { singular: true });
   // "Other" is the registry's bucket for a maker's own kind of thing; on a tile it says nothing.
   if (type && !(item.byMaker && String(item.productType || '').toLowerCase() === 'other')) parts.push(type);
@@ -943,7 +934,9 @@ function buildImageContainer(item, heartButton) {
 
   container.append(heartButton);
 
-  // "New" is said in the meta line under the name, not as a pill on the photograph.
+  // Rohan, 24 Dec 2026: a new piece says so on its photograph. Sold out takes the same corner and wins.
+  const tag = isSoldOut(item) ? null : newTag(item);
+  if (tag) container.append(tag);
 
   return container;
 }

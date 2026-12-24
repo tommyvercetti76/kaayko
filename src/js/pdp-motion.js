@@ -237,8 +237,8 @@
       release();
       if (!playing || departed) return;
       // The heart and dots settle onto the landed photo instead of popping.
-      const settle = home ? target().querySelectorAll('.heart-button, .image-indicator, .image-meta-pill')
-        : document.querySelectorAll('.pdp-stage > .heart-button');
+      const settle = home ? target().querySelectorAll('.heart-button, .new-tag, .image-indicator, .image-meta-pill')
+        : document.querySelectorAll('.pdp-stage > .heart-button, .pdp-stage > .new-tag');
       settle.forEach(el => el.animate([{ opacity: 0, offset: 0 }], { duration: 180, easing: 'ease-out' }));
     };
     stop = end;

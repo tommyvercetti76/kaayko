@@ -9,6 +9,7 @@ import { priceCents } from "/js/priceMap.js";
 import { priceSpan, currencyReady, mountCurrencySwitch } from "/js/services/currency.js";
 import { getAllProducts } from "/js/services/storeApi.js";
 import { esc } from "/js/kit.js";
+import { newTagHtml } from "/js/newTag.js";
 
 /** Same PDP routing the grid uses — animal SKUs get the animal page. */
 function pdpUrl(p) {
@@ -54,6 +55,7 @@ function renderExhibits(products) {
         <li class="exhibit">
           <a class="exhibit-link" href="${esc(pdpUrl(p))}">
             <span class="exhibit-no">Exhibit ${String.fromCharCode(65 + i)}</span>
+            ${newTagHtml(p, true)}
             ${p.imgSrc?.[0] ? `<img class="exhibit-img" src="${esc(p.imgSrc[0])}" alt="${esc(p.title)}" loading="lazy">` : ""}
             <span class="exhibit-title">${esc(p.title)}</span>
             <span class="exhibit-price">${priceSpan(priceCents(p))}</span>

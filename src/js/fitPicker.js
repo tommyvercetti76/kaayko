@@ -279,6 +279,7 @@ export function addToBag(product, { size, gender, color } = {}) {
     color: color || null,
     storeName: product.byMaker ? product.storeName : null,
     sellerTeam: product.byMaker && product.sellerTeam === true,
+    createdAt: product.createdAt || null,
     kind: isLessonItem(product) ? "lesson" : null
   });
 

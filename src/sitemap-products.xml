@@ -261,6 +261,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://kaayko.com/store/p/kaayko_mystery-man_tshirt</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://kaayko.com/store/p/kaayko_peacock_magnet</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

@@ -16,6 +16,7 @@ import { get as storeGet, set as storeSet, remove as storeRemove } from '/js/ser
 import { savedPromo, clearPromo, checkPromo, savePromo } from '/js/services/promo.js';
 import { esc, money } from '/js/kit.js';
 import { sellerNote } from '/js/seller.js';
+import { newTagHtml } from '/js/newTag.js';
 // Prices may SHOW in ₹ (currency.js); the charge is always US dollars, so Pay and the
 // "You pay" line use money(), and every figure stays US cents underneath.
 import { price, priceSpan, paint, label, repaint, mountCurrencySwitch, indiaShopper } from '/js/services/currency.js';
@@ -404,7 +405,7 @@ function itemMarkup(item, index = 0) {
              onerror="this.classList.add('is-broken')" />` : '<span class="co-item-image"></span>'}
       </a>
       <div class="co-item-body">
-        <h3 class="co-item-title"><a href="${href}">${esc(item.title)}</a></h3>
+        <h3 class="co-item-title"><a href="${href}">${esc(item.title)}</a> ${newTagHtml(item, true)}</h3>
         ${item.storeName ? `<p class="co-item-maker">by ${esc(item.storeName)}, ${esc(sellerNote(item))}</p>` : ''}
         ${item.productId === state.unavailableId ? unavailableNote(item) : ''}
         <p class="co-item-meta">${meta}${meta && qty > 1 ? ' · ' : ''}${qty > 1 ? `Quantity ${qty}` : ''}</p>

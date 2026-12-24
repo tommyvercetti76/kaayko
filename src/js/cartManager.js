@@ -110,7 +110,7 @@ class CartManager {
    * (null when the product cannot be priced — the server will refuse it at checkout).
    * @returns {boolean} false when the bag is full
    */
-  addItem({ productId, title, subtitle, priceCents = null, imgSrc, size, gender, color = null, storeName = null, sellerTeam = false, kind = null }) {
+  addItem({ productId, title, subtitle, priceCents = null, imgSrc, size, gender, color = null, storeName = null, sellerTeam = false, kind = null, createdAt = null }) {
     const existingIndex = this.cart.findIndex((i) => i.productId === productId);
     const item = {
       productId,
@@ -127,6 +127,8 @@ class CartManager {
       sellerTeam: sellerTeam === true,
       // 'lesson' for a booked session (the size is the session); the bag words it so.
       kind: kind === 'lesson' ? 'lesson' : null,
+      // When the piece joined the catalogue, so the bag can say "New" (js/newTag.js).
+      createdAt: typeof createdAt === 'string' ? createdAt : null,
       addedAt: Date.now()
     };
     if (existingIndex >= 0) {

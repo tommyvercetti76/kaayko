@@ -24,6 +24,7 @@ import { esc, linkify, yourTime } from "/js/kit.js";
 import { labelForType } from "/js/productTypes.js";
 import { pickSuggestions } from "/js/suggest.js";
 import { mountProductGrid, createLikeButton } from "/js/kaayko_ui.js";
+import { newTag } from "/js/newTag.js";
 import { show as showToast } from "/js/components/Toast.js";
 
 /** A web address in already-escaped story text becomes a link; it used to print as
@@ -330,7 +331,7 @@ function renderProduct(product, openModalFn) {
   // The piece can be loved on its own page. The heart was only on the cards, so
   // someone who opened a piece to look at it had to go back to the store to say so.
   const loveStage = root.querySelector('.pdp-stage');
-  if (loveStage) loveStage.append(createLikeButton(product));
+  if (loveStage) loveStage.append(createLikeButton(product), ...(product.soldOut ? [] : [newTag(product)].filter(Boolean)));
   let swiped = false;
   main.addEventListener('click', () => { if (swiped) { swiped = false; return; } openModalFn(zoomable()); });
   main.addEventListener('keydown', (e) => {

@@ -55,7 +55,7 @@ html[data-hero-flying="home"] .store-v2 .img-container:has([data-hero-land]) {
   animation: none;
 }
 /* Whatever sits on the photo (heart, dots, badge) arrives after it lands. */
-html[data-hero-flying="out"] .product-v2 .pdp-stage > .heart-button,
+html[data-hero-flying="out"] .product-v2 .pdp-stage > :is(.heart-button, .new-tag),
 html[data-hero-flying="home"] .store-v2 .img-container:has([data-hero-land]) > :not(img) { opacity: 0; }
 .title-link[data-hero-quiet]:focus { outline: none; }
 .hero-plane {
