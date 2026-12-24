@@ -11,20 +11,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <title>About — Kaayko</title>
-  <meta name="description" content="What Kaayko makes: Paddling Out, Stories, Forge and kaay.link — what each one is, shown with live data and real renders." />
+  <meta name="description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://kaayko.com/about" />
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaayko.com/about">
   <meta property="og:title" content="About — Kaayko">
-  <meta property="og:description" content="Paddling Out, Stories, Forge and kaay.link — what each one is, shown with live data and real renders.">
+  <meta property="og:description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change.">
   <meta property="og:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
   <meta property="og:site_name" content="Kaayko">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="About — Kaayko">
-  <meta name="twitter:description" content="Paddling Out, Stories, Forge and kaay.link — what each one is, shown with live data and real renders.">
+  <meta name="twitter:description" content="Why Kaayko makes what it makes: Paddling Out for the water, Stories from it, Forge for art on your own Mac, and kaay.link for QR codes you can change.">
   <meta name="twitter:image" content="https://kaayko.com/assets/kaayko-og.png?v=20261116">
 
   <script type="application/ld+json">
@@ -36,7 +36,7 @@
       "@id": "https://kaayko.com/about#page",
       "name": "About Kaayko",
       "url": "https://kaayko.com/about",
-      "description": "Paddling Out, Stories, Forge and kaay.link — what each one is, with live data and real numbers, and where to write to us.",
+      "description": "Paddling Out, Stories, Forge and kaay.link: the question behind each one, and where to write to Kaayko.",
       "mainEntity": {
         "@id": "https://kaayko.com/#founder"
       },
@@ -90,521 +90,232 @@
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <!-- Loaded without holding the first paint, as on kaay.link. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"></noscript>
   <link rel="icon" type="image/png" href="/favicon-32x32.png">
-  <link rel="stylesheet" href="/css/storeAccess.css">
   <link rel="stylesheet" href="/js/components/PaddleCard.css">
-  <meta name="theme-color" content="#080808">
+  <meta name="theme-color" content="#0b0a08">
+  <link rel="stylesheet" href="/css/footer.css">
 
   <style>
+    /* One typeface (Plus Jakarta Sans, the one kaay.link reads in), one left edge,
+       one plate shape. Gold marks a name or something you can press, nothing else.
+       Everything is in the HTML; only the live scores need a script. */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+    /* Arial at Jakarta's width, so the headline does not move when the font lands. */
+    @font-face { font-family: "Jakarta Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 100%; descent-override: 21%; line-gap-override: 0%; }
     :root {
-      --bg: #080808;
-      --fg: #ede8df;
-      --muted: rgba(237, 232, 223, 0.6);
-      --faint: rgba(237, 232, 223, 0.38);
-      --gold: #b5935a;
-      --gold-bright: #d9bd7b;
-      --line: rgba(181, 147, 90, 0.2);
-      --ease: cubic-bezier(0.76, 0, 0.24, 1);
-      --serif: "Cormorant Garamond", Georgia, serif;
-      --display: "Bebas Neue", Impact, sans-serif;
+      --r-lg: 16px;   /* the skeleton tile's corner, in PaddleCard.css */
+      --bg: #0b0a08; --fg: #ede8df; --muted: rgba(237, 232, 223, 0.74); --gold-bright: #d9bd7b;
+      --sans: "Plus Jakarta Sans", "Jakarta Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: var(--sans); --font-serif: var(--sans);   /* the two names PaddleCard.css reads */
+      --gut: clamp(1.25rem, 5vw, 4rem);
+      --between: clamp(6rem, 13vw, 11.5rem);
     }
-
-
-    /* overflow-x: clip, never hidden — hidden turns body into the scroll
-       container, window.scroll stops firing, and every scroll-linked effect
-       on the page goes dead. clip crops without creating a scroller. */
-    html, body { overflow-x: clip; }
-
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
     body {
-      background: var(--bg);
-      color: var(--fg);
-      font-family: var(--serif);
-      font-size: clamp(1rem, 0.97rem + 0.15vw, 1.06rem);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
+      overflow-x: clip; background: var(--bg); color: var(--fg);
+      font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6;
+      -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
     }
-
     a { color: inherit; }
-    /* font-weight is pinned so the topbar h1 renders identically to the
-       sibling span/anchor labels rather than picking up the h1 default bold. */
-    .label { font-size: 0.7rem; font-style: italic; font-weight: 400; letter-spacing: 0.24em; text-transform: uppercase; }
-
-    .skip { position: absolute; left: -9999px; top: 0; z-index: 70; padding: 0.8rem 1.2rem; background: #0d0c0a; color: var(--gold-bright); text-decoration: none; }
+    ul { list-style: none; }
+    img { display: block; max-width: 100%; }
+    :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; border-radius: 4px; }
+    .wrap { width: 100%; max-width: calc(72rem + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
+    .skip { position: absolute; left: -9999px; top: 0; z-index: 70; padding: 0.8rem 1.2rem; background: var(--fg); color: var(--bg); }
     .skip:focus { left: 1rem; top: 1rem; }
 
-    /* ── Top bar ────────────────────────────────────────────────────── */
-    .topbar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-      padding: clamp(0.85rem, 2.4vw, 1.3rem) clamp(1.15rem, 5vw, 3.2rem);
-      background: linear-gradient(to bottom, rgba(8, 8, 8, 0.85), rgba(8, 8, 8, 0));
-      pointer-events: none;
-    }
-    .topbar a {
-      color: rgba(181, 147, 90, 0.65); text-decoration: none; white-space: nowrap;
-      pointer-events: auto;
-      transition: color 220ms ease, transform 300ms var(--ease);
-    }
-    .topbar a:hover, .topbar a:focus-visible { color: var(--gold-bright); }
-    .topbar-home:hover, .topbar-home:focus-visible { transform: translateX(-4px); }
+    .top { display: flex; justify-content: space-between; padding-top: 1rem; }
+    .top a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 500; font-size: 0.95rem; color: var(--muted); }
+    .top a:first-child { color: var(--fg); font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; }
+    .top a:hover { color: var(--gold-bright); }
 
-    /* ── Chapter ────────────────────────────────────────────────────── */
-    /* One composition, five times. A bounded two-column hero — the words on
-       one side, a framed picture on the other, the picture crossing to the
-       other side each chapter so the page has a beat — and a body under it.
+    /* ── Opening ── */
+    .open { display: grid; gap: 3.25rem; padding-top: clamp(3.5rem, 11vh, 8rem); padding-bottom: clamp(4rem, 9vw, 8rem); }
+    .name { display: block; color: var(--gold-bright); font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; line-height: 1.4; }
+    h1 { container-type: inline-size; font-weight: 600; line-height: 0.86; }
+    h1 .name { margin-bottom: clamp(1rem, 2.4vw, 1.75rem); }
+    /* As wide as the plate under it, at every width; the margin takes back the W's side bearing. */
+    h1 .big { display: block; margin-left: -0.01em; font-size: 35vw; font-size: 40.8cqw; letter-spacing: -0.065em; }
+    .lead { max-width: 21ch; font-size: clamp(1.4rem, 2.3vw, 1.95rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; }
 
-       Nothing is pinned. The previous engine pinned a 135svh stage, slid the
-       copy away as you scrolled and slid it back as you returned, and let the
-       body ride up over it with a negative margin. On a phone the pinned
-       height changed every time the browser's toolbar collapsed, and the copy
-       arriving from above on the way back up read as a page that had lost its
-       place. Now the document is static, so scrolling up is exactly scrolling
-       down in reverse, and the only scroll-linked motion is a 5% drift on the
-       picture that is symmetric by construction. */
-    .chapter { position: relative; }
+    /* ── One piece: a plate and its words ── */
+    .piece { scroll-margin-top: 2rem; }
+    .piece + .piece { margin-top: var(--between); }
+    .pair { display: grid; gap: 1.75rem; }
+    .plate { display: block; aspect-ratio: 7 / 8; overflow: hidden; border-radius: var(--r-lg); background: #fdfbe9; }
+    .plate img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .words { display: flex; flex-direction: column; align-items: flex-start; }
+    h2 { font-size: clamp(1.9rem, 4.1vw, 3.35rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; text-wrap: balance; }
+    h2 .name { margin-bottom: 0.85rem; }
+    .answer { max-width: 46ch; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.0625rem, 1.35vw, 1.1875rem); text-wrap: pretty; }
+    .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; margin-top: 1.75rem; }
+    .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 1rem; }
+    .go { padding: 0 1.4rem; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 600 !important; text-decoration: none; transition: background 200ms ease; }
+    .go:hover { background: var(--gold-bright); }
+    .more { text-decoration: underline; text-decoration-color: rgba(237, 232, 223, 0.35); text-decoration-thickness: 1px; text-underline-offset: 0.35em; }
+    .more:hover { color: var(--gold-bright); text-decoration-color: currentColor; }
+    .note { max-width: 46ch; margin-top: 1.9rem; color: var(--muted); font-size: 0.95rem; line-height: 1.55; text-wrap: pretty; }
 
-    .hero {
-      padding: clamp(3.5rem, 10vh, 7rem) clamp(1.25rem, 5vw, 3rem) clamp(1.25rem, 3vh, 2rem);
-    }
-    .hero-inner {
-      width: 100%; max-width: 72rem; margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-      gap: clamp(2rem, 6vw, 5rem);
-      align-items: center;
-      /* A minimum, never a fixed height: fixed viewport heights are what
-         jumped on a phone as the browser chrome came and went. */
-      min-height: min(74vh, 700px);
-    }
-    .chapter[data-side="left"] .hero-art { order: -1; }
+    /* ── What each one is making right now ── */
+    .strip { margin-top: clamp(2.5rem, 5vw, 4rem); }
+    .caption { margin-bottom: 0.9rem; font-size: 0.95rem; font-weight: 500; }
+    .renders { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(0.5rem, 1.2vw, 1rem); }
+    .renders a { display: block; overflow: hidden; border-radius: clamp(8px, 1vw, 12px); background: #fdfbe9; }
+    .renders img { width: 100%; height: auto; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .lakes { display: grid; grid-auto-flow: column; grid-auto-columns: 66%; gap: 0.75rem; margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut);
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gut); scrollbar-width: none; }
+    .lakes::-webkit-scrollbar { display: none; }
+    .lakes li { min-width: 0; scroll-snap-align: start; }
+    /* The shared spot card, in this page's typeface. */
+    .lakes .pcard-title { font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; text-transform: none; }
+    .lakes .pcard-sub, .lakes .pcard-stat-label { font-style: normal; font-size: 0.82rem; letter-spacing: 0; text-transform: none; }
+    .lakes .pcard-stat-val { font-weight: 600; letter-spacing: -0.02em; }
 
-    @media (max-width: 760px) {
-      .hero { padding-top: clamp(2.5rem, 7vh, 4rem); }
-      .hero-inner { grid-template-columns: 1fr; gap: 1.5rem; min-height: 0; }
-      /* The picture sits directly above the words, at a size you would hold
-         it, never a screen away. */
-      .hero-art { order: -1 !important; }
-    }
+    /* ── Contact ── */
+    .contact { margin-top: var(--between); padding-bottom: clamp(3rem, 7vw, 6rem); }
+    .contact h2 { font-size: 1rem; letter-spacing: -0.005em; color: var(--gold-bright); }
+    .mail { display: inline-block; margin: 0.6rem 0 0 -0.03em; padding: 0.25em 0; font-size: clamp(1.75rem, 7.4vw, 5.5rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; text-decoration: none; transition: color 200ms ease; }
+    .mail:hover { color: var(--gold-bright); }
+    .contact p { max-width: 46ch; margin-top: 0.75rem; color: var(--muted); }
+    .contact .links { margin-top: 1rem; }
 
-    /* ── The picture ──
-       The same frame whether it holds a printed card or a photograph of a
-       lake: rounded, with weight under it, lit from behind. That is the whole
-       design language of the page — the words change, the picture changes,
-       the frame does not. */
-    .hero-art { position: relative; display: grid; place-items: center; }
-    .hero-art::before {
-      content: ""; position: absolute; inset: -18% -12%; z-index: -1; pointer-events: none;
-      background: radial-gradient(60% 55% at 50% 48%, rgba(60, 56, 48, 0.55) 0%, rgba(10, 10, 10, 0) 70%);
-    }
-    .frame {
-      position: relative; overflow: hidden;
-      border-radius: 14px;
-      background: #0f0f10;
-      box-shadow: 0 44px 90px -34px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.06);
-    }
-    .frame img {
-      display: block; width: 100%; height: 100%;
-      object-fit: cover; object-position: center;
-      opacity: 0; transition: opacity 700ms ease;
-    }
-    .frame img.is-loaded { opacity: 1; }
-    /* A card is a portrait object; a photograph is a landscape one. */
-    .frame--plate { width: min(100%, 360px); aspect-ratio: 802 / 1200; }
-    .frame--photo { width: 100%; aspect-ratio: 4 / 3; }
-    /* Forge's renders are drawn on cream and shown whole, not cropped. */
-    .frame--cream { width: 100%; aspect-ratio: 4 / 3; background: #f2ecdd; }
-    .frame--cream img { object-fit: contain; padding: clamp(0.75rem, 3vw, 1.5rem); }
-    @media (max-width: 760px) {
-      .frame--plate { width: min(58vw, 260px); }
-      .frame--photo, .frame--cream { aspect-ratio: 16 / 10; }
-    }
+    /* The shared footer, in this page's typeface. */
+    body .site-footer.is-colophon, body .site-footer.is-colophon a { font-family: var(--sans); font-size: 0.9rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    body .site-footer.is-colophon { margin-top: 0; }
+    body .site-footer.is-colophon a:not([aria-current]) { color: var(--muted); }
+    body .site-footer.is-colophon a[aria-current="page"] { color: var(--gold-bright); }
 
-    /* ── The words ── */
-    .hero-copy { min-width: 0; }
-    .stage-kicker { color: var(--gold-bright); font-size: clamp(0.68rem, 1.6vw, 0.78rem); font-style: italic; letter-spacing: 0.3em; text-transform: uppercase; }
-    .stage-name {
-      margin-top: 0.45rem;
-      font-family: var(--display);
-      font-size: clamp(2.8rem, 7.4vw, 6.2rem);
-      font-weight: 400; letter-spacing: 0.04em; line-height: 0.94;
-      text-transform: uppercase;
+    @media (min-width: 640px) { .lakes { grid-auto-columns: 38%; } }
+    @media (min-width: 820px) {
+      /* The opening and every piece share two columns, so the lead, the questions and
+         their answers all start on one line down the page. */
+      .open, .pair { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 6vw, 5.5rem); }
+      .open { align-items: end; }
+      .lead { font-size: clamp(1.5rem, 2.9vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.2; }
+      .plate { aspect-ratio: 4 / 5; }
+      .words { padding: 0.25rem 0; }
+      .note { margin-top: auto; padding-top: 2rem; }   /* sits on the plate's bottom edge */
+      .lakes { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; overflow: visible; }
+      .renders { grid-template-columns: repeat(6, 1fr); }
     }
-    .stage-name--long { font-size: clamp(2.1rem, 5.4vw, 4.4rem); letter-spacing: 0.03em; }
-    .stage-def {
-      max-width: 36ch;
-      margin-top: clamp(0.9rem, 2.2vh, 1.3rem);
-      color: rgba(237, 232, 223, 0.88);
-      font-size: clamp(1.05rem, 2.6vw, 1.35rem);
-      font-style: italic;
-      line-height: 1.55;
-    }
-
-    /* ── Scroll-linked motion ──
-       One thing moves with the scroll: the picture drifts 5% across its
-       visibility, on the compositor, with no JavaScript. It is symmetric —
-       the same position for the same scroll offset in either direction — so
-       the way back up is the way down, reversed. Browsers without scroll
-       timelines get the same page, still. */
-    @supports (animation-timeline: view()) {
-      .hero-art {
-        animation: drift both linear;
-        animation-timeline: view();
-        animation-range: entry 0% exit 100%;
-      }
-      @keyframes drift {
-        from { transform: translateY(5%); }
-        to   { transform: translateY(-5%); }
-      }
-      @media (max-width: 760px) {
-        @keyframes drift {
-          from { transform: translateY(2.5%); }
-          to   { transform: translateY(-2.5%); }
-        }
-      }
-    }
-
-    /* ── Chapter body ── */
-    .chapter-body {
-      border-top: 1px solid var(--line);
-      padding: clamp(2rem, 5vw, 3.25rem) clamp(1.25rem, 5vw, 3rem) clamp(3rem, 7vw, 4.5rem);
-    }
-    .chapter[data-tone="a"] .chapter-body { background: #111315; }
-    .chapter[data-tone="b"] .chapter-body { background: #10110d; }
-    .chapter[data-tone="c"] .chapter-body { background: #0d0c0a; }
-
-    .body-inner { width: 100%; max-width: 72rem; margin: 0 auto; display: grid; gap: clamp(1.3rem, 3.5vw, 2rem); }
-
-    /* ── Live rail ──────────────────────────────────────────────────── */
-    .feed { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.28); overflow: hidden; }
-
-    .feed-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-      padding: 0.55rem clamp(0.8rem, 2vw, 1.1rem);
-      border-bottom: 1px solid var(--line); background: rgba(181, 147, 90, 0.05);
-    }
-    .feed-live { display: inline-flex; align-items: center; gap: 0.55rem; color: rgba(181, 147, 90, 0.85); }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 8px rgba(217, 189, 123, 0.8); animation: pulse 2.4s ease-in-out infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-    .feed-nav { display: flex; gap: 0.4rem; }
-    .feed-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 1.85rem; height: 1.85rem;
-      border: 1px solid rgba(181, 147, 90, 0.25); background: none; cursor: pointer;
-      color: rgba(181, 147, 90, 0.75); font-family: var(--serif); font-size: 0.95rem; line-height: 1;
-      transition: color 200ms ease, border-color 200ms ease, opacity 200ms ease;
-    }
-    .feed-btn:hover, .feed-btn:focus-visible { color: var(--gold-bright); border-color: rgba(217, 189, 123, 0.6); outline: none; }
-    .feed-btn[disabled] { opacity: 0.28; cursor: default; }
-
-    /* One snap carousel at every width — slides always peek the next one,
-       the track can never bleed past the feed's border, and the text lives
-       INSIDE the image, so a card is exactly as tall as its picture. */
-    .rail {
-      display: flex; gap: clamp(0.5rem, 1.2vw, 0.75rem);
-      overflow-x: auto; overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none; -ms-overflow-style: none;
-      padding: clamp(0.6rem, 1.5vw, 0.9rem);
-    }
-    .rail::-webkit-scrollbar { display: none; }
-    .rail > * { flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
-    @media (min-width: 640px)  { .rail > * { flex-basis: 44%; } }
-    @media (min-width: 900px)  { .rail > * { flex-basis: 31%; } }
-    @media (min-width: 1180px) { .rail > * { flex-basis: 23.8%; } }
-
-    .card {
-      /* width:100% is load-bearing — gated cards are <button>s, which
-         shrink-to-fit even as flex containers */
-      position: relative; display: block; width: 100%;
-      aspect-ratio: 4 / 5; overflow: hidden;
-      background: linear-gradient(135deg, rgba(181, 147, 90, 0.07), transparent 62%), #111110;
-      border: 0; padding: 0; color: inherit; font: inherit; text-align: left;
-      text-decoration: none; cursor: pointer;
-    }
-    .card:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--gold-bright); }
-
-    .card img {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; opacity: 0;
-      transition: opacity 460ms ease, transform 800ms var(--ease);
-    }
-    .card img.is-loaded { opacity: 1; }
-    .card:hover img { transform: scale(1.05); }
-
-    /* Scrim keeps the type readable over any photograph */
-    .card-scrim {
-      position: absolute; inset: 0;
-      background: linear-gradient(to top, rgba(8, 8, 8, 0.92) 0%, rgba(8, 8, 8, 0.45) 34%, rgba(8, 8, 8, 0) 60%);
-    }
-
-    .card-lock {
-      position: absolute; right: 0.5rem; top: 0.5rem;
-      padding: 0.26rem 0.5rem;
-      background: rgba(8, 8, 8, 0.82); border: 1px solid rgba(181, 147, 90, 0.35);
-      color: rgba(217, 189, 123, 0.9); font-size: 0.58rem; letter-spacing: 0.16em;
-    }
-
-    .card-meta {
-      position: absolute; left: 0; right: 0; bottom: 0;
-      display: flex; flex-direction: column; gap: 0.3rem;
-      padding: 0.8rem 0.9rem 0.85rem;
-    }
-    .card-title { font-family: var(--display); font-size: clamp(1.15rem, 2vw, 1.35rem); letter-spacing: 0.04em; line-height: 1.05; text-transform: uppercase; transition: color 220ms ease; }
-    .card:hover .card-title { color: var(--gold-bright); }
-    .card-sub { color: rgba(237, 232, 223, 0.62); font-size: 0.7rem; font-style: italic; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .card-stat { display: flex; align-items: baseline; gap: 0.45rem; margin-top: 0.15rem; }
-    .stat-value { color: var(--gold-bright); font-family: var(--display); font-size: 1.15rem; line-height: 1; font-variant-numeric: tabular-nums; }
-    .stat-label { color: var(--faint); font-size: 0.6rem; font-style: italic; letter-spacing: 0.14em; text-transform: uppercase; }
-
-    .feed-note { margin-top: 0.75rem; color: var(--faint); font-size: 0.72rem; font-style: italic; letter-spacing: 0.1em; line-height: 1.6; }
-
-    /* ── Note ───────────────────────────────────────────────────────── */
-    /* The caveat used to be a 2px gold border and a tinted box — the same
-       strip five times, under five different photographs. It is the one place
-       on the page where we admit a limit, so it is the last place that should
-       look automated. Each chapter now has its own emblem, drawn on the
-       machine it is served from, and the words sit beside it like a caption
-       under a plate rather than a warning in a form. */
-    .note {
-      display: grid; grid-template-columns: auto 1fr;
-      align-items: start; gap: clamp(0.9rem, 2.4vw, 1.3rem);
-      padding: clamp(1.1rem, 3vw, 1.6rem) 0 clamp(1.1rem, 3vw, 1.6rem);
-      border-top: 1px solid rgba(181, 147, 90, 0.22);
-      border-bottom: 1px solid rgba(181, 147, 90, 0.22);
-    }
-    .note-emblem {
-      width: clamp(40px, 7vw, 52px); height: auto; flex: none;
-      color: rgba(217, 189, 123, 0.9);
-      /* Hand-cut, not generated. A caveat about drowning is not the place for
-         ornament — the icon has to be legible at 40px on a phone in daylight
-         and say exactly the thing the sentence says. */
-      stroke: currentColor; fill: none;
-      stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round;
-      vector-effect: non-scaling-stroke;
-    }
-    .note-body { min-width: 0; }
-    .note-label { display: block; margin-bottom: 0.45rem; color: rgba(217, 189, 123, 0.92); font-size: 0.68rem; font-style: italic; letter-spacing: 0.22em; text-transform: uppercase; }
-    .note p { max-width: 58ch; color: rgba(237, 232, 223, 0.82); font-size: clamp(0.95rem, 2.4vw, 1.02rem); line-height: 1.62; }
-    @media (max-width: 560px) {
-      /* Narrow, a 132px emblem beside 58 characters leaves neither room. */
-      .note { grid-template-columns: auto 1fr; gap: 0.85rem; }
-      .note-emblem { width: 38px; }
-    }
-
-    /* ── Actions ────────────────────────────────────────────────────── */
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(0.8rem, 2.5vw, 1.4rem); }
-    /* A thumb needs 44px whatever the type size: a text link was 19px tall. */
-    .actions .btn, .actions .link { display: inline-flex; align-items: center; min-height: 44px; }
-
-    .btn {
-      padding: 0.7em 1.8em; border: 1px solid rgba(181, 147, 90, 0.45);
-      background: none; color: var(--fg); cursor: pointer;
-      font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.2em;
-      text-decoration: none; text-transform: uppercase;
-      transition: border-color 240ms ease, background 240ms ease, color 240ms ease;
-    }
-    .btn:hover, .btn:focus-visible { border-color: var(--gold-bright); background: rgba(181, 147, 90, 0.1); color: var(--gold-bright); outline: none; }
-
-    .link {
-      background: none; border: 0; cursor: pointer;
-      color: rgba(237, 232, 223, 0.72);
-      font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.18em;
-      text-decoration: none; text-transform: uppercase;
-      transition: color 220ms ease;
-    }
-    .link:hover, .link:focus-visible { color: var(--gold-bright); outline: none; }
-
-    /* ── Closing ────────────────────────────────────────────────────── */
-    .closing {
-      position: relative; z-index: 2;
-      border-top: 1px solid var(--line);
-      background: var(--bg);
-      padding: clamp(3rem, 9vh, 5rem) clamp(1.25rem, 5vw, 3rem);
-      text-align: center;
-    }
-    .closing h2 { font-family: var(--display); font-size: clamp(1.7rem, 5.5vw, 2.8rem); font-weight: 400; letter-spacing: 0.05em; line-height: 1; text-transform: uppercase; }
-    .closing p { max-width: 46ch; margin: 1rem auto 0; color: var(--muted); font-style: italic; }
-    .closing .actions { justify-content: center; margin-top: clamp(1.2rem, 3vw, 1.7rem); }
-    .closing .contact { display: grid; justify-items: center; gap: 0.7rem; margin-top: clamp(1.8rem, 4vw, 2.4rem); padding-top: clamp(1.4rem, 3vw, 1.8rem); border-top: 1px solid rgba(181, 147, 90, 0.18); max-width: 46ch; margin-left: auto; margin-right: auto; }
-    .closing .contact .label { margin: 0; color: var(--gold); }
-    .closing .contact .contact-line { margin: 0; font-style: normal; }
-    .closing .contact .btn { display: inline-flex; align-items: center; min-height: 44px; }
-
-    .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(1rem, 4vw, 2.4rem); padding: 2rem clamp(1.25rem, 5vw, 3rem) 3rem; background: var(--bg); }
-    .foot a { color: rgba(181, 147, 90, 0.48); font-size: 0.72rem; font-style: italic; letter-spacing: 0.22em; text-decoration: none; text-transform: uppercase; transition: color 220ms ease; }
-    .foot a:hover, .foot a:focus-visible { color: var(--gold-bright); }
-
-    :focus-visible { outline: 1px solid var(--gold-bright); outline-offset: 5px; }
-
-    /* ── Scroll reveal ──────────────────────────────────────────────── */
-    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 640ms ease, transform 760ms var(--ease); }
-    .reveal.is-in { opacity: 1; transform: none; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-      .reveal { opacity: 1; transform: none; }
-      .hero-art { animation: none !important; transform: none !important; }
-    }
-
-    /* ── Static chapter fallback ────────────────────────────────────────
-       Real content in the initial HTML so the page is complete for
-       crawlers and with JavaScript disabled. The script below replaces
-       this with the animated version when it runs. */
-    .about-static { max-width: 44rem; margin: 0 auto; padding: 0 clamp(1.25rem,5vw,2rem) 1rem; }
-    .about-static h1 {
-      font-family: var(--serif); font-weight: 500;
-      font-size: clamp(1.7rem, 4.6vw, 2.7rem); line-height: 1.2;
-      color: var(--fg); margin: 0 0 1rem; letter-spacing: -0.01em;
-    }
-    .about-static > p {
-      font-family: var(--serif); font-size: clamp(1.12rem,2.5vw,1.32rem);
-      line-height: 1.65; color: var(--fg); margin: 0 0 2.25rem;
-    }
-    .about-static h2 {
-      font-family: var(--display); font-size: 0.8rem; font-weight: 400;
-      letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);
-      margin: 2.5rem 0 0.3rem; padding-bottom: 0.5rem;
-      border-bottom: 1px solid var(--line);
-    }
-    .about-static .kicker {
-      font-family: var(--serif); font-style: italic; font-size: 1rem;
-      color: var(--gold-bright); margin: 0.6rem 0 0.5rem;
-    }
-    .about-static p { font-family: var(--serif); font-size: 1.08rem; line-height: 1.68; color: var(--muted); margin: 0 0 0.9rem; }
-    .about-static .note { color: var(--faint); font-size: 0.98rem; }
-    .about-static a { color: var(--gold); text-decoration: none; border-bottom: 1px solid rgba(181,147,90,0.4); }
-    .about-static a:hover { color: var(--gold-bright); }
+    @media (hover: hover) { .plate:hover img, .renders a:hover img { transform: scale(1.03); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
   </style>
-  <link rel="stylesheet" href="/css/footer.css">
 </head>
 <body>
-  <a class="skip label" href="#paddling-out">Skip to the products</a>
+  <a class="skip" href="#paddling-out">Skip to the products</a>
 
-  <header class="topbar">
-    <a class="topbar-home label" href="/">&larr; Kaayko</a>
-    <h1 class="label" style="color: rgba(181,147,90,0.8); pointer-events:none;">About Kaayko</h1><!-- was .45 = 2.2:1 on #080808, the page's only h1 unreadable; .8 = 4.8:1 (24 Oct 2026) -->
+  <header class="top wrap">
+    <a href="/">Kaayko</a>
+    <a href="#contact">Contact</a>
   </header>
 
-  <main id="chapters">
-    <div class="about-static">
-
-      <h2 data-kicon="wave">Paddling Out</h2>
-      <div class="kicker">Know before you go</div>
-      <p>
-        Live paddle-condition scores for real lakes. Wind, air temperature, UV and rain fold into one
-        number from 1 to 5 &mdash; check it before you drive out.
-      </p>
-      <p class="note">
-        <strong>Guidance, not clearance.</strong> The model is trained on real paddler ratings, but it
-        cannot see your skill, your equipment, or the launch site. Wear a life jacket every time,
-        whatever the number says.
-      </p>
-      <p>
-        Anyone can add a spot (a lake, a river, a beach or a launch point): one photo and the pin where
-        you put in. Every one is reviewed before it goes live, and the person who found it can have their
-        name on it. Each month we pick up to ten new spots by hand, and the people who found them choose
-        one piece under $25 from the Kaayko store, free (US addresses for now). That is
-        <a href="/paddlingout/scouts">Kaayko Scouts</a>; an email brings you a code for your own page at
-        kaay.link/m to follow every spot you have sent, and is needed to be considered for the picks.
-      </p>
-      <p>
-        <a href="/paddlingout">Open Paddling Out</a> &nbsp;&middot;&nbsp;
-        <a href="/paddlingout/methodology">Methodology</a> &nbsp;&middot;&nbsp;
-        <a href="/paddlingout/scouts">Scouts</a> &nbsp;&middot;&nbsp;
-        <a href="/paddlingout/search?mode=add">Add a spot</a>
-      </p>
-
-      <h2 data-kicon="document">Stories</h2>
-      <div class="kicker">What the number leaves out</div>
-      <p>
-        Paddling days written down, one lake a chapter. The open one runs Grand Canyon to Lake Powell
-        in a single day &mdash; a sedan stuck in the sand twice, a dust devil, and a reason to keep going.
-        Read it as a scroll or turn the pages like a book.
-      </p>
-      <p class="note">
-        <strong>One chapter of sixteen is open.</strong> Two books, eight lakes each. The other fifteen
-        chapters sit sealed on the contents page, so you can see every lake still to come.
-      </p>
-      <p>
-        <a href="/stories">Open Stories</a> &nbsp;&middot;&nbsp;
-        <a href="/stories/never-give-up">Read Never Give Up</a>
-      </p>
-
-      <h2 data-kicon="spark">Forge</h2>
-      <div class="kicker">Local-first generative AI</div>
-      <p>
-        An open-source AI workstation that runs entirely on a Mac. Every image in this chapter was
-        rendered on-device &mdash; no cloud, no subscription, no upload.
-      </p>
-      <p class="note">
-        <strong>That last number is a failure.</strong> The ship threshold was written down before the
-        run and the result came in under it, so the verdict is published next to the methodology &mdash;
-        not left out. A benchmark you can only pass is not a benchmark.
-      </p>
-      <p>
-        <a href="/forge-gallery">See the gallery</a> &nbsp;&middot;&nbsp;
-        <a href="https://github.com/tommyvercetti76/Forge" rel="noopener noreferrer">Read the code</a>
-      </p>
-
-      <h2 data-kicon="link">kaay.link</h2>
-      <div class="kicker">The link that can change its mind</div>
-      <p>
-        A code made in seconds and pointed anywhere, with every scan visible as it happens. No
-        account, and the code can be re-pointed long after the poster is on the wall.
-      </p>
-      <p class="note">
-        <strong>The sticker outlives the campaign.</strong> A printed code cannot be corrected, so
-        the one thing it must carry is an address you will still own in three years. Kaayko keeps the
-        code working; where it goes stays your decision to keep making.
-      </p>
-      <p>
-        <a href="https://kaay.link" rel="noopener noreferrer">Open kaay.link</a>
-      </p>
-
-      <h2 data-feature="store" data-kicon="tag">Store</h2>
-      <div class="kicker" data-feature="store">Invite-only goods</div>
-      <p data-feature="store">
-        A small run of printed shirts, totes, bottles and magnets. The store opens with an invite
-        code, and vote counts decide which designs get printed next.
-      </p>
-      <p class="note" data-feature="store">
-        <strong>How to get in.</strong> Ask for a code &mdash; it is not exclusivity, it is just how
-        small this is. A human sends every invite.
-      </p>
-
+  <main class="wrap">
+    <div class="open">
+      <h1><span class="name">About Kaayko</span> <span class="big">Why?</span></h1>
+      <p class="lead">Kaayko has answers to questions people are too lazy to ask. These are the questions.</p>
     </div>
+
+    <section class="piece" id="paddling-out">
+      <div class="pair">
+        <a class="plate" href="/paddlingout" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/paddlingout.webp" alt="" width="802" height="1200" fetchpriority="high" decoding="async"></a>
+        <div class="words">
+          <h2><span class="name">Paddling Out</span> Why are you going out to kayak in a blizzard?</h2>
+          <p class="answer">Knowing is half the paddle. Paddling Out turns the weather on the water into one number from 1&nbsp;to&nbsp;5, three days ahead, so you can look before you drive.</p>
+          <div class="links">
+            <a class="go" href="/paddlingout">Open Paddling Out</a>
+            <a class="more" href="/paddlingout/methodology">Methodology</a>
+            <a class="more" href="/paddlingout/scouts">Kaayko Scouts</a>
+            <a class="more" href="/paddlingout/search?mode=add">Add a spot</a>
+          </div>
+          <p class="note">The number knows the weather. It does not know your skill, your boat or the launch. Wear a life jacket every time.</p>
+        </div>
+      </div>
+      <div class="strip" id="lakes" hidden>
+        <p class="caption">Scores right now</p>
+        <ul class="lakes"></ul>
+      </div>
+    </section>
+
+    <section class="piece" id="stories">
+      <div class="pair">
+        <a class="plate" href="/stories" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/stories.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
+        <div class="words">
+          <h2><span class="name">Stories</span> Why does every trip end up as a photo with no story?</h2>
+          <p class="answer">Paddling days written down, one lake a chapter. The open one runs Grand Canyon to Lake Powell in a single day: a sedan stuck in the sand twice, a dust devil, and a reason to keep going.</p>
+          <div class="links">
+            <a class="go" href="/stories">Open Stories</a>
+            <a class="more" href="/stories/never-give-up">Read Never Give Up</a>
+          </div>
+          <p class="note">One chapter of sixteen is open. The rest sit sealed on the contents page, so you can see every lake still to come.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="piece" id="forge">
+      <div class="pair">
+        <a class="plate" href="/forge-gallery" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/forge.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
+        <div class="words">
+          <h2><span class="name">Forge</span> Why are you not using local AI to create art?</h2>
+          <p class="answer">Forge is a studio that lives on your own Mac. No account, no subscription, nothing uploaded. It is open source, and it runs offline.</p>
+          <div class="links">
+            <a class="go" href="/forge-gallery">See the gallery</a>
+            <a class="more" href="https://github.com/tommyvercetti76/Forge" rel="noopener noreferrer">Read the code</a>
+          </div>
+          <p class="note">We wrote the passing mark down before a benchmark, missed it, and published the result anyway.</p>
+        </div>
+      </div>
+      <div class="strip">
+        <p class="caption">Rendered on a Mac with FLUX.1-dev</p>
+        <ul class="renders">
+          <li><a href="/forge-gallery"><img src="/assets/forge/brown-winged-kingfisher.jpg" alt="Brown-winged Kingfisher" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+          <li><a href="/forge-gallery"><img src="/assets/forge/chinkara.jpg" alt="Chinkara" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+          <li><a href="/forge-gallery"><img src="/assets/forge/greater-flamingo.jpg" alt="Greater Flamingo" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+          <li><a href="/forge-gallery"><img src="/assets/forge/grey-headed-fish-eagle.jpg" alt="Grey-headed Fish Eagle" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+          <li><a href="/forge-gallery"><img src="/assets/forge/indian-giant-squirrel.jpg" alt="Indian Giant Squirrel" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+          <li><a href="/forge-gallery"><img src="/assets/forge/indian-skimmer.jpg" alt="Indian Skimmer" width="1000" height="1000" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="piece" id="kaay-link">
+      <div class="pair">
+        <a class="plate" href="https://kaay.link" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/kortex.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
+        <div class="words">
+          <h2><span class="name">kaay.link</span> Why does the QR code on a thousand posters go to a dead page?</h2>
+          <p class="answer">Print it once. Point it anywhere. When the plan changes, send the same code somewhere new, years after the ink dried. No account, and you see every scan.</p>
+          <div class="links">
+            <a class="go" href="https://kaay.link" rel="noopener noreferrer">Open kaay.link</a>
+          </div>
+          <p class="note">Ink does not take corrections. We keep the code working. Where it points stays yours to decide.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="piece" id="store" data-feature="store">
+      <div class="pair">
+        <a class="plate" href="https://kaay.store/" tabindex="-1" aria-hidden="true"><img src="/assets/cards/art/kaayko.webp" alt="" width="802" height="1200" loading="lazy" decoding="async"></a>
+        <div class="words">
+          <h2><span class="name">Store</span> Why are you not buying this overpriced t-shirt?</h2>
+          <p class="answer">Style your soul. Unique designs on day to day products, printed to order.</p>
+          <div class="links">
+            <a class="go" href="https://kaay.store/" rel="noopener noreferrer">Open the Store</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The one place to write to Kaayko; the home page's JSON-LD points at #contact. -->
+    <section class="contact" id="contact">
+      <h2>Contact</h2>
+      <a class="mail" href="mailto:help@kaayko.com">help@kaayko.com</a>
+      <p>Questions, orders, press or partnerships. One inbox for all of it.</p>
+      <div class="links"><a class="more" href="/">Take a card</a></div>
+    </section>
   </main>
-
-  <section class="closing">
-    <h2 class="reveal">Made with care</h2>
-    <p class="reveal">
-      Kaayko is proud to launch limited but quality products. In a world where people say "Wow," Kaayko dares to ask "Why?"
-      Why are you going out to kayak in a blizzard?
-      Why does every trip end up as a photo with no story?
-      Why are you not using local AI to create art?
-      <span data-feature="store">Why are you not buying this overpriced t-shirt? </span>
-      Why does the QR code on a thousand posters go to a dead page?
-      Kaayko has answers to problems people are too lazy to ask about.
-    </p>
-    <!-- The one place to write to Kaayko. The home page footer used to carry
-         this address; since 22 Oct 2026 it lives here and on /privacy. -->
-    <div class="contact reveal" id="contact">
-      <p class="label">Contact</p>
-      <p class="contact-line">Questions, orders, press or partnerships &mdash; one inbox for all of it.</p>
-      <a class="btn" href="mailto:help@kaayko.com">help@kaayko.com</a>
-    </div>
-    <div class="actions reveal">
-      <a class="link" href="/">Take a card</a>
-      <!-- YouTube lived here too until 24 Oct 2026; the footer under this — the home
-           page's own — carries it now, one line below. -->
-    </div>
-  </section>
 
   <footer class="site-footer is-colophon">
     <nav aria-label="Footer">
@@ -614,506 +325,42 @@
     </nav>
   </footer>
 
-  <script src="/js/storeAccess.js"></script>
   <script>
+  /* Four spots with a score right now, on the shared PaddleCard. A closed or
+     out-of-season lake has no score, so it is not drawn; if the scores do not
+     load, the strip goes and the page is complete without it. The empty tiles
+       hold its height, so nothing below moves when the scores arrive. */
   (function () {
     "use strict";
-
-    var API = "https://api-vwcc5j4qda-uc.a.run.app";
-    var SHOWN = 4;   // hard cap — a rail never displays more than this
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    /* ──────────────────────────────────────────────────────────────────
-       Sources — fetched once, shared by the chapter's stage art and its
-       rail. Adding a feed is one entry; nothing else changes.
-    ────────────────────────────────────────────────────────────────── */
-    var SOURCES = {
-      lakes: {
-        path: "/paddlingOut",
-        rows: function (d) { return Array.isArray(d) ? d : (d.data || d.spots || []); },
-        // "scored right now": a closed or out-of-season lake has no score, so it is not drawn
-        valid: function (s) { return s && s.id && !(window.PaddleCard && window.PaddleCard.isPaused(s)); },
-        card: function (s) {
-          var rating = s.paddleScore && s.paddleScore.rating;
-          return {
-            url: "/paddlingout/forecast?id=" + encodeURIComponent(s.id),
-            title: s.title || s.lakeName || s.id,
-            sub: s.subtitle || s.location || "",
-            snip: s.text || "",
-            stat: rating == null ? "" : Number(rating).toFixed(1),
-            statLabel: "Paddle Score now",
-            img: (s.imgSrc && s.imgSrc[0]) || "",
-            _spot: s   // raw spot → rendered by the shared PaddleCard (same card as the main list)
-          };
-        },
-        live: "Live · Paddle Score",
-        note: function (n) {
-          if (n <= SHOWN) return (n === 1 ? "The one spot" : "The " + n + " spots") + " with a score right now. Every card is a real page.";
-          return "Four of the " + n + " spots with a score right now, drawn at random. Every card is a real page.";
-        },
-        // No score on these: a number typed into this file would be shown as today's.
-        offline: "Scores did not load just now. These are real pages — open one for today’s number.",
-        fallback: [
-          { url: "/paddlingout/forecast?id=ambazari", title: "Ambazari Lake", sub: "Nagpur, Maharashtra", snip: "Paddle far enough and you'll be surrounded by birds.", stat: "", statLabel: "", img: "" },
-          { url: "/paddlingout/forecast?id=powell", title: "Lake Powell", sub: "Page, Arizona", snip: "", stat: "", statLabel: "", img: "" },
-          { url: "/paddlingout/forecast?id=colorado", title: "Colorado River", sub: "Moab, Utah", snip: "Flows through the ancients, testing you.", stat: "", statLabel: "", img: "" },
-          { url: "/paddlingout/forecast?id=union", title: "Lake Union", sub: "Seattle, Washington", snip: "", stat: "", statLabel: "", img: "" }
-        ]
-      },
-
-      products: {
-        path: "/products",
-        rows: function (d) { return d.products || (Array.isArray(d) ? d : []); },
-        valid: function (p) { return p && p.productID; },
-        card: function (p) {
-          return {
-            url: "/store/p/" + encodeURIComponent(p.productID),
-            title: p.title || p.productID,
-            sub: (p.tags || []).join(" · "),
-            snip: p.description || "",
-            stat: p.votes == null ? "" : String(p.votes),
-            statLabel: "Votes",
-            img: (p.imgSrc && p.imgSrc[0]) || ""
-          };
-        },
-        live: "Live · on the rack",
-        note: function (n) { return "Four of " + n + " designs, drawn at random. Vote counts decide the next print run."; },
-        fallback: [
-          { url: "/store/p/sabarmati", title: "Straight Outta Sabarmati", sub: "T-Shirt · Rebel", snip: "Watch out! He's got a national holiday!", stat: "25", statLabel: "Votes", img: "/assets/StraightOutta_1.png" },
-          { url: "/store/p/shutup", title: "Shut up, sit down, relax", sub: "T-Shirt · Nostalgia", snip: "", stat: "11", statLabel: "Votes", img: "/assets/ShutUp_1.png" },
-          { url: "/store/p/nagpur", title: "Nagpur", sub: "T-Shirt · Heritage", snip: "", stat: "7", statLabel: "Votes", img: "/assets/Nagpur_3.png" },
-          { url: "/store/p/lifeisopinion", title: "Life is Opinion", sub: "T-Shirt · Philosophy", snip: "", stat: "6", statLabel: "Votes", img: "/assets/Lifeisopinion_2.png" }
-        ]
-      },
-
-      gallery: {
-        live: "Rendered on-device",
-        note: function () { return "Four renders, drawn at random from six the gallery publishes. The full set is there."; },
-        cards: [
-          { url: "/forge-gallery", title: "Brown-winged Kingfisher", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/brown-winged-kingfisher.jpg" },
-          { url: "/forge-gallery", title: "Chinkara", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/chinkara.jpg" },
-          { url: "/forge-gallery", title: "Greater Flamingo", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/greater-flamingo.jpg" },
-          { url: "/forge-gallery", title: "Grey-headed Fish Eagle", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/grey-headed-fish-eagle.jpg" },
-          { url: "/forge-gallery", title: "Indian Giant Squirrel", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/indian-giant-squirrel.jpg" },
-          { url: "/forge-gallery", title: "Indian Skimmer", sub: "Madhubani \u00b7 FLUX.1-dev", snip: "Rendered on the machine this page is served from.", stat: "", statLabel: "", img: "/assets/forge/indian-skimmer.jpg" }
-        ]
-      }
-    };
-
-    var pending = {};
-    function loadSource(name) {
-      var src = SOURCES[name];
-      if (pending[name]) return pending[name];
-      pending[name] = src.cards
-        ? Promise.resolve(src.cards)
-        : fetch(API + src.path, { headers: { Accept: "application/json" } })
-            .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(function (data) {
-              var items = src.rows(data).filter(src.valid).map(src.card);
-              if (!items.length) throw new Error("empty");
-              return items;
-            })
-            .catch(function () {
-              var copy = src.fallback.slice();
-              copy.offline = true;   // the rail must not call a saved copy live
-              return copy;
-            });
-      return pending[name];
+    var strip = document.getElementById("lakes");
+    if (!window.PaddleCard || !window.fetch) return;
+    var list = strip.querySelector(".lakes");
+    for (var n = 0; n < 4; n++) {
+      var blank = document.createElement("div");
+      blank.className = "pcard-skeleton";
+      list.appendChild(document.createElement("li")).appendChild(blank);
     }
-
-    /* ──────────────────────────────────────────────────────────────────
-       The chapters, in the order of the card series (the home page). `def` is the
-       sentence that says what the thing is — the whole page exists to
-       deliver those sentences.
-    ────────────────────────────────────────────────────────────────── */
-    var CHAPTERS = [
-      {
-        id: "paddling-out", tone: "a", name: "Paddling Out",
-        kicker: "Knowing is half the paddle",
-        def: "Somebody is loading a kayak right now who does not know the wind gets up at four. Paddling Out reads the water the way a local would and says it in one number — before the drive, not after.",
-        source: "lakes",
-        note: {
-          icon: "vest",
-          label: "Guidance, not clearance",
-          text: "The number knows the weather. It does not know you \u2014 your skill, your boat, or what the launch looks like this morning. It has never met you. Wear the jacket every time, whatever it says."
-        },
-        actions: [
-          { kind: "btn", href: "/paddlingout", label: "Open Paddling Out" },
-          { kind: "link", href: "/paddlingout/methodology", label: "Methodology" },
-          { kind: "link", href: "/paddlingout/search?mode=add", label: "Add a spot" }
-        ]
-      },
-      {
-        id: "stories", tone: "b", name: "Stories",
-        image: "/assets/cards/art/stories.png",
-        kicker: "What the number leaves out",
-        def: "Paddling days written down, one lake a chapter. The open one runs Grand Canyon to Lake Powell in a single day — a sedan stuck in the sand twice, a dust devil, and a reason to keep going.",
-        note: {
-          icon: "seal",
-          label: "One chapter of sixteen is open",
-          text: "Two books, eight lakes each. The other fifteen chapters sit sealed on the contents page, so you can see every lake still to come. Read the open one as a scroll, or turn the pages like a book."
-        },
-        actions: [
-          { kind: "btn", href: "/stories", label: "Open Stories" },
-          { kind: "link", href: "/stories/never-give-up", label: "Read Never Give Up" }
-        ]
-      },
-      {
-        id: "forge", tone: "c", name: "Forge",
-        kicker: "Nothing you make ever leaves",
-        def: "A studio that lives on your own Mac. No account, no subscription, nothing uploaded — every picture in this chapter was drawn on the machine it is being served from.",
-        source: "gallery",
-        frame: true,
-        note: {
-          icon: "threshold",
-          label: "That last number is a failure",
-          text: "We wrote the passing mark down before the run, and the result came in under it. So it is published, next to the method, instead of quietly dropped. A benchmark you can only pass is not a benchmark."
-        },
-        actions: [
-          { kind: "btn", href: "/forge-gallery", label: "See the gallery" },
-          { kind: "link", href: "https://github.com/tommyvercetti76/Forge", label: "Read the code", external: true }
-        ]
-      },
-      {
-        id: "kaay-link", tone: "a", name: "kaay.link", host: "kaay.link",
-        image: "/assets/cards/art/kortex.png",
-        kicker: "The link that can change its mind",
-        def: "You print a code on a poster and then the plan changes. kaay.link keeps the code working and lets you send it somewhere new — years after the ink dried.",
-        note: {
-          icon: "repoint",
-          label: "The sticker outlives the campaign",
-          text: "Ink does not take corrections. So the only thing a printed code has to carry is an address you will still own in three years. We keep the code alive; where it points stays yours to keep deciding."
-        },
-        actions: [
-          { kind: "btn", href: "https://kaay.link", label: "Open kaay.link", external: true }
-        ]
-      },
-      {
-        id: "store", tone: "b", name: "Store", feature: "store",
-        kicker: "Style your soul",
-        def: "Designs go up, people vote, and the ones people actually want get printed. What arrives is something a few hundred strangers agreed was worth wearing.",
-        source: "products", gated: true,
-        note: {
-          icon: "key",
-          label: "How to get in",
-          text: "Ask, and a code arrives. It is not exclusivity — it is how small this still is. A person sends every one of them."
-        },
-        actions: [
-          { kind: "gate", mode: "access", label: "I have a code" },
-          { kind: "gate", mode: "request", label: "Request one", link: true }
-        ]
-      }
-    ];
-
-    /* ── Caveat marks ─────────────────────────────────────────────────
-       Six icons, drawn here rather than generated, because each has one job:
-       say the sentence beside it before the sentence is read. A life vest for
-       "wear it anyway". A padlock for "sealed, and listed anyway". A bar
-       under a dashed line for "this one failed the threshold we set". A key
-       for "ask and you are in". A code with an arrow leaving it for "re-point
-       it later". A switch in the off position for "built, not switched on".
-       24x24, 1.35 stroke, currentColor — legible at 38px on a phone. */
-    var NOTE_ICONS = {
-      // A vest was drawn three ways and every one of them read as a pair of
-      // brackets once it was 38px on a phone. The ring is unambiguous at any
-      // size, which is the only property that matters on a drowning warning.
-      vest:      'M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8Z' +
-                 '|M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z' +
-                 '|M12 3.6v4.8|M12 15.6v4.8|M3.6 12h4.8|M15.6 12h4.8',
-      // Closed body, open-ended shackle, one keyhole stroke: still a lock at 38px.
-      seal:      'M5.6 10.6h12.8v9.8H5.6Z|M8.4 10.6V7.4a3.6 3.6 0 0 1 7.2 0v3.2|M12 14.2v2.6',
-      // Strokes read as ticks at 38px; closed bars read as bars. Two clear the
-      // line, the last one does not — which is the sentence beside it.
-      threshold: 'M3 20h18|M5.4 9h3.2v11H5.4Z|M10.4 7.4h3.2V20h-3.2Z|M15.4 14h3.2v6h-3.2Z',
-      thresholdDash: 'M3 11.4h18',
-      key:       'M7.6 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z|M11 12h9.4|M17.2 12v2.9|M20.4 12v2.2',
-      repoint:   'M3.6 3.6h7v7h-7Z|M5.9 5.9h2.4v2.4H5.9Z|M13.4 3.6h7v7h-7Z|M15.7 5.9h2.4v2.4h-2.4Z' +
-                 '|M3.6 13.4h7v7h-7Z|M5.9 15.7h2.4v2.4H5.9Z|M13.6 14.4h6.8|M17.6 11.6l2.8 2.8-2.8 2.8',
-      switchOff: 'M6.4 8.4h11.2a3.6 3.6 0 0 1 0 7.2H6.4a3.6 3.6 0 0 1 0-7.2Z|M6.6 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z',
-    };
-
-    function noteIcon(name) {
-      var d = NOTE_ICONS[name];
-      if (!d) return null;
-      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "note-emblem");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("aria-hidden", "true");
-      d.split("|").forEach(function (seg) {
-        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", seg);
-        svg.appendChild(path);
-      });
-      // The threshold the last bar fell under is the whole point of that note,
-      // so it is drawn as a rule the eye reads as a limit, not another bar.
-      if (name === "threshold") {
-        var dash = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        dash.setAttribute("d", NOTE_ICONS.thresholdDash);
-        dash.setAttribute("stroke-dasharray", "2.2 2.2");
-        dash.setAttribute("opacity", "0.75");
-        svg.appendChild(dash);
-      }
-      return svg;
-    }
-
-    /* ── DOM helper ───────────────────────────────────────────────────── */
-    function h(tag, props, kids) {
-      var node = document.createElement(tag);
-      Object.keys(props || {}).forEach(function (k) {
-        if (k === "class") node.className = props[k];
-        else if (k === "text") node.textContent = props[k];
-        else if (props[k] === true) node.setAttribute(k, "");
-        else if (props[k] != null && props[k] !== false) node.setAttribute(k, props[k]);
-      });
-      (kids || []).forEach(function (kid) { if (kid) node.appendChild(kid); });
-      return node;
-    }
-
-    function shuffled(list) {
-      var a = list.slice();
-      for (var i = a.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = a[i]; a[i] = a[j]; a[j] = t;
-      }
-      return a;
-    }
-
-    function pick(pool, n) {
-      var withArt = pool.filter(function (i) { return i.img; });
-      var base = withArt.length >= n ? withArt : withArt.concat(pool.filter(function (i) { return !i.img; }));
-      return shuffled(base).slice(0, n);
-    }
-
-    // Only the first chapter's stage art loads eagerly — every other image
-    // waits for the browser's lazy threshold, so nothing competes with the
-    // first paint on a phone connection.
-    function art(src, eager) {
-      var img = h("img", {
-        src: src, alt: "", decoding: "async",
-        loading: eager ? null : "lazy",
-        fetchpriority: eager ? "high" : null
-      });
-      if (img.complete && img.naturalWidth) img.classList.add("is-loaded");
-      else img.addEventListener("load", function () { img.classList.add("is-loaded"); });
-      return img;
-    }
-
-    /* ── Card + rail (one component, all chapters) ────────────────────── */
-    // The card IS the image — everything textual sits inside it, over a
-    // scrim, so a card is never taller than its picture.
-    function cardNode(item, gated) {
-      var parts = [
-        item.img ? art(item.img) : null,
-        h("div", { class: "card-scrim" }),
-        gated ? h("span", { class: "card-lock", text: "Invite only" }) : null,
-        h("div", { class: "card-meta" }, [
-          h("span", { class: "card-title", text: item.title }),
-          item.sub ? h("span", { class: "card-sub", text: item.sub }) : null,
-          item.stat ? h("div", { class: "card-stat" }, [
-            h("span", { class: "stat-value", text: item.stat }),
-            h("span", { class: "stat-label", text: item.statLabel })
-          ]) : null
-        ])
-      ];
-
-      if (!gated) return h("a", { class: "card", href: item.url }, parts);
-
-      var button = h("button", {
-        class: "card", type: "button",
-        "aria-label": item.title + " — invite only, opens store access"
-      }, parts);
-      button.addEventListener("click", function () {
-        KaaykoStoreAccess.open("access", { returnFocus: button });
-      });
-      return button;
-    }
-
-    function feedNode(items, opts) {
-      var rail = h("div", { class: "rail", role: "list", "aria-label": opts.label });
-      pick(items, SHOWN).forEach(function (item) {
-        // Real lake spots render through the shared PaddleCard (the same "singular"
-        // card as the main list) — full names, Paddle Score, multi-image, long-press
-        // to love. Non-lake items (products/gallery, and lake fallbacks) use cardNode.
-        var node = (item && item._spot && window.PaddleCard)
-          ? window.PaddleCard.create(item._spot, { variant: 'minimal', linkTo: 'forecast', carouselSwipe: false })
-          : cardNode(item, opts.gated);
-        rail.appendChild(h("div", { role: "listitem" }, [node]));
-      });
-
-      var prev = h("button", { class: "feed-btn", type: "button", "aria-label": "Previous", text: "‹" });
-      var next = h("button", { class: "feed-btn", type: "button", "aria-label": "Next", text: "›" });
-
-      function step(dir) {
-        var first = rail.querySelector(".card, .pcard--minimal");
-        var by = first ? first.getBoundingClientRect().width + 1 : rail.clientWidth * 0.82;
-        rail.scrollBy({ left: dir * by, behavior: "smooth" });
-      }
-      function sync() {
-        var max = rail.scrollWidth - rail.clientWidth - 2;
-        prev.disabled = rail.scrollLeft <= 2;
-        next.disabled = rail.scrollLeft >= max;
-      }
-      prev.addEventListener("click", function () { step(-1); });
-      next.addEventListener("click", function () { step(1); });
-      rail.addEventListener("scroll", sync, { passive: true });
-      window.requestAnimationFrame(sync);
-
-      return h("div", {}, [
-        h("div", { class: "feed" }, [
-          h("div", { class: "feed-bar" }, [
-            h("span", { class: "feed-live label" }, [opts.offline ? null : h("i", { class: "dot" }), h("span", { text: opts.live })]),
-            h("span", { class: "feed-nav" }, [prev, next])
-          ]),
-          rail
-        ]),
-        h("p", { class: "feed-note", text: opts.note })
-      ]);
-    }
-
-    function actionNode(action) {
-      if (action.kind !== "gate") {
-        return h("a", {
-          class: action.kind === "btn" ? "btn" : "link",
-          href: action.href, text: action.label,
-          rel: action.external ? "noopener noreferrer" : null
+    strip.hidden = false;
+    fetch("https://api-vwcc5j4qda-uc.a.run.app/paddlingOut", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        var spots = (Array.isArray(d) ? d : (d.data || d.spots || [])).filter(function (s) {
+          return s && s.id && s.imgSrc && s.imgSrc[0] && s.paddleScore && s.paddleScore.rating != null && !window.PaddleCard.isPaused(s);
         });
-      }
-      var btn = h("button", { class: action.link ? "link" : "btn", type: "button", text: action.label });
-      btn.addEventListener("click", function () {
-        KaaykoStoreAccess.open(action.mode, { returnFocus: btn });
-      });
-      return btn;
-    }
-
-    /* ── Chapter builder — one function renders every chapter ────────── */
-    var main = document.getElementById("chapters");
-
-    function ordinal(i) { return String(i + 1).padStart(2, "0"); }
-
-    function buildChapter(def, index) {
-      // The picture's frame: a portrait plate for a card, a landscape frame
-      // for a photograph, cream for Forge's renders. mountMedia puts the
-      // image inside it later, so the first paint costs nothing.
-      var kind = def.image ? "frame--plate" : (def.frame ? "frame--cream" : "frame--photo");
-      var artWrap = h("div", { class: "frame " + kind });
-
-      var copy = h("div", { class: "hero-copy reveal" }, [
-        h("p", { class: "stage-kicker", text: ordinal(index) + " · " + def.kicker }),
-        h("h2", { class: "stage-name" + (def.name.length > 14 ? " stage-name--long" : ""), text: def.name }),
-        h("p", { class: "stage-def", text: def.def })
-      ]);
-
-      var hero = h("div", { class: "hero" }, [
-        h("div", { class: "hero-inner" }, [
-          copy,
-          (def.image || def.source) ? h("div", { class: "hero-art" }, [artWrap]) : null
-        ])
-      ]);
-
-      // Only a chapter that HAS records can be waiting for them.
-      var railSlot = def.source
-        ? h("div", { class: "reveal" }, [h("p", { class: "feed-note", text: "Loading live records…" })])
-        : h("div", {}, []);
-
-      var body = h("div", { class: "chapter-body" }, [
-        h("div", { class: "body-inner" }, [
-          railSlot,
-          def.note ? h("div", { class: "note reveal" }, [
-            def.note.icon ? noteIcon(def.note.icon) : null,
-            h("div", { class: "note-body" }, [
-              h("span", { class: "note-label", text: def.note.label }),
-              h("p", { text: def.note.text })
-            ])
-          ]) : null,
-          h("div", { class: "actions reveal" }, def.actions.map(actionNode))
-        ])
-      ]);
-
-      // The picture crosses the page every chapter. Odd chapters carry it on
-      // the right, even ones on the left; a stated plateSide overrides.
-      var side = def.plateSide || (index % 2 ? "left" : "right");
-      var section = h("section", { class: "chapter", id: def.id, "data-tone": def.tone, "data-side": side, "aria-label": def.name }, [
-        hero,
-        body
-      ]);
-
-      main.appendChild(section);
-
-      return { def: def, section: section, artWrap: artWrap, railSlot: railSlot, mounted: false };
-    }
-
-    // Media mounts in stages so a phone is never asked to fetch and decode
-    // every image at once: chapter one's art loads immediately; everything
-    // else waits until its chapter approaches the viewport.
-    function mountMedia(view, eager) {
-      if (view.mounted) return;
-      view.mounted = true;
-
-      var def = view.def;
-      // A fixed picture needs no fetching; a rail of live records does.
-      if (def.image) view.artWrap.appendChild(art(def.image, eager));
-      if (!def.source) return;
-      var src = SOURCES[def.source];
-      loadSource(def.source).then(function (items) {
-        var lead = pick(items, 1)[0];
-        if (lead && lead.img) view.artWrap.appendChild(art(lead.img, eager));
-
-        view.railSlot.innerHTML = "";
-        view.railSlot.appendChild(feedNode(items, {
-          gated: def.gated, label: def.source, offline: !!items.offline,
-          live: items.offline ? "Saved copy" : src.live,
-          note: items.offline && src.offline ? src.offline : src.note(items.length)
-        }));
-        view.railSlot.classList.add("is-in");
-      });
-    }
-
-    // Drop the static fallback before painting the animated chapters,
-    // otherwise the same copy would appear twice.
-    main.innerHTML = "";
-
-    // Feature-gated chapters (js/site-features.js) never build, so the
-    // ordinals stay dense — 01, 02 — with no gap where a chapter was.
-    var activeChapters = window.KaaykoFeatures ? KaaykoFeatures.filterOn(CHAPTERS) : CHAPTERS;
-    var views = activeChapters.map(buildChapter);
-
-    // First chapter paints immediately; the rest arm as they come near.
-    mountMedia(views[0], true);
-    if ("IntersectionObserver" in window) {
-      var mediaIO = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var view = views.find(function (v) { return v.section === entry.target; });
-          if (view) mountMedia(view, false);
-          mediaIO.unobserve(entry.target);
+        for (var i = spots.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1)), t = spots[i];
+          spots[i] = spots[j]; spots[j] = t;
+        }
+        if (spots.length < 4) { strip.hidden = true; return; }
+        list.textContent = "";
+        spots.slice(0, 4).forEach(function (s) {
+          var li = document.createElement("li");
+          li.appendChild(window.PaddleCard.create(s, { variant: "minimal", linkTo: "forecast", carouselSwipe: false }));
+          list.appendChild(li);
         });
-      }, { rootMargin: "80% 0px" });
-      views.slice(1).forEach(function (view) { mediaIO.observe(view.section); });
-    } else {
-      views.slice(1).forEach(function (view) { mountMedia(view, false); });
-    }
-
-    /* ── Reveal on scroll ─────────────────────────────────────────────── */
-    var reveals = document.querySelectorAll(".reveal");
-    if (!("IntersectionObserver" in window) || reduced) {
-      Array.prototype.forEach.call(reveals, function (el) { el.classList.add("is-in"); });
-    } else {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-in");
-          io.unobserve(entry.target);
-        });
-      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
-      Array.prototype.forEach.call(reveals, function (el) { io.observe(el); });
-    }
+      })
+      .catch(function () { strip.hidden = true; });
   })();
-  </script>
-  <script>
-    (function () {
-      var y = document.getElementById("year");
-      if (y) y.textContent = new Date().getFullYear();
-    })();
   </script>
 
   <script src="/js/util.js"></script>

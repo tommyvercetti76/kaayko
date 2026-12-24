@@ -10,6 +10,36 @@ checked, and how to undo it.
 
 ---
 
+## 2026-12-24 · About: one modern typeface, and the five questions lead
+
+- **Commit:** the commit carrying this entry
+- **Live:** see the Hosting release history, 24 Dec 2026 (kaayko.com only; kaay.store serves
+  `store-about.html` at `/about`). Rohan approved the preview first.
+- **Why:** Rohan: "horribly out of tune and I dislike the font. I need modern font and also
+  content with its placement should be truly aesthetic." Three things caused it: Bebas Neue
+  capitals over Cormorant italics over 11px spaced gold labels; every product in the same
+  stack of boxes and rules; and the best lines on the page (the "Why…?" questions) in small
+  italics at the very bottom.
+- **What:** `src/about.html` only.
+  - **Type:** Plus Jakarta Sans for everything, footer and spot cards included, as on
+    kaay.link. The shared token sheet, footer.css and PaddleCard.css are untouched; the page
+    overrides them in its own `<style>`.
+  - **Order:** "Why?", then each product under its own question from the old closing
+    paragraph: name, question, answer, links, one note, beside its home page card art.
+    Two columns shared down the whole page; one column on a phone.
+  - **Words:** about 570 to about 355 on screen. Every product and link stays, and Kaayko Scouts is
+    now linked on the page itself (it was only in the no-JavaScript copy).
+  - **Wrong or stale copy gone:** "Each month we pick up to ten new spots" (ended 6 Nov),
+    the store's "invite-only" and "ask for a code", "That last number is a failure" (no
+    number was on the page), and pictures "drawn on the machine this page is served from".
+  - **Markup:** the page is plain HTML now. It used to be written twice, once for crawlers
+    and once in a script. Only the four live spots need JavaScript; if scores do not load,
+    that strip goes away.
+  - **Head:** new descriptions; title, canonical, `#founder`, `#organization` unchanged.
+- **Store:** the section is written but hidden, as before, by `store: false` in
+  `js/site-features.js`. To show it, remove `data-feature="store"` from the section.
+- **To undo:** `git checkout 7da2f46 -- src/about.html`, commit, deploy.
+
 ## 2026-12-24 · The card words no longer change in front of you
 
 - **Commit:** the commit carrying this entry
