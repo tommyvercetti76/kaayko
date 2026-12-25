@@ -1,0 +1,22 @@
+/* kaay.link's small pages (help, report, review, sign in, security): the front page's own card, fields and
+   button (src/kortex.html, "what can be pressed"). Loaded after each page's own rules. 24 Dec 2026. */
+body { background:#070b18 linear-gradient(180deg,#0a1130 0,#0a1233 360px,#070b18 1100px) no-repeat; padding-left:16px; padding-right:16px }
+main.card { padding:26px 20px; border:1px solid rgba(237,232,223,.12); border-radius:20px; background:#0c1226; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none }
+main.card::after { display:none }
+main.card h1 { font-size:1.9rem; letter-spacing:-.03em }
+main.card label, main.card .field-label { margin-bottom:8px; font-size:.95rem; font-weight:600; color:#ede8df }
+main.card input:not([type=checkbox]):not([type=radio]):not(.honey), main.card textarea, main.card select { width:100%; min-height:54px; padding:12px 16px; border:1px solid rgba(237,232,223,.18); border-radius:16px; background:#060916; color:#ede8df; font-size:1.06rem }
+main.card select { -webkit-appearance:none; appearance:none; padding-right:44px; background:#060916 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23e6cd92' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right 18px center/12px no-repeat }
+main.card textarea { min-height:130px }
+main.card input:focus, main.card textarea:focus, main.card select:focus { outline:none; border-color:#cdab6b; box-shadow:0 0 0 3px rgba(205,171,107,.22) }
+main.card input::placeholder, main.card textarea::placeholder { color:rgba(237,232,223,.6) }
+button[type=submit], .btn-send { width:100%; min-height:54px; padding:0 26px; border:0; border-radius:999px; background:#e9cf98; color:#17110a; font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Roboto,sans-serif; font-size:1rem; font-weight:600; letter-spacing:-.01em; transition:background-color .12s, transform .08s }
+@media (hover:hover) { button[type=submit]:hover:not(:disabled), .btn-send:hover:not(:disabled) { background:#f3e2ba } }
+button[type=submit]:active:not(:disabled) { transform:scale(.98) }
+main.card .foot, .login-foot { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; font-size:.95rem }
+main.card .foot a, .login-foot a { display:inline-flex; align-items:center; min-height:44px; color:#e6cd92 }
+.login-foot, main.card > p.foot:last-child { justify-content:center }
+.kl-bar nav a { font-family:inherit }
+.tile { border-radius:16px }
+@media (min-width:720px) { main.card { padding:36px 34px } }
+@media (prefers-reduced-motion:reduce) { button[type=submit] { transition:none } }

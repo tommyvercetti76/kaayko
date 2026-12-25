@@ -59,6 +59,13 @@ async function copyText(text, btn) {
   if (btn) { const old = btn.dataset.label || btn.textContent; btn.dataset.label = old; btn.textContent = done ? 'Copied' : 'Press and hold to copy'; setTimeout(() => { btn.textContent = old; }, 1800); }
   return done;
 }
+/* A picture on a phone: the phone's own sheet, where Photos, Messages and Print are. A plain download on an iPhone
+   lands in Files, where few people find it. Closing the sheet is an answer; anything else that fails downloads. */
+const canSharePictures = (() => { try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' })] })); } catch { return false; } })();
+async function savePicture(name, blob) {
+  if (canSharePictures) { try { await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  download(name, blob);
+}
 function download(name, blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -93,6 +100,28 @@ function qrCanvas(qr, size, margin) {
     ctx.fillRect(Math.floor((col + margin) * cell), Math.floor((r + margin) * cell), Math.ceil(cell), Math.ceil(cell));
   }
   return c;
+}
+/* The QR in a colour. The picture itself is recoloured, dot for dot, so what it says cannot change; every colour
+   offered is dark enough on white for any phone. The choice is remembered per link, for its own page. */
+const INK_KEY = 'kaaylink_inks';
+const inks = () => { try { return JSON.parse(localStorage.getItem(INK_KEY) || '{}') || {}; } catch { return {}; } };
+const inkOf = (code) => { const v = inks()[code]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#000000'; };
+function keepInk(code, hex) { try { const all = inks(); if (hex === '#000000') delete all[code]; else all[code] = hex; localStorage.setItem(INK_KEY, JSON.stringify(all)); } catch {} }
+let ink = '#000000';
+function inkCanvas(source, hex) {
+  const c = document.createElement('canvas'); c.width = source.naturalWidth || source.width; c.height = source.naturalHeight || source.height;
+  const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(source, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, n = parseInt(hex.slice(1), 16), to = [n >> 16, (n >> 8) & 255, n & 255];
+  for (let i = 0; i < p.length; i += 4) if (p[i] < 128) { p[i] = to[0]; p[i + 1] = to[1]; p[i + 2] = to[2]; } else { p[i] = p[i + 1] = p[i + 2] = 255; }
+  x.putImageData(d, 0, 0); return c;
+}
+/* The picture on the card, in the colour chosen. */
+function paintInk() {
+  document.querySelectorAll('.ink').forEach(b => { const on = b.dataset.ink === ink; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  const el = $('qr-frame').firstElementChild; if (!el || !lastResult) return;
+  if (lastResult.kind === 'static') { const c = inkCanvas(qrCanvas(lastResult.qr, 480, 2), ink); el.replaceWith(c); return; }
+  const src = new Image(); src.onload = () => { if (el.isConnected) el.src = ink === '#000000' ? lastResult.qrPng : inkCanvas(src, ink).toDataURL('image/png'); }; src.src = lastResult.qrPng;
+  keepInk(lastResult.link.code, ink);
 }
 function qrSvg(qr) { return qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true }); }
 
@@ -229,24 +258,24 @@ window.addEventListener('beforeunload', (e) => { if (!codeSaved) { e.preventDefa
    up on the poster. */
 async function keyCard(code, link, ws) {
   if (!code) return false;
-  try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load('600 32px "Cormorant Garamond"'), document.fonts.load('500 32px "Cormorant Garamond"'), document.fonts.load('40px "Bebas Neue"')]); } catch {}
+  try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load('600 32px "Plus Jakarta Sans"'), document.fonts.load('500 32px "Plus Jakarta Sans"')]); } catch {}
   const W = 1200, H = 760, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), serif = '"Cormorant Garamond", Georgia, serif';
+  const x = c.getContext('2d'), serif = '"Plus Jakarta Sans", sans-serif';
   x.fillStyle = '#0a1130'; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(205,171,107,0.7)'; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = '#ede8df'; x.font = '600 38px "Plus Jakarta Sans", sans-serif'; x.fillText('kaay.link   ·   your key', W / 2, 120);
   x.fillStyle = '#ffffff'; x.font = '600 58px ui-monospace, Menlo, Consolas, monospace'; x.fillText(code, W / 2, 250);
-  x.fillStyle = 'rgba(237,232,223,0.88)'; x.font = `500 34px ${serif}`;
+  x.fillStyle = 'rgba(237,232,223,0.88)'; x.font = `500 31px ${serif}`;
   const title = link && link.title ? String(link.title).slice(0, 40) : '';
   x.fillText(link ? stripScheme(link.shortUrl) + (title ? '   ·   ' + title : '') : 'Opens every link you made with it', W / 2, 350);
   x.fillText(`To use it: ${HOME}, then My links.`, W / 2, 410);
   if (ws && ws.expiresAt) x.fillText(`Live until ${fmtDate(ws.expiresAt)}; each use renews it.`, W / 2, 470);
-  x.fillStyle = '#e6cd92'; x.font = `600 32px ${serif}`;
+  x.fillStyle = '#e6cd92'; x.font = `600 29px ${serif}`;
   x.fillText('Private. Whoever holds this key can change where your QR goes.', W / 2, 570);
   x.fillStyle = 'rgba(237,232,223,0.6)'; x.font = `500 26px ${serif}`;
   x.fillText('Saved ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 665);
-  return new Promise(done => { try { c.toBlob(b => { if (!b) return done(false); download(`kaaylink-key-${String(code).split('-')[1] || 'card'}.png`, b); done(true); }, 'image/png'); } catch { done(false); } });
+  return new Promise(done => { try { c.toBlob(b => { if (!b) return done(false); savePicture(`kaaylink-key-${String(code).split('-')[1] || 'card'}.png`, b); done(true); }, 'image/png'); } catch { done(false); } });
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -390,13 +419,15 @@ function paintOpts() {
   box.classList.toggle('has-opt', kind !== 'invite' && (any || !!urlNow() || $('maker').classList.contains('is-live')));
   return o;
 }
-// Every panel opens below all the pills (CSS order), one at a time, so no pill ever moves when one opens.
-{ const chips = chipOf('phones').parentNode; OPTS.forEach(k => chips.appendChild($(`mk-opt-${k}`))); const br = document.createElement('span'); br.className = 'chips-break'; br.setAttribute('aria-hidden', 'true'); chips.appendChild(br); }
+// Each option's fields sit right under its own row, in reading order for a finger, a Tab key and a screen reader alike.
+OPTS.forEach(k => chipOf(k).after($(`mk-opt-${k}`)));
 document.querySelectorAll('#mk-opts .chip[data-opt]').forEach(chip => chip.addEventListener('click', () => {
   const k = chip.dataset.opt; if (kind === 'plain') setKind('link');   // an option needs a QR that can change
   if (optOpen(k)) { closeOpt(k); return; }   // its pill again closes it, as Done does
+  const at = chip.getBoundingClientRect().top;
   OPTS.forEach(j => { if (j !== k) closeOpt(j); });
   setOpt(k, true);
+  const moved = chip.getBoundingClientRect().top - at; if (moved) window.scrollBy({ top: moved, behavior: 'instant' });   // an open row above has closed: the pressed one stays under the finger
   const f = $(`mk-opt-${k}`).querySelector('input'); if (f && !TOUCH) f.focus({ preventScroll: true });
   $(`mk-opt-${k}`).scrollIntoView({ block: 'nearest', behavior: glide() });
   keepLive();
@@ -625,9 +656,10 @@ function showResult(r, { live: isLive = false } = {}) {
     $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
   }
+  if (ink !== '#000000') paintInk();
   resultButtons(); lvPaint(); paintOpts(); nameShown();
   // Beside the QR on the live card there is room for one word each; the address they act on is right above them.
-  [['rs-copy-url', 'Copy', 'Copy link'], ['rs-dl-png', 'Download', 'Download QR']].forEach(([id, short, full]) => { const b = $(id); if (isLive) { delete b.dataset.label; b.textContent = short; b.setAttribute('aria-label', full); } else { b.removeAttribute('aria-label'); if (id === 'rs-dl-png') b.textContent = full; } });
+  [['rs-copy-url', 'Copy', 'Copy link'], ['rs-dl-png', canSharePictures ? 'Save or share' : 'Download', canSharePictures ? 'Save or share QR' : 'Download QR']].forEach(([id, short, full]) => { const b = $(id); if (isLive) { delete b.dataset.label; b.textContent = short; b.setAttribute('aria-label', full); } else { b.removeAttribute('aria-label'); if (id === 'rs-dl-png') b.textContent = full; } });
   $('rs-email-btn').hidden = $('rs-code-card').hidden || !CAPS.email; $('rs-email-form').hidden = true;
   if (isLive) return;   // the form is still there and still has the cursor
   $('maker').scrollIntoView({ behavior: glide(), block: 'start' });
@@ -635,6 +667,7 @@ function showResult(r, { live: isLive = false } = {}) {
   $('rs-title').focus({ preventScroll: true });
 }
 function resetMaker() {
+  ink = '#000000'; paintInk();
   closeResult();
   $('mk-url').value = '';
   OPTS.forEach(k => { setOpt(k, false); delete $(`mk-opt-${k}`).dataset.touched; });
@@ -643,6 +676,11 @@ function resetMaker() {
   if (kind !== 'invite') $('mk-url').focus({ preventScroll: true });
 }
 
+document.querySelectorAll('.ink').forEach((b, i, all) => {
+  b.addEventListener('click', () => { ink = b.dataset.ink; paintInk(); keepLive(); });
+  b.addEventListener('keydown', (e) => { const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return; e.preventDefault(); const n = all[(i + step + all.length) % all.length]; n.focus(); n.click(); });
+});
+paintInk();
 $('make-form').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!urlNow()) { setAlert('mk-alert', 'error', 'Enter a full web address, like https://your-site.com/menu'); $('mk-url').focus(); return; }
@@ -692,10 +730,10 @@ $('rs-dl-png').addEventListener('click', async () => {
   if (!lastResult) return;
   if (live) live.shared = true;
   keepLive();
-  if (lastResult.kind === 'static') { qrCanvas(lastResult.qr, 1024, 2).toBlob(b => download('kaaylink-qr.png', b), 'image/png'); return; }
-  const b64 = String(lastResult.qrPng).split(',')[1] || '';
+  if (lastResult.kind === 'static') { inkCanvas(qrCanvas(lastResult.qr, 1024, 2), ink).toBlob(b => savePicture('kaaylink-qr.png', b), 'image/png'); return; }
+  const shown = $('qr-frame').querySelector('img'), b64 = String((shown && shown.src) || lastResult.qrPng).split(',')[1] || '';   // the picture on the card, colour and all
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  download(`kaaylink-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
+  savePicture(`kaaylink-${lastResult.link.code}.png`, new Blob([bytes], { type: 'image/png' }));
 });
 $('qr-frame').addEventListener('contextmenu', () => keepLive());   // a long press to save the picture
 /* Email it to me: the server makes a fresh key and sends it; the one on screen changes to match. */
@@ -838,7 +876,7 @@ function renderWorkspace(ws, revived) {
   wsLinks.forEach(l => {
     const row = document.createElement('button'); row.type = 'button'; row.className = 'link-row'; row.dataset.code = l.code;
     const dest = l.invite ? 'an RSVP link' : '→ ' + stripScheme((l.destinations && (l.destinations.web || l.destinations.ios || l.destinations.android)) || '');
-    row.innerHTML = `<span><span class="link-title">${escapeHtml((l.invite && l.invite.title) || l.title || stripScheme(l.shortUrl))}${stateChip(l)}</span><span class="link-sub">${escapeHtml(stripScheme(l.shortUrl))} ${l.invite ? '· ' : ''}${escapeHtml(dest)}</span></span><span class="link-count">${l.clickCount}<small>${l.clickCount === 1 ? 'scan' : 'scans'}</small></span>`;
+    row.innerHTML = `<span><span class="link-title">${escapeHtml((l.invite && l.invite.title) || l.title || stripScheme(l.shortUrl))}${stateChip(l)}</span><span class="link-sub">${escapeHtml(stripScheme(l.shortUrl))} ${l.invite ? '· ' : ''}${escapeHtml(dest)}</span></span><span class="link-count">${Number(l.clickCount || 0).toLocaleString()}<small>${l.clickCount === 1 ? 'scan' : 'scans'}</small></span>`;
     row.addEventListener('click', () => openDetail(l.code));
     list.appendChild(row);
   });
@@ -920,7 +958,7 @@ const ROWS = [
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
     body: (c) => `<div class="lp-goes">${field('dt-url', 'Goes to', 'type="url" inputmode="url"', destOf(c.link))}<button type="button" class="btn small" data-save="goes">Save</button></div><p class="hint" style="margin-top:6px">Every scan goes here from the moment you save. The QR does not change.</p>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
-    value: (c) => { const n = (c.a.totals && c.a.totals.events) || 0, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days${life > n ? ` · ${life} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
+    value: (c) => { const n = (c.a.totals && c.a.totals.events) || 0, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n.toLocaleString()} in the last ${c.days} days${life > n ? ` · ${life.toLocaleString()} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
     body: (c) => `<div id="dt-scans"></div>
       ${(c.a.recentScans || []).length ? `<div class="mini-list"><h4>The last few</h4><ul>${c.a.recentScans.slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(scanDevice(s))}</span><b>${escapeHtml(window.KortexViews.placeName(s.country))}</b></li>`).join('')}</ul></div>` : ''}
       <p class="hint" style="margin:12px 0">You see the last ${c.days} days; the total is kept for good. The CSV has the same scans, one per line.</p>
@@ -929,10 +967,10 @@ const ROWS = [
   { id: 'qr', name: 'QR code', go: 'Open',
     value: () => ({ on: true, text: 'PNG or SVG, in your own colours' }),
     body: (c) => c.live ? `<div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(c.link.shortUrl))}" id="dt-qr-img" src="${escapeHtml(qrSrc(c.link.qrUrl))}"></div>
-      <div class="field-row"><div class="field"><label class="field-label" for="dt-ink">QR colour</label><input class="field-input" id="dt-ink" type="color" value="#000000"></div><div class="field"><label class="field-label" for="dt-paper">Background</label><input class="field-input" id="dt-paper" type="color" value="#ffffff"></div></div>
+      <div class="field-row"><div class="field"><label class="field-label" for="dt-ink">QR colour</label><input class="field-input" id="dt-ink" type="color" value="${inkOf(c.link.code)}"></div><div class="field"><label class="field-label" for="dt-paper">Background</label><input class="field-input" id="dt-paper" type="color" value="#ffffff"></div></div>
       <p class="hint" id="dt-colour-note" style="margin:-6px 0 14px">Keep the QR dark and the background light, or phones struggle.</p>
       <div class="btn-row"><a class="btn small" id="dt-png" href="${escapeHtml(qrSrc(c.link.qrUrl))}?size=1024" target="_blank" rel="noopener">Open the PNG</a><a class="btn second small" id="dt-svg" href="${escapeHtml(qrSrc(c.link.qrUrl).replace(/\.png$/, '.svg'))}" target="_blank" rel="noopener">Open the SVG</a></div>
-      <p class="hint" style="margin-top:10px">Both open at print size, in the colours chosen here. An SVG stays sharp at any size, for a printer or a sign maker.</p>`
+      <p class="hint" style="margin-top:10px">Both are print size, in the colours chosen here. An SVG stays sharp at any size, for a printer or a sign maker.</p>`
       : '<p class="note">The QR picture is here once the link is live.</p>' },
   { id: 'night', for: 'link', group: 'rules', name: 'At night', go: 'Change',
     value: (c) => nightValue(c.link),
@@ -1113,16 +1151,17 @@ async function openDetail(code) {
     : !link.enabled ? 'A scan shows a page saying the link is paused.' : (c.isInvite ? 'Guests can open it and answer.' : 'Scans go to the address below.');
   const answered = !!(data.answers && data.answers.answered);
   zoneList();
+  const copyBtn = '<button type="button" class="btn second small" id="dt-copy">Copy link</button>';
   box.innerHTML = `
     ${backHtml}
     <div class="lp-head">
       <div class="lp-id">
         <h2 class="lp-name" tabindex="-1">${escapeHtml((c.isInvite && link.invite.title) || link.title || 'A link with no name yet')}</h2>
-        <div class="lp-addr"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span><button type="button" class="link" id="dt-copy">Copy</button></div>
+        <div class="lp-addr"><span class="short-url">${escapeHtml(stripScheme(link.shortUrl))}</span>${c.live ? '' : copyBtn}</div>
         <p class="lp-state">${stateChip(link)}${stateWords}</p>
         ${link.ask ? `<div class="lp-doors"><button type="button" class="btn small${c.isInvite || answered ? '' : ' second'}" data-host>${c.isInvite ? 'Open the guest list' : 'Open the answers'}</button><span class="lp-tally">${escapeHtml(answersLine(data.answers))}</span></div><p class="status" id="dt-status-head" hidden></p>` : ''}
       </div>
-      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts"><button type="button" class="link" data-open-qr aria-expanded="false" aria-controls="dt-row-qr">Download or recolour</button></div></div>` : ''}
+      ${c.live ? `<div class="lp-qr"><div class="qr-frame"><img alt="QR code for ${escapeHtml(stripScheme(link.shortUrl))}" src="${escapeHtml(qrSrc(link.qrUrl))}"></div><div class="lp-qr-acts">${copyBtn}<button type="button" class="btn second small" data-open-qr aria-expanded="false" aria-controls="dt-row-qr">Save or recolour</button></div></div>` : ''}
     </div>
     ${c.live ? bare('qr', 'tool') : ''}
     ${c.isInvite ? '' : bare('goes', 'flat')}
@@ -1249,6 +1288,10 @@ function bindDetail(box, c) {
     $('dt-colour-note').textContent = lum(paper.value) - lum(ink.value) < 110 ? 'Too little contrast: phones will struggle with this pair.' : 'Keep the QR dark and the background light, or phones struggle.';
   };
   ['dt-ink', 'dt-paper'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', recolour); });
+  if ($('dt-ink')) $('dt-ink').addEventListener('change', () => keepInk(code, $('dt-ink').value));
+  if (inkOf(code) !== '#000000') { recolour(); const small = box.querySelector('.lp-qr img'); if (small) small.src = $('dt-qr-img').src; }
+  // On a phone the PNG goes to the phone's own sheet, as on the card; a tab holding a picture is a dead end there.
+  if (canSharePictures && $('dt-png')) { $('dt-png').textContent = 'Save or share'; $('dt-png').addEventListener('click', async (e) => { e.preventDefault(); const href = $('dt-png').href; try { const res = await fetch(href); if (!res.ok) throw 0; await savePicture(`kaaylink-${code}.png`, await res.blob()); } catch { location.href = href; } }); }
 
   /* Test a scan */
   if ($('dt-sim-go')) $('dt-sim-go').addEventListener('click', async () => {

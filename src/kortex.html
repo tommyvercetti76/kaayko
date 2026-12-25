@@ -159,16 +159,6 @@ p { max-width:62ch }
 strong, b { font-weight:600 }
 
 /* ── things you can press ── */
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 22px; border:1px solid var(--gold); border-radius:var(--r);
-  background:var(--gold); color:var(--gold-ink); font-family:var(--serif); font-size:1.06rem; letter-spacing:-.01em; text-decoration:none; cursor:pointer; white-space:nowrap; line-height:1; font-weight:600 }
-.btn:hover:not(:disabled) { background:var(--gold-bright); border-color:var(--gold-bright) }
-.btn:disabled { opacity:.45; cursor:default }
-.btn.second { background:transparent; color:var(--gold-bright); border-color:var(--gold-line) }
-.btn.second:hover:not(:disabled) { background:rgba(205,171,107,.12); border-color:var(--gold) }
-.btn.small { min-height:44px; padding:8px 16px; font-size:.94rem }
-.btn.wide { width:100% }
-.btn.danger { background:transparent; color:var(--danger); border-color:var(--danger-line) }
-.btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
 .link, .plain a, .hint a { color:var(--gold-bright); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; cursor:pointer }
 button.link { background:none; border:0; min-height:44px; padding:0 2px; font-weight:600 }
 .link:hover { color:#fff }
@@ -206,7 +196,6 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .check input { width:24px; height:24px; accent-color:var(--gold); flex:none }
 .go-row { display:flex; gap:10px; align-items:flex-end }
 .go-row .field { flex:1 1 auto; margin:0 }
-.go-row .btn { flex:0 0 auto }
 .alert { display:none; margin:12px 0 0; padding:10px 12px; border-left:3px solid transparent; background:rgba(255,255,255,.04); border-radius:0 var(--r) var(--r) 0; overflow-wrap:anywhere }
 .alert.show { display:block } .alert.error { border-left-color:var(--err); color:var(--err) } .alert.success { border-left-color:var(--ok); color:var(--ok) }
 .status { margin-top:10px; color:var(--muted); overflow-wrap:anywhere }
@@ -237,12 +226,6 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 /* options you may add at creation: named, quiet, each opens only its own few fields */
 .opts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); display:flex; flex-wrap:wrap; align-items:center; gap:0 14px }
 .opts-say { color:var(--muted); font-size:.94rem; white-space:nowrap }
-.chips { display:flex; flex-wrap:wrap; gap:0 14px }
-.chip { min-height:44px; padding:0 2px; border:0; background:none; color:var(--gold-bright); cursor:pointer; font-family:var(--serif); font-weight:600; font-size:.94rem; line-height:1.15; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; white-space:nowrap }
-.chip::before { content:'+ '; font-family:var(--mono); font-weight:400; text-decoration:none; display:inline-block; margin-right:3px }
-.chip:hover { color:#fff }
-.chip[aria-expanded="true"] { color:#fff; text-decoration:none }
-.chip[aria-expanded="true"]::before { content:'✓ '; color:var(--ok) }
 .opts .opt { flex:1 1 100% }
 .opt { margin-top:12px; padding:14px 14px 2px; border:1px solid var(--line); border-radius:var(--r); background:var(--field) }
 .opt-head { display:flex; align-items:center; justify-content:space-between; gap:12px }
@@ -283,7 +266,6 @@ input[type="color"].field-input { padding:4px; height:48px; cursor:pointer }
 .teams { display:grid; gap:16px }
 details.fold { border:1px solid var(--line); border-radius:var(--r); background:var(--plate) }
 details.fold > summary { list-style:none; cursor:pointer; min-height:52px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--gold-bright); font-weight:600 }
-details.fold > summary > span { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px }
 details.fold > summary::-webkit-details-marker { display:none }
 details.fold > summary::after { content:'+'; font-family:var(--mono); color:var(--gold) }
 details.fold[open] > summary::after { content:'−' }
@@ -535,14 +517,8 @@ details.fold > .fold-in { padding:4px 14px 16px }
 .go-row:focus-within { border-color:var(--gold); box-shadow:0 0 0 4px rgba(205,171,107,.16) }
 .go-row .field-input { border:0; background:transparent; min-height:48px; font-size:1.12rem; padding:8px 10px }
 .go-row .field-input:focus, .go-row .field-input:focus-visible { outline:0; box-shadow:none }
-.go-row .btn { width:auto; border-radius:10px; padding:10px 18px }
 .opts { border-top:0; margin-top:16px; padding-top:0; gap:8px 10px }
 .opts-say { font-family:var(--serif); font-size:.86rem; letter-spacing:0; color:var(--dim); font-weight:600 }
-.chips { gap:8px }
-.chip { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px; color:var(--fg); font-weight:500; text-decoration:none }
-.chip::before { color:var(--gold); margin-right:2px }
-.chip:hover { border-color:var(--gold-line); color:#fff }
-.chip[aria-expanded="true"] { border-color:var(--gold); background:rgba(205,171,107,.10) }
 .maker-foot { margin-top:14px; text-align:center; font-style:normal; font-size:.86rem }
 .sec > h2 { text-align:center }
 .sec > .lead { text-align:center; font-size:1rem; color:var(--dim) }
@@ -563,12 +539,10 @@ details.fold > .fold-in { padding:4px 14px 16px }
 @media (min-width:720px) {
   .hero { padding-top:64px } .hero-say { margin-bottom:32px }
   .maker { padding:28px }
-  .go-row .btn { padding:10px 26px }
   .can { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; column-gap:14px } .can-row { padding:20px 18px }
   .case-say { justify-items:center; text-align:center }
 }
 @media (max-width:719px) {
-  .go-row .btn { width:auto; padding:10px 14px; font-size:.98rem }
   .go-row .field-input { font-size:1.06rem; padding:8px 6px 8px 8px; min-width:0 }
 }
 @media (max-width:380px) { .maker .seg-btn { padding:0 10px } }
@@ -754,18 +728,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .foot nav a { min-height:44px; display:inline-flex; align-items:center }
 .maker-foot a, .ent-in a, .foot-in > p a { display:inline-block; padding:13px 6px; margin:-13px -6px }
 
-/* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
-.btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:0;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 22px -14px rgba(205,171,107,.9); transition:background .15s, border-color .15s, transform .08s, box-shadow .15s }
-.btn:hover:not(:disabled) { background:linear-gradient(180deg,#f3e3b8,#d9ba7c); border-color:transparent }
-.btn:active:not(:disabled) { transform:translateY(1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.3) }
-.btn:disabled { opacity:.4; box-shadow:none }
-.btn.second { background:rgba(237,232,223,.06); border-color:var(--line); color:var(--fg); box-shadow:none }
-.btn.second:hover:not(:disabled) { background:rgba(237,232,223,.12); border-color:rgba(237,232,223,.36) }
-.btn.small { min-height:44px; padding:0 16px }
-.btn.danger { background:none; border-color:var(--danger-line); box-shadow:none }
-.btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.1); border-color:var(--danger) }
-.go-row .btn { padding-top:0; padding-bottom:0 }
 /* the zebra again, between the sections */
 .sec-zeb { display:block; width:92px; height:auto; margin:56px auto -28px; opacity:.95 } .sec-zeb.flip { transform:scaleX(-1) }
 /* ── 8 Dec 2026, second pass (Rohan): samples are plain QR tags, because kaay.link makes the code, not the artwork;
@@ -803,7 +765,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 /* One job on the first screen: the add-ons show in the maker only once one has been asked for (from Features). */
 #mk-opts:not(.has-opt) { margin:0; padding:0; border:0 }
 #mk-opts:not(.has-opt) > .opts-say, #mk-opts:not(.has-opt) > .chips { display:none }
-#rs-another { min-height:44px; padding:0 6px }
 /* A link's page: the address it goes to is a field at the top, and the QR is shown once. */
 .row.flat { border:0; padding:0; margin:0 0 16px; background:none } .row.flat .row-body { padding:0; background:none; border-top:0 }
 .lp-goes { display:flex; gap:10px; align-items:flex-end } .lp-goes .field { flex:1 1 auto; margin:0; min-width:0 }
@@ -823,7 +784,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .maker.is-live .result-top .short-line, .maker.is-live .result-top > .btn-row { display:contents }
 .maker.is-live #rs-url { grid-area:url; overflow-wrap:anywhere; min-width:0; font-size:.92rem !important; letter-spacing:0 }
 .maker.is-live #rs-copy-url { grid-area:copy } .maker.is-live #rs-dl-png { grid-area:dl }
-.maker.is-live .result-top .btn.small { min-height:44px; padding:0 14px; white-space:nowrap }
 .lv-line { grid-area:line; margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line-soft); width:100%; color:var(--muted); font-size:.94rem; line-height:1.4; overflow-wrap:anywhere }
 .lv-state { margin-left:8px; color:var(--ok); font-size:.86rem; white-space:nowrap }
 .lv-state.busy { color:var(--dim) }
@@ -833,25 +793,14 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .maker.is-live #mk-submit, .maker.is-live #rs-set, #mk-submit-2 { display:none !important }
 .maker.is-live .go-row { grid-template-columns:minmax(0,1fr) }
 .maker.is-live #mk-foot { display:none }
-@media (max-width:719px) { #lv-sum { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden } .lv-state { margin-left:0 } .maker.is-live .result-top { position:sticky; top:calc(var(--top) + 6px); z-index:6; box-shadow:0 10px 24px rgba(0,0,0,.45) } }
+@media (max-width:719px) { #lv-sum { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden } .lv-state { margin-left:0 } }
 @media (max-width:380px) { .maker.is-live .result-top .qr-frame { width:88px } .maker.is-live .result-top .btn.small { padding:0 9px; font-size:.8rem } }
 
-/* the four options: a two-by-two grid of pills; an open one takes the full width in the same place */
 #mk-opts { display:block; margin-top:16px; padding:0; border:0 }
 #mk-opts:not(.has-opt) { display:none }
 #mk-opts > .opts-say { display:block; margin:0 0 8px }
-#mk-opts > .chips { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
-#mk-opts .chip { display:flex; align-items:center; gap:8px; width:100%; min-height:52px; padding:6px 12px 6px 10px; white-space:normal; font-size:1rem; border:1px solid var(--line); border-radius:26px; background:none; color:var(--fg); text-align:left; text-decoration:none; font-weight:500; transition:border-color .15s, background-color .15s }
-#mk-opts .chip::before { content:'+'; flex:none; display:grid; place-items:center; width:24px; height:24px; margin:0; border-radius:50%; border:1px solid var(--line); color:var(--gold); font-family:var(--mono); font-size:1rem; line-height:1 }
-#mk-opts .chip.is-on { border-color:var(--ok); background:rgba(147,214,164,.14) }
-#mk-opts .chip.is-on::before { content:'✓'; border-color:var(--ok); background:var(--ok); color:#06210f; font-size:.82rem }
-.chip-text { display:grid; min-width:0 } .chip-name { line-height:1.15 }
-.chip-val { color:var(--muted); font-size:.82rem; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.chip-val:empty { display:none }
-#mk-opts .opt { grid-column:1 / -1; margin:0; transform-origin:top left; animation:opt-grow .18s ease-out }
 @keyframes opt-grow { from { opacity:0; transform:scale(.94) } }
 .opt-acts { display:flex; align-items:center; gap:14px; flex:none }
-.opt-acts .btn.small { min-height:40px }
 .opt-note { margin:0 0 12px; color:var(--gold-bright); font-size:.9rem }
 .rs-steps { margin:12px 0 0 1.2em; padding:0; display:grid; gap:4px; color:var(--muted); font-size:.94rem; line-height:1.4 }
 .rs-email { margin-top:12px } .rs-email .go-row { margin-top:4px }
@@ -859,8 +808,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 
 /* ══ one field, 9 Dec 2026 (Rohan: "why are still 3 options", "why is this Features"). No tabs: Plain QR is a pill with
    the other four, an invitation is one link under the field, and the Features section is gone: the pills are the features. ══ */
-#mk-opts #mk-plain { order:9; grid-column:1 / -1 }
-#mk-opts.is-plain .chip[data-opt] { opacity:.45 }
 .alt-make { margin:16px 0 0; text-align:center } .alt-make.alt-back { margin:0 0 14px; text-align:left }
 .alt-make .link { min-height:44px; padding:0 6px }
 .maker.is-live .alt-make { display:none }
@@ -871,7 +818,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 /* ══ fewer words, 9 Dec 2026 (Rohan: "the product is always explaining itself"). ══ */
 #mk-foot, #mk-opts > .opts-say, .maker.is-live #rs-expiry, .maker.is-live #rs-static-note { display:none !important }
 .maker.is-live .result-top { position:relative }
-@media (max-width:719px) { .maker.is-live .result-top { position:sticky; background:#0b1126; box-shadow:0 10px 18px -10px rgba(0,0,0,.8) } }
 .lv-state { position:absolute; top:10px; right:12px; margin:0 }
 .maker.is-live #rs-url { font-size:.86rem !important }
 @media (max-width:400px) { .maker.is-live .result-top .qr-frame { width:92px } }
@@ -892,40 +838,26 @@ body * { font-style:normal !important }
    Text, labels and buttons are Plus Jakarta Sans; one typeface since 24 Dec 2026, headline and wordmark included. Every button, the address row and every option is a pill. ══ */
 :root { --serif:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif }
 body { font-weight:400 }
-.btn { font-family:var(--serif); font-weight:600; font-size:.98rem; letter-spacing:-.005em; text-transform:none; border-radius:999px; min-height:48px; padding:0 24px; border:0;
-  background:linear-gradient(180deg,#f2e0b0 0%,#d9b979 52%,#c69f5e 100%); color:#1b1408;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(90,60,10,.25), 0 14px 30px -16px rgba(217,185,121,.8) }
-.btn:hover:not(:disabled) { background:linear-gradient(180deg,#f7e8c2 0%,#e2c487 52%,#cfa865 100%) }
-.btn.small { min-height:44px; padding:0 18px; font-size:.92rem }
-.btn.second { background:rgba(237,232,223,.06); border:1px solid rgba(237,232,223,.16); color:var(--fg); box-shadow:inset 0 1px 0 rgba(255,255,255,.06) }
-.btn.second:hover:not(:disabled) { background:rgba(237,232,223,.11); border-color:rgba(237,232,223,.3) }
-.btn.danger { background:none; border:1px solid var(--danger-line); color:var(--danger); box-shadow:none }
 .go-row { border-radius:999px; padding:6px 6px 6px 12px }
-.go-row .btn { border-radius:999px; padding:0 22px }
 .field-input, .field-select { border-radius:14px }
 .go-row .field-input { border-radius:0 }
 .field-label, .label, .opts-say, .mini-list h4 { font-family:var(--serif); font-weight:600; font-size:.92rem; letter-spacing:0; text-transform:none; color:var(--fg) }
 .code-label { font-family:var(--serif); font-weight:600; font-size:.78rem; letter-spacing:0; color:var(--dim) }
 .rs-title, h2 { font-family:var(--serif); font-weight:700; letter-spacing:-.015em; text-transform:none }
 .rs-title { font-size:1.3rem }
-#mk-opts > .chips { display:flex !important; flex-wrap:wrap; gap:8px }
-#mk-opts .chip { width:auto; min-height:48px; padding:6px 16px 6px 8px; border-radius:999px; white-space:nowrap; font-size:.95rem }
-#mk-opts #mk-plain { flex:1 1 100%; white-space:normal }
-#mk-opts .opt { flex:1 1 100% }
-@media (max-width:359px) { #mk-opts .chip { font-size:.86rem; padding:6px 10px 6px 6px; gap:5px } #mk-opts .chip::before { width:20px; height:20px } }
 /* the RSVP maker shows what a guest will get, as it is filled in */
 .iv-prev { position:relative; margin:4px 0 18px; padding:18px 18px 16px; border-radius:18px; background:#0a0d1c; color:#f3f1ea; --a1:#e3c887; --a2:#b5935a; --on:#17130a;
   border:1px solid rgba(237,232,223,.12); box-shadow:0 20px 50px -30px rgba(0,0,0,.9); overflow:hidden }
 .iv-prev[data-theme="vice"] { background:#07060f; --a1:#ff2d95; --a2:#ff7a3d; --on:#180810 }
-.iv-prev[data-theme="sun"] { background:#fff8ef; color:#1d1a14; --a1:#ff5a36; --a2:#ffab1a; --on:#fff; border-color:transparent }
+.iv-prev[data-theme="sun"] { background:#fff8ef; color:#1d1a14; --a1:#ff5a36; --a2:#ffab1a; --on:#1d1a14; border-color:transparent }
 .iv-prev[data-theme="paper"] { background:#f4f1ea; color:#141414; --a1:#141414; --a2:#141414; --on:#f4f1ea; border-color:transparent }
 .iv-prev-tag { display:block; margin:0 0 10px; font-size:.7rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; opacity:.55 }
 .iv-prev-when { margin:0; font-family:'Bebas Neue',Impact,sans-serif; font-size:1rem; letter-spacing:.06em; opacity:.85 }
 .iv-prev-title { margin:2px 0 0; font-family:'Bebas Neue',Impact,sans-serif; font-size:clamp(1.9rem,7vw,2.4rem); line-height:.95; letter-spacing:.02em; overflow-wrap:anywhere }
 .iv-prev-title.is-empty { opacity:.35 }
 .iv-prev-btns { display:flex; gap:8px; margin-top:14px }
-.iv-prev-btns span { flex:1; display:grid; place-items:center; height:38px; border-radius:10px; font-family:'Bebas Neue',Impact,sans-serif; font-size:1.05rem; letter-spacing:.08em; border:1px solid currentColor; opacity:.7 }
-.iv-prev-btns span:first-child { background:linear-gradient(100deg,var(--a1),var(--a2)); color:var(--on); border-color:transparent; opacity:1 }
+.iv-prev-btns span { flex:1; display:grid; place-items:center; height:42px; border-radius:999px; font-size:.92rem; font-weight:600; background:color-mix(in srgb,currentColor 11%,transparent) }
+.iv-prev-btns span:first-child { background:var(--a1); color:var(--on) }
 .iv-prev-addr { margin:12px 0 0; font-family:var(--mono); font-size:.84rem; opacity:.7; overflow-wrap:anywhere }
   /* 20 Dec 2026, Rohan: "where is my option to add a custom name?", "when any option is expanded we need better
    handling", "the footer wasted a lot of space". */
@@ -940,12 +872,6 @@ body { font-weight:400 }
 .rs-name .field-help.bad { color:#ffb4a8 } .rs-name .field-help.ok { color:var(--ok) }
 .rs-name .btn-row { display:flex; gap:10px; flex-wrap:wrap }
 .maker.is-live .result-top.is-naming { position:relative !important; top:auto }
-/* Options: the pills never move. The open one is marked, and its panel opens below all of them; one at a time. */
-#mk-opts .chips-break { order:8; flex:0 0 100%; height:0 }
-#mk-opts #mk-plain { flex:0 0 auto; width:auto }
-#mk-opts .chip[aria-expanded="true"] { border-color:var(--gold); background:rgba(205,171,107,.14); color:#fff }
-#mk-opts .chip[aria-expanded="true"]::before { content:'–'; border-color:var(--gold); background:none; color:var(--gold) }
-#mk-opts .opt { order:7; position:relative; margin-top:2px }
 /* Footer: one line, not a second hero. */
 .foot { margin-top:56px; padding:0 0 18px }
 .foot-ground { height:8px; margin-bottom:14px }
@@ -953,6 +879,97 @@ body { font-weight:400 }
 .foot-mark { font-size:1.35rem; letter-spacing:-.02em; line-height:1 }
 .foot-by { margin:0 0 0 auto; font-size:.88rem }
 @media (max-width:519px) { .foot-by { margin-left:0; flex-basis:100% } }
+
+/* ══ 24 Dec 2026: what can be pressed, said ONCE (Rohan: "I hate the buttons, they don't look good at all on mobile").
+   Three generations of button rules lay on top of each other here, the last with a gradient and a glow; they are gone.
+   Looked at on a phone first: QR Code Generator, QRCode Monkey, Bitly, Dub, TinyURL, Uniqode, ME-QR, Partiful.
+     · one flat colour; no gradient, no glow, no outline
+     · on a phone the main button is as wide as the field and sits under it; two side by side are the same width
+     · one filled button per group; the rest are the same shape in a quiet tone
+     · options are one list with an icon, a name and what is set; each opens under the finger that pressed it
+   Change a button here, not in a new layer below. linkPage.js (kaayko-api) draws the same ones. ══ */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:54px; padding:0 26px; border:0; border-radius:999px; background:var(--btn); color:#17110a;
+  font-family:var(--serif); font-size:1rem; font-weight:600; letter-spacing:-.01em; line-height:1.15; text-align:center; text-decoration:none; white-space:nowrap; cursor:pointer; box-shadow:none; -webkit-tap-highlight-color:transparent; transition:background-color .12s, transform .08s }
+@media (hover:hover) { .btn:hover:not(:disabled) { background:#f3e2ba } }
+.btn:active:not(:disabled) { transform:scale(.98) }
+.btn:disabled { opacity:.45; cursor:default }
+.btn.small { min-height:48px; padding:0 20px; font-size:.96rem }
+.btn.second { background:rgba(237,232,223,.11); color:var(--fg) }
+@media (hover:hover) { .btn.second:hover:not(:disabled) { background:rgba(237,232,223,.18) } }
+.btn.danger { background:rgba(242,147,132,.13); color:var(--danger) }
+@media (hover:hover) { .btn.danger:hover:not(:disabled) { background:rgba(242,147,132,.22) } }
+.btn.wide { width:100% }
+:root { --btn:#e9cf98 }
+button.link { text-decoration:none; -webkit-tap-highlight-color:transparent }
+.field-input, .field-select { min-height:54px; padding:12px 16px }
+.go-row { border:1px solid var(--line); border-radius:999px; padding:5px }
+.go-row .field-input { min-height:54px; padding:0 14px 0 20px }
+.go-row:focus-within { border-color:var(--gold) }
+/* the options */
+#mk-opts .chips { display:flex; flex-direction:column; gap:0; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:rgba(237,232,223,.03) }
+#mk-opts .chip { display:flex; align-items:center; gap:14px; width:100%; min-height:56px; padding:8px 16px; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--fg); font-family:var(--serif); font-size:1rem; font-weight:500; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background-color .12s }
+#mk-opts .chip:first-child { border-top:0 }
+@media (hover:hover) { #mk-opts .chip:hover { background:rgba(237,232,223,.06) } }
+#mk-opts .chip[aria-expanded="true"] { background:rgba(237,232,223,.06) }
+#mk-opts .chip:focus-visible { outline-offset:-3px; border-radius:16px }
+#mk-opts .chip svg { flex:none; width:22px; height:22px; fill:none; stroke:var(--gold); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.chip-text { flex:1; display:grid; gap:2px; min-width:0 }
+.chip-name { flex:none; line-height:1.2 }
+.chip-val:empty { display:none }
+.chip-val { min-width:0; color:var(--ok); font-size:.88rem; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#mk-opts .chip::after { content:''; flex:none; width:8px; height:8px; margin:0 3px 0 0; border:solid var(--dim); border-width:0 2px 2px 0; transform:rotate(-45deg); transition:transform .15s }
+#mk-opts .chip[aria-expanded="true"]::after { transform:rotate(45deg) translate(-2px,-2px) }
+#mk-opts .chip.is-on svg { stroke:var(--ok) }
+.chip-ink { cursor:default !important } .chip-ink::after { display:none } #mk-opts .chip-ink:hover { background:none }
+.inks { margin-left:auto; display:flex; margin-right:-8px }
+.ink { width:38px; height:44px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; -webkit-tap-highlight-color:transparent }
+.ink::before { content:''; width:24px; height:24px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px rgba(237,232,223,.5) }
+.ink[aria-checked="true"]::before { box-shadow:0 0 0 2.5px #0f152b, 0 0 0 5px var(--btn) }
+.ink:focus-visible { outline-offset:-2px; border-radius:12px }
+#mk-plain::after { width:44px !important; height:26px !important; margin:0 !important; border:0 !important; border-radius:999px; transform:none !important; background:radial-gradient(circle at 13px 13px,#fff 0 9.5px,transparent 10px) rgba(237,232,223,.22); transition:none !important }
+#mk-plain.is-on::after { background:radial-gradient(circle at 31px 13px,#17110a 0 9.5px,transparent 10px) var(--btn) !important }
+#mk-opts.is-plain .chip[data-opt] { opacity:.45 }
+#mk-opts .opt { margin:0; padding:4px 16px 18px; border:0; border-radius:0; background:rgba(237,232,223,.06) }
+#mk-opts .opt-name { display:none }   /* the row just above says it */
+#mk-opts .opt-head { display:block; margin:0 } #mk-opts .opt-say { margin:0 0 14px }
+#mk-opts .opt-acts { display:flex; gap:10px; margin-top:4px } #mk-opts .opt-acts > * { flex:1 1 0 }
+/* the fold in the RSVP form is one of the same rows */
+details.fold { border-radius:18px; background:rgba(237,232,223,.03) }
+details.fold > summary { min-height:58px; padding:10px 16px; color:var(--fg); font-weight:500 }
+details.fold > summary small { display:block; margin-top:2px; color:var(--dim); font-size:.88rem; font-weight:400; line-height:1.35 }
+/* the live card: the QR, its address, and two equal buttons under both */
+.maker.is-live .result-top { --q:116px; grid-template-columns:var(--q) calc(50% - var(--q) - 18px) minmax(0,1fr); grid-template-areas:"qr title title" "qr url url" "qr nm nm" "copy copy dl" "line line line" "form form form"; gap:2px 12px; padding:14px; border-radius:18px }
+.maker.is-live .result-top .qr-frame { width:var(--q); margin-bottom:12px }
+.maker.is-live #rs-copy-url, .maker.is-live #rs-dl-png { width:100% }
+.maker.is-live #rs-url { font-size:.94rem !important }
+.rs-name-btn.link { padding:0; font-size:.88rem; letter-spacing:-.015em; text-decoration:none; color:var(--gold-bright); min-height:44px; text-align:left; font-weight:600 }
+.rs-name .name-row { border-radius:14px; min-height:54px }
+.code-card { border-radius:18px } .row-body > .qr-frame { margin-left:auto; margin-right:auto }
+.field-input.mono::placeholder { text-transform:none; font-family:var(--serif) }
+.rs-next { gap:10px; margin-top:12px }
+.lp-goes { align-items:end } .lp-goes .btn { min-height:54px }
+.lp-addr .btn { min-height:44px; padding:0 16px; font-size:.92rem }
+.lp-qr { align-items:stretch } .lp-qr .qr-frame { width:124px } .lp-qr-acts { flex:1; min-width:0; max-width:260px; gap:10px; align-content:center; justify-items:stretch } .lp-qr-acts .btn { width:100%; padding:0 10px }
+.detail:has(.row.tool[data-open="true"]) .lp-qr-acts { max-width:none; grid-template-columns:1fr 1fr }
+.rows, .row.tool .row-body, .plate.key-plate { border-radius:18px }
+input[type="time"] { padding-left:12px; padding-right:8px }
+input[type="time"]::-webkit-calendar-picker-indicator { display:none }
+.maker.is-live .result-top .rs-title { align-self:start }
+/* the key is shown once, so it comes straight after the QR and its address; the options, which can wait, are under it */
+.maker.is-live > #make-form, .maker.is-live .result-rest { display:contents }
+.maker.is-live #make-form > * { order:3 }
+.maker.is-live .result-rest > * { order:4; margin-top:16px } .maker.is-live #mk-opts { order:5 }
+.maker.is-live .result-rest > .rs-next { order:6 }
+@media (max-width:719px) {
+  .btn-row, .code-actions, .lp-end, .lp-doors, .rs-next { align-items:stretch; gap:10px }
+  .btn-row > .btn, .code-actions > .btn, .lp-end > .btn, .lp-doors > .btn, .rs-next > .btn { flex:1 1 0; min-width:max-content }
+  .go-row { flex-direction:column; gap:10px; padding:0; border:0; border-radius:0; background:none } .go-row:focus-within { box-shadow:none }
+  .go-row .field-input { border:1px solid var(--line); border-radius:16px; background:var(--field); padding:0 18px; font-size:1.06rem }
+  .go-row .field-input:focus, .go-row .field-input:focus-visible { border-color:var(--gold); box-shadow:0 0 0 3px rgba(205,171,107,.2) }
+  .go-row .btn, .alt-make .btn, .inline-form > .btn, #request-form .btn, .plan .btn { width:100% }
+}
+@media (max-width:359px) { .maker.is-live .result-top { --q:92px; padding:12px } .maker.is-live #lv-state { display:none } .btn.small { padding:0 10px; font-size:.88rem } .lp-qr .qr-frame { width:104px } #mk-opts .chip { gap:10px; padding:8px 12px } .inks { margin-right:-4px } .ink { width:33px } input[type="time"] { font-size:.94rem; padding-left:10px } }
+@media (prefers-reduced-motion:reduce) { .btn, #mk-opts .chip, #mk-opts .chip::after { transition:none } .btn:active:not(:disabled) { transform:none } }
 </style>
 </head>
 
@@ -995,15 +1012,16 @@ body { font-weight:400 }
         <div class="opts" id="mk-opts">
           <span class="opts-say" id="mk-opts-label">Add to it</span>
           <div class="chips" role="group" aria-labelledby="mk-opts-label">
-            <button type="button" class="chip" id="mk-plain" aria-pressed="false"><span class="chip-text"><span class="chip-name">Plain QR</span><span class="chip-val"></span></span></button>
-          <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night"><span class="chip-text"><span class="chip-name">At night</span><span class="chip-val"></span></span></button>
-            <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit"><span class="chip-text"><span class="chip-name">Stops on its own</span><span class="chip-val"></span></span></button>
-            <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask"><span class="chip-text"><span class="chip-name">A question first</span><span class="chip-val"></span></span></button>
-            <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones"><span class="chip-text"><span class="chip-name">iPhone and Android</span><span class="chip-val"></span></span></button>
+            <button type="button" class="chip" data-opt="night" aria-expanded="false" aria-controls="mk-opt-night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="chip-text"><span class="chip-name">At night</span><span class="chip-val"></span></span></button>
+            <button type="button" class="chip" data-opt="limit" aria-expanded="false" aria-controls="mk-opt-limit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span class="chip-text"><span class="chip-name">Stops on its own</span><span class="chip-val"></span></span></button>
+            <button type="button" class="chip" data-opt="ask" aria-expanded="false" aria-controls="mk-opt-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/><path d="M9.5 10.5h5"/></svg><span class="chip-text"><span class="chip-name">A question first</span><span class="chip-val"></span></span></button>
+            <button type="button" class="chip" data-opt="phones" aria-expanded="false" aria-controls="mk-opt-phones"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span class="chip-text"><span class="chip-name">iPhone and Android</span><span class="chip-val"></span></span></button>
+            <div class="chip chip-ink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5z"/></svg><span class="chip-name" id="mk-ink-l">Colour</span><span class="inks" role="radiogroup" aria-labelledby="mk-ink-l"><button type="button" role="radio" class="ink" data-ink="#000000" style="--ink:#000000" aria-checked="true" aria-label="Black"></button><button type="button" role="radio" class="ink" data-ink="#14307a" style="--ink:#14307a" aria-checked="false" aria-label="Navy"></button><button type="button" role="radio" class="ink" data-ink="#0c5a3a" style="--ink:#0c5a3a" aria-checked="false" aria-label="Green"></button><button type="button" role="radio" class="ink" data-ink="#5b1f86" style="--ink:#5b1f86" aria-checked="false" aria-label="Purple"></button><button type="button" role="radio" class="ink" data-ink="#96211f" style="--ink:#96211f" aria-checked="false" aria-label="Red"></button></span></div>
+            <button type="button" class="chip" id="mk-plain" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v6h-4"/></svg><span class="chip-text"><span class="chip-name">Plain QR</span><span class="chip-val"></span></span></button>
           </div>
 
           <div class="opt" id="mk-opt-night" role="group" aria-label="At night" hidden>
-            <div class="opt-head"><span class="opt-name">At night</span><span class="opt-acts"><button type="button" class="link" data-opt-off="night">Turn off</button><button type="button" class="btn second small" data-opt-done="night">Done</button></span></div>
+            <div class="opt-head"><span class="opt-name">At night</span></div>
             <p class="opt-note" data-opt-note="night" hidden></p>
             <p class="opt-say">Between these hours a scan goes to the night address instead.</p>
             <div class="field"><label class="field-label" for="mk-night-url">Night address</label><input class="field-input" type="url" id="mk-night-url" inputmode="url" placeholder="https://your-site.com/closed"></div>
@@ -1012,10 +1030,11 @@ body { font-weight:400 }
               <div class="field"><label class="field-label" for="mk-night-end">Night ends</label><input class="field-input" type="time" id="mk-night-end" value="06:00"></div>
             </div>
             <p class="field-help" style="margin:-6px 0 14px">On your clock: <span id="mk-tz-say"></span>.</p>
+            <div class="opt-acts"><button type="button" class="btn second small" data-opt-off="night">Turn off</button><button type="button" class="btn small" data-opt-done="night">Done</button></div>
           </div>
 
           <div class="opt" id="mk-opt-limit" role="group" aria-label="Stops on its own" hidden>
-            <div class="opt-head"><span class="opt-name">Stops on its own</span><span class="opt-acts"><button type="button" class="link" data-opt-off="limit">Turn off</button><button type="button" class="btn second small" data-opt-done="limit">Done</button></span></div>
+            <div class="opt-head"><span class="opt-name">Stops on its own</span></div>
             <p class="opt-note" data-opt-note="limit" hidden></p>
             <p class="opt-say">After a number of scans, or at the end of a day. Either or both.</p>
             <div class="field-row stack">
@@ -1023,10 +1042,11 @@ body { font-weight:400 }
               <div class="field"><label class="field-label" for="mk-expires">Or end on</label><input class="field-input" type="date" id="mk-expires"></div>
             </div>
             <div class="field"><label class="field-label" for="mk-fallback">Then send to</label><input class="field-input" type="url" id="mk-fallback" inputmode="url" placeholder="Empty for a plain page"></div>
+            <div class="opt-acts"><button type="button" class="btn second small" data-opt-off="limit">Turn off</button><button type="button" class="btn small" data-opt-done="limit">Done</button></div>
           </div>
 
           <div class="opt" id="mk-opt-ask" role="group" aria-label="A question first" hidden>
-            <div class="opt-head"><span class="opt-name">A question first</span><span class="opt-acts"><button type="button" class="link" data-opt-off="ask">Turn off</button><button type="button" class="btn second small" data-opt-done="ask">Done</button></span></div>
+            <div class="opt-head"><span class="opt-name">A question first</span></div>
             <p class="opt-note" data-opt-note="ask" hidden></p>
             <p class="opt-say">Asked before the page opens; people can skip it. The answers are listed for you.</p>
             <div class="field"><label class="field-label" for="mk-ask-q">The question</label><input class="field-input" type="text" id="mk-ask-q" maxlength="120" placeholder="Are you coming?"></div>
@@ -1036,14 +1056,16 @@ body { font-weight:400 }
             </div>
             <div class="field"><label class="field-label" for="mk-ask-o3">Answer three</label><input class="field-input" type="text" id="mk-ask-o3" maxlength="24" placeholder="Optional"></div>
             <label class="check" style="margin:-6px 0 12px"><input type="checkbox" id="mk-ask-guests"> Also ask how many are coming</label>
+            <div class="opt-acts"><button type="button" class="btn second small" data-opt-off="ask">Turn off</button><button type="button" class="btn small" data-opt-done="ask">Done</button></div>
           </div>
 
           <div class="opt" id="mk-opt-phones" role="group" aria-label="iPhone and Android" hidden>
-            <div class="opt-head"><span class="opt-name">iPhone and Android</span><span class="opt-acts"><button type="button" class="link" data-opt-off="phones">Turn off</button><button type="button" class="btn second small" data-opt-done="phones">Done</button></span></div>
+            <div class="opt-head"><span class="opt-name">iPhone and Android</span></div>
             <p class="opt-note" data-opt-note="phones" hidden></p>
             <p class="opt-say">For an app: each phone goes to its own store.</p>
             <div class="field"><label class="field-label" for="mk-ios">iPhones go to</label><input class="field-input" type="url" id="mk-ios" inputmode="url" placeholder="Leave empty to use the address above"></div>
             <div class="field"><label class="field-label" for="mk-android">Android goes to</label><input class="field-input" type="url" id="mk-android" inputmode="url" placeholder="Leave empty to use the address above"></div>
+            <div class="opt-acts"><button type="button" class="btn second small" data-opt-off="phones">Turn off</button><button type="button" class="btn small" data-opt-done="phones">Done</button></div>
           </div>
         </div>
 
@@ -1074,7 +1096,7 @@ body { font-weight:400 }
           <p class="field-help">Everyone sees this.</p>
         </div>
         <details class="fold" id="iv-more" style="margin-bottom:16px">
-          <summary><span>When it ends, what a yes reveals, its address, look and who may answer</span></summary>
+          <summary><span>More options<small>When it ends, what a yes reveals, its address, look, who may answer</small></span></summary>
           <div class="fold-in">
             <div class="field"><label class="field-label" for="iv-end">Ends</label><input class="field-input" type="datetime-local" id="iv-end"></div>
             <div class="field">
@@ -1125,10 +1147,10 @@ body { font-weight:400 }
           <div class="qr-frame" id="qr-frame"></div>
           <div class="short-line">
             <span class="short-url" id="rs-url"></span>
-            <button type="button" class="btn small" id="rs-copy-url">Copy link</button>
+            <button type="button" class="btn second small" id="rs-copy-url">Copy link</button>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn second small" id="rs-dl-png">Download QR</button>
+            <button type="button" class="btn small" id="rs-dl-png">Download QR</button>
           </div>
           <button type="button" class="link rs-name-btn" id="rs-name-btn" aria-expanded="false" aria-controls="rs-name-form" hidden>Choose your own name</button>
           <span class="lv-state" id="lv-state" role="status"></span>
@@ -1162,7 +1184,7 @@ body { font-weight:400 }
             <div class="code-value host-url" id="rs-host-url"></div>
             <div class="code-actions">
               <button type="button" class="btn second small" id="rs-host-copy">Copy this link</button>
-              <a class="link" id="rs-host-open" target="_blank" rel="noopener">Open it</a>
+              <a class="btn second small" id="rs-host-open" target="_blank" rel="noopener">Open it</a>
             </div>
           </div>
           <ul class="rs-set" id="rs-set" hidden></ul>
@@ -1175,11 +1197,11 @@ body { font-weight:400 }
               <button type="button" class="btn second small" id="rs-confirm-go">I have it, continue</button>
             </div>
           </div>
-          <p class="rs-next">
-            <button type="button" class="link" id="rs-open">Open my link</button>
-            <button type="button" class="link" id="rs-make-dynamic">Make it changeable</button>
-            <button type="button" class="link" id="rs-another">New QR</button>
-          </p>
+          <div class="rs-next">
+            <button type="button" class="btn second small" id="rs-open">Open my link</button>
+            <button type="button" class="btn second small" id="rs-make-dynamic">Make it changeable</button>
+            <button type="button" class="btn second small" id="rs-another">New QR</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1263,7 +1285,7 @@ body { font-weight:400 }
         <label class="field-label" for="mg-code">Your key</label>
         <div class="go-row">
           <div class="field">
-            <input class="field-input mono" type="text" id="mg-code" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" maxlength="40">
+            <input class="field-input mono" type="text" id="mg-code" placeholder="Starts with KX-" autocapitalize="characters" spellcheck="false" maxlength="40">
           </div>
           <button type="submit" class="btn" id="mg-submit">Open</button>
         </div>
@@ -1308,7 +1330,7 @@ body { font-weight:400 }
           </div>
         </details>
 
-        <p class="ws-tools"><button type="button" class="link" id="ws-export">Download all links as CSV</button></p>
+        <p class="ws-tools"><button type="button" class="btn second small" id="ws-export">Download all links as CSV</button></p>
 
         <div class="ws-block" id="ws-key-block">
           <h3>Key and account</h3>
@@ -1337,7 +1359,7 @@ body { font-weight:400 }
           <form class="confirm" id="ws-del-confirm" hidden novalidate autocomplete="off" style="margin-top:12px; max-width:520px">
             <div id="ws-del-form-in">
               <p>Every link and printed QR stops working. This cannot be undone.</p>
-              <div class="field" id="ws-del-key-field" hidden style="margin-top:10px"><label class="field-label" for="ws-del-key">Your key</label><input class="field-input" type="text" id="ws-del-key" autocapitalize="characters" spellcheck="false" placeholder="KX-XXXXXX-XXXX-XXXX-XXXX-XXXX"></div>
+              <div class="field" id="ws-del-key-field" hidden style="margin-top:10px"><label class="field-label" for="ws-del-key">Your key</label><input class="field-input" type="text" id="ws-del-key" autocapitalize="characters" spellcheck="false" placeholder="Starts with KX-"></div>
               <div class="field" style="margin-top:10px"><label class="field-label" for="ws-del-word">Type DELETE</label><input class="field-input" type="text" id="ws-del-word" autocapitalize="characters" spellcheck="false" maxlength="12"></div>
               <div class="btn-row"><button type="button" class="btn second small" id="ws-del-no">Keep everything</button><button type="submit" class="btn danger small" id="ws-del-go" disabled>Delete for good</button></div>
               <p class="status" id="ws-del-status"></p>
@@ -1368,8 +1390,8 @@ body { font-weight:400 }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261224b"></script>
-<script src="/js/kortex-app.js?v=20261224b"></script>
-<script src="/js/kaaylink-invite.js?v=20261224b"></script>
+<script src="/js/kortex-views.js?v=20261224e"></script>
+<script src="/js/kortex-app.js?v=20261224e"></script>
+<script src="/js/kaaylink-invite.js?v=20261224e"></script>
 </body>
 </html>
