@@ -6,7 +6,7 @@
  *
  * base-url defaults to https://kaay.link/ ; a local copy works too (http://localhost:8793/).
  * out-dir (optional, OUTSIDE the repo) gets a screenshot of every stop on the way down.
- * It only reads the page: nothing is made, sent or stored. Exit 1 if any check fails.
+ * It only reads the page: nothing is made, sent or stored (the business form is filled in, with the API answered inside the page). Exit 1 if any check fails.
  *
  * What it checks, at 320, 390 and 1512 wide:
  *   · the bar says Features, Pricing, My links, and each goes somewhere that exists
@@ -43,7 +43,7 @@ let up = null;
 for (let i = 0; i < 60 && !up; i++) { await sleep(200); try { up = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (_) {} }
 if (!up) { proc.kill(); console.error('Chrome did not start'); process.exit(2); }
 
-async function tab(view, { reduce = false, noScript = false } = {}) {
+async function tab(view, { reduce = false, noScript = false, stub = '', path = '' } = {}) {
   const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
@@ -61,7 +61,8 @@ async function tab(view, { reduce = false, noScript = false } = {}) {
   await send('Emulation.setDeviceMetricsOverride', { width: view.width, height: view.height, deviceScaleFactor: view.mobile ? 2 : 1, mobile: view.mobile });
   if (reduce) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   if (noScript) await send('Emulation.setScriptExecutionDisabled', { value: true });
-  await send('Page.navigate', { url: BASE }); await sleep(3500);
+  if (stub) await send('Page.addScriptToEvaluateOnNewDocument', { source: stub });
+  await send('Page.navigate', { url: new URL(path, BASE).href }); await sleep(3500);
   const run = async (expression) => {
     if (noScript) await send('Emulation.setScriptExecutionDisabled', { value: false });   // the check itself is a script
     const out = await send('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, returnByValue: true, awaitPromise: true });
@@ -71,6 +72,15 @@ async function tab(view, { reduce = false, noScript = false } = {}) {
   const shot = async (name) => { if (!OUT) return; const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 78 }); if (s.result?.data) writeFileSync(join(OUT, name + '.jpg'), Buffer.from(s.result.data, 'base64')); };
   return { run, shot, noise, close: () => { try { ws.close(); } catch (_) {} fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); } };
 }
+
+/* Answers the page's API calls in the page itself. window.__answer: 'ok' | 'busy' (429) | 'lost' (no answer). */
+const API_STUB = `(() => { const real = window.fetch; window.__sent = []; window.__answer = 'ok';
+  const say = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+  window.fetch = (u, o = {}) => { const url = String(u && u.url || u);
+    if (url.includes('/kortex/guest/capabilities')) return say(200, { success: true, email: false, lifetimeDays: 365, linkLimit: 25, analyticsDays: 7, sessionHours: 12, businessInquiryEnabled: true });
+    if (url.includes('/kortex/tenants/register')) { window.__sent.push(JSON.parse(o.body)); return window.__answer === 'lost' ? Promise.reject(new TypeError('lost')) : window.__answer === 'busy' ? say(429, { success: false, retryAfter: 700 }) : say(200, { success: true, message: 'Request received.' }); }
+    if (url.includes('/kortex/')) return say(503, { success: false, error: 'stubbed' });
+    return real(u, o); }; })();`;
 
 let failed = 0;
 const check = (where, what, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok ' : 'XX '} ${where}: ${what}${ok || !detail ? '' : '  → ' + detail}`); };
@@ -185,19 +195,11 @@ try {
     const stuck = stops.filter((s) => s.hidden.length);
     check(w, `scrolling down (${stops.length} stops): nothing in view stays hidden`, stuck.length === 0, stuck.slice(0, 2).map((s) => `at ${s.y}: ${s.hidden.slice(0, 3).join(' | ')}`).join('; '));
     if (OUT) { for (const [i, f] of [0.2, 0.4, 0.6, 0.8].entries()) { await t.run(`scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ${f}); await new Promise((r) => setTimeout(r, 900));`); await t.shot(`${w}--${i + 1}`); } }
-    // Enterprise: "Make an inquiry" opens the form in place, with no plan to pick; the footer has ground and a zebra.
-    const ent = await t.run(`
-      const d = document.getElementById('team-ask'); d.querySelector('summary').click(); await new Promise((r) => setTimeout(r, 300));
-      d.scrollIntoView({ block: 'start' }); scrollBy(0, -80); await new Promise((r) => setTimeout(r, 900));
-      const f = document.getElementById('request-form').getBoundingClientRect();
-      return { open: d.open, fields: ['rq-name', 'rq-email', 'rq-org', 'rq-use-case'].every((id) => { const e = document.getElementById(id); return e && e.getBoundingClientRect().height > 0; }), noPlan: !document.getElementById('rq-plan'),
-        fits: f.left >= 0 && f.right <= innerWidth + 1, send: (document.querySelector('#request-form button[type=submit]') || {}).innerText };`);
-    await t.shot(`${w}--inquiry`);
     const foot = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 1000));
       const z = document.querySelector('.foot-zeb');
-      const links = [...document.querySelectorAll('.foot nav a')];
+      const links = [...document.querySelectorAll('.foot nav a')].filter((a) => a.getBoundingClientRect().height > 0 && a.textContent.trim() !== 'For business');
       return { zebra: !z, links: links.length, linksFit: links.every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }), side: document.documentElement.scrollWidth - innerWidth };`);
-    check(w, 'the footer: no zebra, three links (Help, Terms, Privacy), nothing off the side', foot.zebra && foot.links === 3 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
+    check(w, 'the footer: no zebra, three links (Help, Terms, Privacy) and For business while requests are taken, nothing off the side', foot.zebra && foot.links === 3 && foot.linksFit && foot.side <= 1, JSON.stringify(foot));
     await t.shot(`${w}--foot`);
     const bar = await t.run(`scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 700)); const line = getComputedStyle(document.querySelector('.top'), '::after').transform; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); return { atEnd: line, atTop: getComputedStyle(document.querySelector('.top'), '::after').transform, scrolls: document.documentElement.scrollHeight > innerHeight + 2 };`);
     if (first.timelines) check(w, 'the progress line follows the scroll (when the page scrolls at all)', !bar.scrolls || bar.atEnd !== bar.atTop, `${bar.atTop} / ${bar.atEnd}`);
@@ -215,6 +217,34 @@ try {
     const c = await calm.run(`const hidden = [...document.querySelectorAll(${JSON.stringify(MOVING)})].filter((e) => Number(getComputedStyle(e).opacity) < 0.95).length; return { hidden, running: document.getAnimations().filter((a) => a.playState === 'running').length };`);
     check(w, 'reduce motion: nothing is hidden and nothing moves', c.hidden === 0 && c.running === 0, `${c.hidden} hidden, ${c.running} running`);
     calm.close();
+
+    // The business form, with every call to the API answered inside the page: nothing is sent anywhere.
+    const biz = await tab(view, { stub: API_STUB, path: '#pricing' });
+    const b = await biz.run(`
+      const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const vis = (e) => !!e && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const out = {}; const btn = $('request-form').querySelector('[type=submit]'), sent = window.__sent;
+      out.oldAddress = vis($('request-form')) && !vis($('mk-url'));
+      out.side = document.documentElement.scrollWidth - innerWidth;
+      out.fields = [...$('request-form').querySelectorAll('input, select')].filter((e) => vis(e) && !e.classList.contains('hp')).length;
+      location.hash = '#make'; await wait(300); $('mk-url').value = 'exa';
+      const door = document.querySelector('.foot nav a[data-from="footer"]'); out.door = vis(door); door.click(); await wait(300); door.click(); await wait(200);
+      out.opened = vis($('request-form')) && !vis($('mk-url')) && document.activeElement.id === 'connect-h';
+      btn.click(); await wait(50); out.empty = sent.length === 0 && document.activeElement.id === 'rq-name';
+      $('rq-name').value = 'Sam'; $('rq-email').value = 'sam@example.com'; $('rq-org').value = 'Shop'; $('rq-use-case').value = 'Teams';
+      window.__answer = 'lost'; btn.click(); btn.click(); await wait(150);
+      out.lost = /couldn.t confirm/i.test($('rq-alert').textContent) && !vis($('rq-ok')) && $('rq-name').value === 'Sam';
+      window.__answer = 'busy'; btn.click(); await wait(150); out.busy = /Try again in 12 minutes/.test($('rq-alert').textContent);
+      window.__answer = 'ok'; btn.click(); await wait(150);
+      out.received = vis($('rq-ok')) && !vis($('request-form')) && document.activeElement.id === 'rq-ok';
+      out.sameId = sent.length === 3 && new Set(sent.map((x) => x.requestId)).size === 1 && sent[0].entryPoint === 'footer';
+      out.sends = Object.keys(sent[0]).sort().join();
+      $('rq-back').click(); await wait(300); out.draftKept = vis($('mk-url')) && $('mk-url').value === 'exa'; $('mk-url').value = '';
+      return out;`);
+    check(w, 'For business: opened by the footer and by the old #pricing address, four fields, fits the screen, and the maker is as it was left', b.oldAddress && b.fields === 4 && b.side <= 1 && b.door && b.opened && b.draftKept, JSON.stringify(b));
+    check(w, 'For business: nothing is sent empty; a lost answer is never called received; the retry is the same request; no key or link goes with it', b.empty && b.lost && b.busy && b.received && b.sameId && b.sends === 'email,entryPoint,intent,name,organization,requestId,useCase', JSON.stringify(b));
+    await biz.run(`location.hash = '#connect'; await new Promise((r) => setTimeout(r, 400));`); await biz.shot(`${w}--business`);
+    biz.close();
 
     // Scripts off: the page's words and its doors are still all there.
     const plain = await tab(view, { noScript: true });

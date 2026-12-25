@@ -44,8 +44,8 @@ const PLANS = {
 
 // Current subscription state
 let currentPlan = 'starter';
-let stripeInstance = null;
-let cardElement = null;
+// 'contact' until the server says otherwise: a paid plan is agreed with a person, and the server refuses a new checkout.
+let salesMode = 'contact';
 
 /**
  * Initialize billing view
@@ -58,6 +58,13 @@ export async function init(state) {
   // Back from Stripe Checkout: turn the plan on now rather than waiting for the webhook
   await confirmReturnFromCheckout();
   
+  try {
+    const res = await apiFetch('/billing/config');
+    salesMode = res && res.ok && (await res.json()).salesMode === 'self_serve' ? 'self_serve' : 'contact';
+  } catch (_) { salesMode = 'contact'; }
+  const top = document.getElementById('upgrade-btn');
+  if (top) top.textContent = salesMode === 'self_serve' ? 'Upgrade plan' : 'Contact us';
+
   // Load current subscription
   await loadSubscription();
   
@@ -243,8 +250,8 @@ function updatePlanButtons(currentPlanId) {
         const thisPlanIndex = Object.keys(PLANS).indexOf(planId);
         
         if (thisPlanIndex > currentPlanIndex) {
-          btn.textContent = `Upgrade to ${PLANS[planId].name}`;
-          btn.dataset.action = 'upgrade';
+          btn.textContent = salesMode === 'self_serve' ? `Upgrade to ${PLANS[planId].name}` : 'Contact us';
+          btn.dataset.action = salesMode === 'self_serve' ? 'upgrade' : 'contact';
         } else {
           btn.textContent = `Downgrade to ${PLANS[planId].name}`;
           btn.dataset.action = 'downgrade';
@@ -262,7 +269,7 @@ function setupEventListeners() {
   // Upgrade button in header
   const upgradeBtn = document.getElementById('upgrade-btn');
   if (upgradeBtn) {
-    upgradeBtn.addEventListener('click', () => openUpgradeModal('pro'));
+    upgradeBtn.addEventListener('click', () => (salesMode === 'self_serve' ? startCheckout('pro') : contactUs()));
   }
   
   // Plan buttons - use event delegation for reliability
@@ -276,186 +283,32 @@ function setupEventListeners() {
       const plan = btn.dataset.plan || btn.closest('.plan-option')?.dataset.plan;
       
       if (action === 'upgrade' && plan) {
-        openUpgradeModal(plan);
+        startCheckout(plan);
       } else if (action === 'downgrade' && plan) {
         confirmDowngrade(plan);
       } else if (action === 'contact') {
-        openContactSales();
+        contactUs();
       }
     });
   }
-  
-  // Modal controls
-  const closeModal = document.getElementById('close-upgrade-modal');
-  const cancelUpgrade = document.getElementById('cancel-upgrade');
-  const confirmUpgrade = document.getElementById('confirm-upgrade');
-  const modal = document.getElementById('upgrade-modal');
-  
-  if (closeModal) closeModal.addEventListener('click', closeUpgradeModal);
-  if (cancelUpgrade) cancelUpgrade.addEventListener('click', closeUpgradeModal);
-  if (confirmUpgrade) confirmUpgrade.addEventListener('click', processUpgrade);
-  
-  if (modal) {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeUpgradeModal();
-    });
-  }
-  
-  
 }
 
-/**
- * Open upgrade modal
- */
-async function openUpgradeModal(planId) {
-  const plan = PLANS[planId];
-  if (!plan || !plan.stripePriceId) {
-    utils.showError('This plan is not available for online upgrade');
-    return;
-  }
-  
-  // Update modal content
-  document.getElementById('upgrade-plan-name').textContent = plan.name;
-  document.getElementById('upgrade-amount').textContent = `$${plan.price}`;
-  
-  const featuresEl = document.getElementById('upgrade-features');
-  if (featuresEl) {
-    featuresEl.innerHTML = plan.features.map(f => `<li>✓ ${f}</li>`).join('');
-  }
-  
-  // Show modal
-  const modal = document.getElementById('upgrade-modal');
-  modal.style.display = 'flex';
-  modal.dataset.plan = planId;
-  
-  // Initialize Stripe if needed
-  await initializeStripe();
-}
-
-/**
- * Close upgrade modal
- */
-function closeUpgradeModal() {
-  const modal = document.getElementById('upgrade-modal');
-  modal.style.display = 'none';
-}
-
-/**
- * Initialize Stripe Elements
- */
-async function initializeStripe() {
-  if (stripeInstance) return true;
-  
-  const cardContainer = document.getElementById('card-element');
-  
-  // Load Stripe.js
-  if (!window.Stripe) {
-    try {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://js.stripe.com/v3/';
-        script.onload = resolve;
-        script.onerror = () => reject(new Error('Failed to load Stripe.js'));
-        document.head.appendChild(script);
-      });
-    } catch (err) {
-      console.warn('Stripe.js not available:', err);
-      if (cardContainer) {
-        cardContainer.innerHTML = '<div class="stripe-unavailable">Payment processing unavailable. Please contact support.</div>';
-      }
-      return false;
-    }
-  }
-  
-  // Get publishable key from API
+/** Pay by card, where that is open: Stripe's own page takes it from here. */
+async function startCheckout(planId) {
   try {
-    const res = await apiFetch('/billing/config');
-    if (res && res.ok) {
-      const data = await res.json();
-      if (data.publishableKey) {
-        stripeInstance = Stripe(data.publishableKey);
-        
-        // Create card element
-        const elements = stripeInstance.elements();
-        cardElement = elements.create('card', {
-          style: {
-            base: {
-              color: '#ffffff',
-              fontFamily: '"SF Pro Display", -apple-system, sans-serif',
-              fontSize: '16px',
-              '::placeholder': { color: '#666' }
-            },
-            invalid: { color: '#ff4444' }
-          }
-        });
-        
-        if (cardContainer) {
-          cardElement.mount('#card-element');
-        }
-        return true;
-      }
-    }
-    
-    // No publishable key configured
-    if (cardContainer) {
-      cardContainer.innerHTML = '<div class="stripe-unavailable">Payment processing not configured yet. Contact support to upgrade.</div>';
-    }
-    return false;
-    
+    const res = await apiFetch('/billing/create-checkout', { method: 'POST', body: JSON.stringify({ planId }) });
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (res && res.ok && data.url) { window.location.href = data.url; return; }
+    if (data.code === 'CONTACT_REQUIRED') { contactUs(); return; }
+    throw new Error(data.error || 'no checkout address in the answer');
   } catch (err) {
-    console.error('Failed to initialize Stripe:', err);
-    if (cardContainer) {
-      cardContainer.innerHTML = '<div class="stripe-unavailable">Payment system temporarily unavailable. Please try again later.</div>';
-    }
-    return false;
+    console.error('Checkout failed:', err);
+    utils.showError('The payment page could not be opened. Nothing was charged.');
   }
 }
 
-/**
- * Process upgrade
- */
-async function processUpgrade() {
-  const modal = document.getElementById('upgrade-modal');
-  const planId = modal.dataset.plan;
-  const plan = PLANS[planId];
-  
-  const btnText = document.querySelector('#confirm-upgrade .btn-text');
-  const btnLoading = document.querySelector('#confirm-upgrade .btn-loading');
-  
-  btnText.style.display = 'none';
-  btnLoading.style.display = 'inline';
-  
-  try {
-    // Create checkout session
-    const res = await apiFetch('/billing/create-checkout', {
-      method: 'POST',
-      body: JSON.stringify({
-        planId: planId,
-        priceId: plan.stripePriceId
-      })
-    });
-    
-    if (res && res.ok) {
-      const data = await res.json();
-      if (data.sessionId && stripeInstance) {
-        // Redirect to Stripe Checkout
-        await stripeInstance.redirectToCheckout({ sessionId: data.sessionId });
-      } else if (data.url) {
-        // Direct URL redirect
-        window.location.href = data.url;
-      }
-    } else {
-      throw new Error('Failed to create checkout session');
-    }
-    
-  } catch (err) {
-    console.error('Upgrade failed:', err);
-    utils.showError('Failed to process upgrade. Please try again.');
-  } finally {
-    btnText.style.display = 'inline';
-    btnLoading.style.display = 'none';
-  }
-}
+/** The one form for anything beyond the plan you have; it waits in Operate → Business inquiries. */
+function contactUs() { window.open('https://kaay.link/?from=billing#connect', '_blank', 'noopener'); }
 
 /**
  * Confirm downgrade
@@ -488,25 +341,4 @@ async function processDowngrade(planId) {
     console.error('Downgrade failed:', err);
     utils.showError('Failed to process downgrade. Please contact support.');
   }
-}
-
-/**
- * Open contact sales for enterprise
- */
-function openContactSales() {
-  const subject = encodeURIComponent('Enterprise Plan Inquiry - Kaayko Smart Links');
-  const body = encodeURIComponent(`Hi Kaayko Team,
-
-I'm interested in learning more about your Enterprise plan.
-
-Company: 
-Current usage: 
-Requirements: 
-
-Please get in touch at your earliest convenience.
-
-Thanks!`);
-  
-  window.open(`mailto:kortex@kaayko.com?subject=${subject}&body=${body}`, '_blank');
-  utils.showSuccess('Opening email client...');
 }

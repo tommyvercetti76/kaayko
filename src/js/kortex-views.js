@@ -632,19 +632,21 @@ function variationOf(link) {
     const rest = rows.slice(keepN);
     return rows.slice(0, keepN).concat({ label: restLabel(rest.length), n: rest.reduce((s, r) => s + r.n, 0), last: true });
   }
+  /* Counts come from `tallies`: the server's count of every scan in the window, in the reader's own time zone. `points`
+     is only the newest 2,000, for drawing; until 24 Dec 2026 a busy link's week was counted from it and came out short. */
+  const rowsOf = (map, name) => { const by = new Map(); Object.entries(map || {}).forEach(([k, n]) => { const l = name(k); by.set(l, (by.get(l) || 0) + n); }); return [...by].map(([value, clicks]) => ({ value, clicks })).sort((a, b) => b.clicks - a.clicks); };
+  const PARTIAL = '<p class="ps-trend">There were more scans than we can count here: these are the newest, so the numbers are a minimum.</p>';
   /** What time of day, scanned or tapped, which phone, where: the four lists any set of scans can answer. */
-  function commonAsks(pts) {
-    const n = pts.length;
-    const bands = [['Morning', '6 am to noon', h => h >= 6 && h < 12], ['Afternoon', 'noon to 5 pm', h => h >= 12 && h < 17], ['Evening', '5 pm to 10 pm', h => h >= 17 && h < 22], ['Night', '10 pm to 6 am', h => h >= 22 || h < 6]]
-      .map(([label, note, test]) => ({ label, note, n: pts.filter(p => test(localHour(p.ms))).length }));
-    const qr = pts.filter(p => p.source === 'qr').length, taps = pts.filter(p => p.source === 'link').length;
-    const how = [{ label: 'Scanned the QR code', n: qr }, { label: 'Tapped the link', n: taps }, { label: 'Not known', n: n - qr - taps }].filter(r => r.n);
-    const phones = tallyOf(pts.map(p => ({ v: phoneName(p) })), 'v').map(r => ({ label: r.value, n: r.clicks }));
-    const places = foldRows(tallyOf(pts.map(p => ({ v: placeName(p.country) })), 'v'), 5, k => `${k} other countries`);
+  function commonAsks(t) {
+    const hours = (from, to) => { let n = 0; for (let h = from; h !== to; h = (h + 1) % 24) n += t.hours[h]; return n; };
+    const bands = [['Morning', '6 am to noon', 6, 12], ['Afternoon', 'noon to 5 pm', 12, 17], ['Evening', '5 pm to 10 pm', 17, 22], ['Night', '10 pm to 6 am', 22, 6]].map(([label, note, from, to]) => ({ label, note, n: hours(from, to) }));
+    const how = [{ label: 'Scanned the QR code', n: t.sources.qr || 0 }, { label: 'Tapped the link', n: t.sources.link || 0 }].filter(r => r.n);
+    const phones = rowsOf(t.phones, k => { const [platform, device] = k.split('|'); return phoneName({ platform, device }); }).map(r => ({ label: r.value, n: r.clicks }));
+    const places = foldRows(rowsOf(t.countries, placeName), 5, k => `${k} other countries`);
     return askHtml('What time of day?', bands, { keep: true, aside: 'by your clock' }) + askHtml('Scanned or tapped?', how) + askHtml('iPhone or Android?', phones) + askHtml('Where were they?', places, { keep: true });
   }
-  function plainDays(pts) {
-    const byDay = new Map(); pts.forEach(p => { const k = localDayKey(p.ms); byDay.set(k, (byDay.get(k) || 0) + 1); });
+  function plainDays(perDay) {
+    const byDay = new Map(Object.entries(perDay));
     const keys = [...byDay.keys()].sort(), today = localDayKey(Date.now());
     const [fy, fm, fd] = keys[0].split('-').map(Number), last = keys[keys.length - 1] > today ? keys[keys.length - 1] : today;
     const days = [];
@@ -671,12 +673,11 @@ function variationOf(link) {
   /** opts: { lifetime (scans since the link was made), schedule (the link has a night address), readOnly, onAction }. */
   function renderPlainScans(container, analytics, { lifetime = 0, schedule = false, readOnly = false, onAction } = {}) {
     if (!container) return;
-    const a = analytics || {}, t = a.totals || {}, ac = a.actionCenter || {}, insights = a.insights || {};
-    const pts = (a.points || []).map(p => ptOf(p, false));
-    const lostPts = ((a.outcomes && a.outcomes.points) || []).map(ptOfLost);
+    const a = analytics || {}, t = a.tallies, ac = a.actionCenter || {}, insights = a.insights || {};
+    if (!t) { container.innerHTML = '<p class="ps-trend">The scans could not be read just now. Try again in a moment.</p>'; return; }
     const days = (a.window && a.window.retentionDays) || 7;
-    const n = pts.length;
-    if (!n && !lostPts.length) {
+    const n = t.useful, lost = t.lost, rescued = t.rescued;
+    if (!n && !lost) {
       container.innerHTML = `<div class="ps"><p class="ps-none">${lifetime ? `No scans in the last ${days} days. ${num(lifetime)} since it was made.` : 'No scans yet. Scan the code once with your own phone: it shows up here within a minute.'}</p></div>`;
       return;
     }
@@ -699,29 +700,28 @@ function variationOf(link) {
     const look = pick(ac.needsAttention).filter(f => f.action && f.action.label).slice(0, 2);
     const campaign = ['campaignLift', 'roi'].map(k => insights[k]).filter(f => f && f.status !== 'none' && !f.insufficient && !look.includes(f));
 
-    const dayChart = n ? plainDays(pts) : null;
-    const qr = pts.filter(p => p.source === 'qr').length, taps = pts.filter(p => p.source === 'link').length;
+    const dayChart = n ? plainDays(t.days) : null;
+    const taps = t.sources.link || 0;
     const rp = insights.repeatPattern && !insights.repeatPattern.insufficient && insights.repeatPattern.detail;
     const back = people && rp && rp.people ? [{ label: 'Scanned once', n: rp.once || 0 }, { label: 'Twice', n: rp.twice || 0 }, { label: 'Three times or more', n: rp.more || 0 }] : [];
     // A scan sent to the backup address got neither: it is counted under "Did everyone get through?".
-    const own = pts.filter(p => p.outcome !== 'fallback');
-    const sent = schedule ? [{ label: 'The day address', n: own.filter(p => !p.win).length }, { label: 'The night address', n: own.filter(p => p.win).length }] : [];
-    const refs = foldRows(tallyOf(pts.filter(p => p.ref && p.ref !== 'direct' && p.source !== 'qr'), 'ref'), 4, k => `${k} other sites`);
-    const dows = dayChart && dayChart.days.length > 8 ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, i) => ({ label, n: pts.filter(p => localDow(p.ms) === i).length })) : [];
+    const sent = schedule ? [{ label: 'The day address', n: t.sent.day }, { label: 'The night address', n: t.sent.night }] : [];
+    const refs = foldRows(rowsOf(t.refs, k => k), 4, k => `${k} other sites`);
+    const dows = dayChart && dayChart.days.length > 8 ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, i) => ({ label, n: t.dows[i] })) : [];
 
-    const rescued = pts.filter(p => p.outcome === 'fallback').length, lost = lostPts.length;
-    const lostRows = tallyOf(lostPts, 'outcome').map(r => ({ label: LOST_WORDS[r.value] || `Stopped: ${outcomeLabel(r.value)}`, n: r.clicks }));
+    const lostRows = rowsOf(t.lostBy, k => k).map(r => ({ label: LOST_WORDS[r.value] || `Stopped: ${outcomeLabel(r.value)}`, n: r.clicks }));
     const through = lost || rescued
       ? askHtml('Did everyone get through?', [{ label: 'Reached the page', n: n - rescued }, { label: 'Sent to the backup address', n: rescued }, ...lostRows].filter(r => r.n), { keep: true })
       : `<p class="ps-ok">Every scan reached the page.</p>`;
 
     container.innerHTML = `<div class="ps">
       <div class="ps-nums">${nums.join('')}</div>
+      ${a.truncated ? PARTIAL : ''}
       ${trend ? `<p class="ps-trend">${trend}</p>` : ''}
       ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><div class="ki-grid">${look.map(f => insightCard(f, !readOnly)).join('')}</div></section>` : ''}
       ${dayChart && dayChart.days.length > 1 ? `<section class="ps-days"><h4>Day by day${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
       <div class="ps-grid">
-        ${commonAsks(pts)}
+        ${commonAsks(t)}
         ${askHtml('Do people come back?', back, { keep: true })}
         ${askHtml('Which address did they get?', sent, { keep: true })}
         ${askHtml('Tapped from which site?', refs, { keep: true, total: taps || null, aside: `of ${plainCount(taps, 'tap')}` })}
@@ -744,8 +744,9 @@ function variationOf(link) {
   function renderPlainOverview(container, data, { onOpen } = {}) {
     if (!container) return;
     const links = (data && data.links) || [], days = (data && data.window && data.window.days) || 7;
-    const pts = ((data && data.points) || []).map(p => ptOf(p, true));
-    const total = links.reduce((s, l) => s + (l.events || 0), 0), lost = links.reduce((s, l) => s + (l.lost || 0), 0), life = links.reduce((s, l) => s + (l.lifetime || 0), 0);
+    const t = data && data.tallies;
+    if (!t) { container.innerHTML = '<p class="ps-trend">The scans could not be read just now. Try again in a moment.</p>'; return; }
+    const total = t.useful, lost = t.lost, life = links.reduce((s, l) => s + (l.lifetime || 0), 0);
     const nums = [`<div><b>${num(total)}</b><span>${total === 1 ? 'scan' : 'scans'} in the last ${days} days</span></div>`, `<div><b>${num(links.length)}</b><span>${links.length === 1 ? 'link' : 'links'}</span></div>`];
     if (life > total) nums.push(`<div><b>${num(life)}</b><span>since they were made</span></div>`);
     const byScans = [...links].sort((x, y) => (y.events || 0) - (x.events || 0) || (y.lifetime || 0) - (x.lifetime || 0));
@@ -756,15 +757,16 @@ function variationOf(link) {
     const look = byScans.filter(l => l.topIssue && l.topIssue.action && l.topIssue.action.label).slice(0, 3);
     const insights = (data && data.insights) || {};
     const across = ['placementPerformance', 'safetyImpact', 'utmHealth', 'anomalies'].map(k => insights[k]).filter(f => f && !f.insufficient && (f.status === 'warn' || (f.key === 'placementPerformance' && f.status !== 'none')));
-    const dayChart = pts.length ? plainDays(pts) : null;
+    const dayChart = total ? plainDays(t.days) : null;
     container.innerHTML = `<div class="ps">
       <div class="ps-nums">${nums.join('')}</div>
+      ${data.partial ? PARTIAL : ''}
       ${lost ? `<p class="ps-trend">${num(lost)} ${lost === 1 ? 'scan' : 'scans'} did not get through.</p>` : ''}
       ${look.length ? `<section class="ps-look"><h4>Worth a look</h4><ul class="ps-todo">${look.map(l => `<li><span><b>${esc(l.title || l.code)}</b> ${esc(plainText(l.topIssue.headline))}</span><button type="button" class="ki-cta" data-fix="${esc(l.code)}">${esc(l.topIssue.action.label)}</button></li>`).join('')}</ul></section>` : ''}
       <section class="ps-ask ps-links"><h4>Link by link <small>busiest first; press one to open it</small></h4><ul>${byScans.map(linkRow).join('')}</ul></section>
       ${data && data.droppedLinks ? `<p class="ps-trend">${num(data.droppedLinks)} more ${data.droppedLinks === 1 ? 'link is' : 'links are'} not counted here.</p>` : ''}
       ${dayChart && dayChart.days.length > 1 ? `<section class="ps-days"><h4>Day by day, all together${dayChart.best.n && dayChart.days.length > 1 ? ` <small>busiest: ${esc(dayChart.best.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${num(dayChart.best.n)}</small>` : ''}</h4>${dayChart.html}</section>` : ''}
-      ${pts.length ? `<div class="ps-grid">${commonAsks(pts)}</div>` : '<p class="ps-none">No scans in this time. Scan one of your codes with your own phone to try it.</p>'}
+      ${total ? `<div class="ps-grid">${commonAsks(t)}</div>` : '<p class="ps-none">No scans in this time. Scan one of your codes with your own phone to try it.</p>'}
       ${across.length ? `<section class="ps-look"><h4>Across your links</h4><div class="ki-grid">${across.map(f => insightCard(f)).join('')}</div></section>` : ''}
     </div>`;
     attachTips(container);

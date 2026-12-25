@@ -149,6 +149,7 @@
     btn.disabled = false; btn.textContent = 'Make my RSVP link';
     if (!ok) {
       setAlert('iv-alert', 'error', friendly(data, 'Could not make the RSVP link. Please try again.'));
+      if (data && data.code === 'PLAN_LIMIT_EXCEEDED') limitDoors('iv-alert');
       if (data && (data.code === 'ALREADY_EXISTS' || data.code === 'INVALID_CODE')) { $('iv-more').open = true; nameEl.focus(); checkName(); }
       return;
     }

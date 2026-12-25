@@ -35,3 +35,4 @@
 .ops-dot.is-on { background: var(--success); box-shadow: 0 0 8px rgba(16,185,129,.6); }
 .ops-h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 6px; font-weight: 600; }
 @media (max-width: 720px) { .ops-grid { grid-template-columns: minmax(0, 1fr); } .ops-row { flex-direction: column; } .ops-actions { justify-content: flex-start; } }
+.ops-card[data-card="inquiries"] .ops-jobs { margin-bottom: 10px; }

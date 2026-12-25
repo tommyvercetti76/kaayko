@@ -5,6 +5,7 @@
  *            appeals                GET  /kortex/appeals                  → resolve (+ approve link)
  *            abuse reports          GET  /kortex/reports                  → resolve
  *            support requests       GET  /kortex/support                  → resolve
+ *            business inquiries     GET/PATCH/DELETE /kortex/ops/inquiries → answered | close | delete
  * Workspaces: GET /kortex/tenants → kill; restore by id (killed ones drop out of the list)
  * Jobs:       POST /kortex/security/feeds/sync | /kortex/security/rescan | /kortex/digest/trigger
  * Health:     GET /kortex/health, /kortex/guest/capabilities, /kortex/security/alerts
@@ -17,10 +18,10 @@
 import { apiFetch } from '../../js/config.js';
 import { escapeHtml, showSuccess, showError } from '../../js/utils.js';
 import * as router from '../../js/router.js';
-import { askText } from '../../js/ask.js';
+import { askText, askForm, askYes } from '../../js/ask.js';
 const esc = (v) => escapeHtml(v == null ? '' : String(v));
 let root = null;
-const state = { review: null, appeals: null, reports: null, support: null, tenants: null, alerts: null, health: null, caps: null, errors: {} };
+const state = { inquiries: null, inquiryStatus: 'pending', shown: new Set(), review: null, appeals: null, reports: null, support: null, tenants: null, alerts: null, health: null, caps: null, errors: {} };
 
 async function call(path, method = 'GET', body) {
   const r = await apiFetch(path, method === 'GET' ? undefined : { method, body: JSON.stringify(body || {}) });
@@ -111,6 +112,26 @@ function supportBody() {
     </div>
     <div class="ops-actions"><button type="button" class="ops-btn" data-act="resolve-support" data-id="${esc(s.id)}">Resolve</button></div></li>`).join('')}</ul>`;
 }
+const CAME_FROM = { footer: 'footer', history: '7-day history', link_limit: 'link limit', billing: 'billing page', legacy_plan: 'an old plan link', direct: 'opened directly' };
+const CLOSED_BECAUSE = [['free_is_enough', 'Free is enough'], ['set_up', 'Set up on a plan'], ['duplicate', 'Asked twice'], ['no_response', 'No reply from them'], ['price', 'Price'], ['waiting', 'Not now'], ['other', 'Something else']];
+function inquiriesBody() {
+  const q = state.inquiries || { inquiries: [] }, now = state.inquiryStatus;
+  const tabs = `<div class="ops-jobs">${[['pending', 'Waiting'], ['contacted', 'Answered'], ['closed', 'Closed']].map(([s, l]) => `<button type="button" class="ops-btn${s === now ? ' is-primary' : ''}" aria-pressed="${s === now}" data-act="inq-tab" data-id="${s}">${l}</button>`).join('')}</div>`;
+  if (!q.inquiries.length) return tabs + empty(now === 'pending' ? 'Nobody is waiting for an answer.' : 'Nothing here.');
+  return `${tabs}<ul class="ops-list">${q.inquiries.map(i => `<li class="ops-row">
+    <div class="ops-row-main">
+      <div class="ops-row-title"><b>${esc(i.organization || 'No organisation given')}</b> ${i.older ? '<span class="ops-chip">older sign-up</span>' : ''} <span class="ops-row-when">${esc(ago(i.submittedAtMs))}</span></div>
+      <div class="ops-row-sub">${esc(i.useCase)}${i.entryPoint ? ` · from: ${esc(CAME_FROM[i.entryPoint] || i.entryPoint)}` : ''}${i.closeReason ? ` · closed: ${esc((CLOSED_BECAUSE.find(([k]) => k === i.closeReason) || [])[1] || i.closeReason)}` : ''}${i.alert === 'failed' ? ' · the alert email did not go' : ''}</div>
+      ${i.note ? `<div class="ops-row-sub">Note: ${esc(i.note)}</div>` : ''}
+      ${state.shown.has(i.id) ? `<div class="ops-row-sub"><b>${esc(i.contactName)}</b> · ${esc(i.contactEmail)}</div>` : ''}
+    </div>
+    <div class="ops-actions">
+      <button type="button" class="ops-btn" data-act="inq-show" data-id="${esc(i.id)}">${state.shown.has(i.id) ? 'Hide contact' : 'Show contact'}</button>
+      ${now === 'closed' ? `<button type="button" class="ops-btn" data-act="inq-contacted" data-id="${esc(i.id)}">Reopen</button>` : `${now === 'pending' ? `<button type="button" class="ops-btn is-primary" data-act="inq-contacted" data-id="${esc(i.id)}">I replied</button>` : ''}<button type="button" class="ops-btn" data-act="inq-close" data-id="${esc(i.id)}">Close</button>`}
+      <button type="button" class="ops-btn is-danger" data-act="inq-delete" data-id="${esc(i.id)}">Delete</button>
+    </div></li>`).join('')}</ul>${q.nextCursor ? `<div class="ops-jobs"><button type="button" class="ops-btn" data-act="inq-more">Show more</button></div>` : ''}${q.capped ? empty('There are more than 500; close or delete some to see the rest.') : ''}`;
+}
+const readInquiries = (cursor = 0) => call(`/kortex/ops/inquiries?status=${state.inquiryStatus}&limit=25&cursor=${cursor}`);
 function tenantsBody() {
   const list = (state.tenants || []).filter(t => t.id !== 'kaayko-default');
   return `${list.length ? `<ul class="ops-list ops-list-compact">${list.slice(0, 40).map(t => `<li class="ops-row">
@@ -150,8 +171,9 @@ function healthBody() {
 
 function render() {
   if (!root) return;
-  const open = (state.review || []).length + (state.appeals || []).length + (state.reports || []).length + (state.support || []).length;
-  const QUEUES = { review: 'held links', appeals: 'appeals', reports: 'abuse reports', support: 'support requests' };
+  const waiting = state.inquiries && state.inquiryStatus === 'pending' ? state.inquiries.total : 0;
+  const open = waiting + (state.review || []).length + (state.appeals || []).length + (state.reports || []).length + (state.support || []).length;
+  const QUEUES = { inquiries: 'business inquiries', review: 'held links', appeals: 'appeals', reports: 'abuse reports', support: 'support requests' };
   const unread = Object.keys(QUEUES).filter((k) => state.errors[k]).map((k) => QUEUES[k]);
   const badge = document.getElementById('ops-badge');
   if (badge) { badge.textContent = open ? String(open) : '?'; badge.hidden = !open && !unread.length; }
@@ -161,6 +183,7 @@ function render() {
       <button type="button" class="btn btn-secondary" id="ops-refresh">Refresh</button>
     </header>
     <div class="ops-grid">
+      ${card('inquiries', 'Business inquiries', 'Someone asked for more than the free tier. Reply from your own email, then press I replied.', inquiriesBody(), state.errors.inquiries ? null : (state.inquiries || { total: 0 }).total)}
       ${card('review', 'Links held or blocked', 'Approve puts a link live; block keeps it dark and alerts.', reviewBody(), state.errors.review ? null : (state.review || []).length)}
       ${card('appeals', 'Appeals', 'Owners asking for a second look at a held or blocked link.', appealsBody(), state.errors.appeals ? null : (state.appeals || []).length)}
       ${card('reports', 'Abuse reports', 'Three distinct reporters hold a free link automatically.', reportsBody(), state.errors.reports ? null : (state.reports || []).length)}
@@ -176,6 +199,7 @@ function render() {
 async function load() {
   state.errors = {};
   const tasks = {
+    inquiries: () => readInquiries(),
     review: () => call('/kortex/review?allTenants=true&limit=100').then(d => d.links || []),
     appeals: () => call('/kortex/appeals').then(d => d.appeals || []),
     reports: () => call('/kortex/reports').then(d => d.reports || []),
@@ -192,7 +216,7 @@ async function load() {
     else {
       // health/caps/alerts failures are shown line by line inside the Health card, not as a blank card.
       const own = { health: 'api', caps: 'caps', alerts: 'alerts' }[key];
-      state[key] = own ? null : (Array.isArray(state[key]) ? [] : state[key]);
+      state[key] = own || key === 'inquiries' ? null : (Array.isArray(state[key]) ? [] : state[key]);
       state.errors[own || key] = r.reason.message;
     }
   });
@@ -207,6 +231,15 @@ async function act(btn) {
   try {
     btn.disabled = true;
     if (a === 'open') { router.navigate('link-detail', code); return; }
+    if (a === 'inq-show') { if (!state.shown.delete(id)) state.shown.add(id); render(); return; }
+    if (a === 'inq-tab') { state.inquiryStatus = id; delete state.errors.inquiries; try { state.inquiries = await readInquiries(); } catch (e) { state.inquiries = null; state.errors.inquiries = e.message; } render(); return; }
+    if (a === 'inq-more') { const next = await readInquiries(state.inquiries.nextCursor); state.inquiries = { ...next, inquiries: state.inquiries.inquiries.concat(next.inquiries) }; render(); return; }
+    if (a.startsWith('inq-')) {
+      const i = state.inquiries.inquiries.find(x => x.id === id), at = `/kortex/ops/inquiries/${encodeURIComponent(id)}`, who = i.organization || 'this inquiry';
+      if (a === 'inq-contacted') { const note = await ask(i.status === 'closed' ? `Reopen ${who}?` : `You replied to ${who}?`, { label: 'Note', value: i.note, max: 1000 }); if (note === null) return; await call(at, 'PATCH', { version: i.version, status: 'contacted', note }); showSuccess(`${who}: moved to Answered.`); }
+      if (a === 'inq-close') { const v = await askForm({ title: `Close ${who}?`, ok: 'Close', fields: [{ name: 'reason', label: 'Why', type: 'select', options: CLOSED_BECAUSE }, { name: 'note', label: 'Note', type: 'area', value: i.note, max: 1000 }] }); if (!v) return; await call(at, 'PATCH', { version: i.version, status: 'closed', reason: v.reason, note: v.note }); showSuccess(`${who}: closed.`); }
+      if (a === 'inq-delete') { if (!(await askYes(`Delete ${who}?`, { body: 'The request, the name and the email are gone for good.', ok: 'Delete', danger: true }))) return; await call(at, 'DELETE', {}); showSuccess(`${who}: deleted.`); }
+    }
     if (a === 'approve') { await call(`/kortex/review/${encodeURIComponent(code)}/approve`, 'POST', {}); showSuccess(`${code} is live.`); }
     if (a === 'block') { const reason = await ask(`Block ${code}?`, { hint: 'Kept in the log.', ok: 'Block', danger: true }); if (reason === null) return; await call(`/kortex/review/${encodeURIComponent(code)}/block`, 'POST', { reason }); showSuccess(`${code} blocked.`); }
     if (a === 'approve-appeal') { await call(`/kortex/review/${encodeURIComponent(code)}/approve`, 'POST', {}); await call(`/kortex/appeals/${encodeURIComponent(id)}/resolve`, 'POST', { resolution: 'Approved after appeal' }); showSuccess(`${code} is live; appeal resolved.`); }

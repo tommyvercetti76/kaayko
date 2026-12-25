@@ -32,10 +32,11 @@ let loginState = { user: null, idToken: null, role: null, tenants: [], step: 'cr
 
 /* ── CREATE ACCOUNT (16 Sep 2026): a free workspace owner makes an account,
    claims the workspace with its access code (or starts a new one), and lands
-   in the console; with ?plan=pro|business, on the billing view, ready to pay. */
+   in the console. An old ?plan=pro|business address no longer starts a purchase
+   (24 Dec 2026): it signs in like any other and says how a paid plan is set up. */
 const PARAMS = new URLSearchParams(location.search);
-const PLAN = ['pro', 'business'].includes(PARAMS.get('plan')) ? PARAMS.get('plan') : null;
-let mode = PARAMS.get('claim') === '1' || PLAN ? 'create' : 'signin';
+const OLD_PLAN = PARAMS.has('plan');
+let mode = PARAMS.get('claim') === '1' ? 'create' : 'signin';
 function applyMode() {
   const create = mode === 'create';
   $('sub-signin').hidden = create; $('sub-create').hidden = !create;
@@ -45,12 +46,12 @@ function applyMode() {
   $('mode-toggle').textContent = create ? 'Have an account? Sign in' : 'New here? Create an account';
   $('password').autocomplete = create ? 'new-password' : 'current-password';
   const pl = $('plan-line');
-  if (PLAN) { pl.hidden = false; pl.textContent = `${PLAN === 'pro' ? 'Pro, $29 a month' : 'Business, $99 a month'}: ${create ? 'create your account, then pay by card.' : 'sign in, then pay by card.'}`; }
+  if (OLD_PLAN) { pl.hidden = false; pl.innerHTML = 'Paid plans are set up by request. <a href="https://kaay.link/?from=legacy_plan#connect">Contact us</a>'; }
 }
 $('mode-toggle').addEventListener('click', (e) => { e.preventDefault(); mode = mode === 'create' ? 'signin' : 'create'; hideAlert(); applyMode(); });
 applyMode();
 
-function consoleUrl() { return PLAN ? `/admin/kortex?plan=${PLAN}#/billing` : '/admin/kortex'; }
+function consoleUrl() { return '/admin/kortex'; }
 
 async function handleCreateStep() {
   const email = $('email').value.trim(), password = $('password').value;
@@ -71,10 +72,12 @@ async function handleCreateStep() {
     const body = accessCode ? { accessCode, name: name || undefined } : { organization: name };
     const res = await fetch(`${CONFIG.API_BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok && data.code !== 'ALREADY_HAS_TENANT' && data.code !== 'ALREADY_PROVISIONED') throw new Error(data.error || 'Could not set up the workspace.');
+    // A key that was not taken is never called claimed: the free links stay where they are and still open with it.
+    if (accessCode && data.code === 'ALREADY_HAS_TENANT') throw new Error('This account already has a workspace, so the key was not used. Your free links have not moved: open them with the key in My links. To open your workspace, choose “Have an account? Sign in”.');
+    if (!res.ok || !(data.tenant && data.tenant.id)) throw new Error(data.error || 'Could not set up the workspace.');
     try { await user.sendEmailVerification(); } catch (_) { /* optional */ }
     const fresh = await user.getIdToken(true);                     // the role claim is on it now
-    const tenantId = (data.tenant && data.tenant.id) || (data.profile && data.profile.tenantId) || null;
+    const tenantId = data.tenant.id;
     localStorage.setItem('kaayko_auth_token', fresh);
     localStorage.setItem('kaayko_user', JSON.stringify({ uid: user.uid, email: user.email, displayName: user.email.split('@')[0], role: 'admin', emailVerified: user.emailVerified, requireEmailVerification: true, tenantId, tenantName: (data.tenant && data.tenant.name) || name || tenantId }));
     if (tenantId) localStorage.setItem('kaayko_tenant_id', tenantId);

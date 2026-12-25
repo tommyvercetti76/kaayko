@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>kaay.link — QR codes and RSVP links you can change</title>
-  <meta name="description" content="Paste an address, get a QR code and a short kaay.link address. No account. Change where it goes after it is printed, send night scans somewhere else, and see every scan. Free.">
+  <meta name="description" content="Paste an address, get a QR code and a short kaay.link address. No account. Change where it goes after it is printed, send night scans somewhere else, and see its scans. Free.">
   <meta name="author" content="KAAYKO">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <link rel="canonical" href="https://kaay.link/"><!-- the apex, as printed on every QR; www.kaay.link and kaayko.com/kortex serve this same file -->
@@ -13,13 +13,13 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaay.link/">
   <meta property="og:title" content="kaay.link — QR codes and RSVP links you can change">
-  <meta property="og:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
+  <meta property="og:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see its scans.">
   <meta property="og:image" content="https://kaay.link/assets/kortex-og-image.png">
   <meta property="og:site_name" content="kaay.link">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="kaay.link — QR codes and RSVP links you can change">
-  <meta name="twitter:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see every scan.">
+  <meta name="twitter:description" content="Paste an address, get a QR and a short kaay.link address. No account. Change where it goes any time; see its scans.">
   <meta name="twitter:image" content="https://kaay.link/assets/kortex-twitter-card.png">
 
   <script type="application/ld+json">
@@ -752,7 +752,7 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .maker .seg-btn { min-height:44px }
 .can-row { min-height:46px }
 .foot nav a { min-height:44px; display:inline-flex; align-items:center }
-.maker-foot a, .ent-in a, .ent-ask .hint a, .foot-in > p a { display:inline-block; padding:13px 6px; margin:-13px -6px }
+.maker-foot a, .ent-in a, .foot-in > p a { display:inline-block; padding:13px 6px; margin:-13px -6px }
 
 /* ── buttons, 8 Dec 2026 (Rohan: "blotty"). One filled button per group; the rest are quiet glass, not gold boxes. ── */
 .btn { min-height:46px; padding:0 20px; border-radius:12px; border-color:transparent; background:linear-gradient(180deg,#ecd8a4,#cdab6b); letter-spacing:0;
@@ -787,13 +787,6 @@ input.field-input::-webkit-date-and-time-value { text-align:left }
 .plan { padding:26px 24px }
 .plan .btn { margin-top:6px; width:100% }
 .plan-ent { border-color:var(--gold-line); background:linear-gradient(180deg,rgba(205,171,107,.09),var(--plate) 46%) }
-details.fold.ent-ask { border:0; background:none; margin-top:6px }
-details.fold.ent-ask > summary { list-style:none; width:100%; cursor:pointer; justify-content:center; min-height:46px; padding:0 20px; color:var(--fg); font-weight:400 }
-details.fold.ent-ask > summary::-webkit-details-marker { display:none }
-details.fold.ent-ask > summary::after { content:none }
-details.fold.ent-ask > summary span { text-decoration:none; color:inherit }
-details.fold.ent-ask[open] > summary { display:none }
-details.fold.ent-ask .fold-in { padding:6px 0 0; border:0 }
 .ent-in { margin-top:12px; text-align:center }
 .foot { margin-top:120px; padding:0 0 36px; border-top:0; position:relative }
 .foot-ground { position:relative; height:14px; margin-bottom:34px;
@@ -1208,7 +1201,7 @@ body { font-weight:400 }
         </ul>
         <a href="#make" class="btn">Make my QR</a>
       </div>
-      <div class="plate plan plan-ent" id="connect">
+      <div class="plate plan plan-ent">
         <div class="plan-name">Enterprise</div>
         <div class="plan-price">Custom <small>priced to your volume</small></div>
         <ul class="plan-list">
@@ -1217,38 +1210,44 @@ body { font-weight:400 }
           <li>Team sign-in and the API</li>
           <li>A security review, if you need one first</li>
         </ul>
-        <details class="fold ent-ask" id="team-ask">
-          <summary class="btn second"><span>Make an inquiry</span></summary>
-          <div class="fold-in">
-          <form id="request-form">
-            <div class="field-row stack">
-              <div class="field"><label class="field-label" for="rq-name">Name</label><input class="field-input" type="text" id="rq-name" required autocomplete="name"></div>
-              <div class="field"><label class="field-label" for="rq-email">Email</label><input class="field-input" type="email" id="rq-email" required autocomplete="email"></div>
-            </div>
-            <div class="field-row stack">
-              <div class="field"><label class="field-label" for="rq-org">Organisation</label><input class="field-input" type="text" id="rq-org" required autocomplete="organization"></div>
-            </div>
-            <div class="field"><label class="field-label" for="rq-use-case">Used for</label>
-              <select class="field-select" id="rq-use-case">
-                <option value="Events & Ticketing">Events and ticketing</option>
-                <option value="Marketing Campaigns">Marketing campaigns</option>
-                <option value="Alumni & Fundraising">Alumni and fundraising</option>
-                <option value="Sports & Entertainment">Sports and entertainment</option>
-                <option value="Conferences & Expos">Conferences and expos</option>
-                <option value="Education & Libraries">Education and libraries</option>
-                <option value="Retail & Packaging">Retail and packaging</option>
-                <option value="Mobile App Deep Links">Links into a phone app</option>
-                <option value="API / Developer Integration">The API</option>
-                <option value="Other">Something else</option>
-              </select></div>
-            <div id="rq-alert" class="alert" role="alert"></div>
-            <button type="submit" class="btn">Send inquiry</button>
-            <p class="hint" style="margin-top:10px">A person replies within two working days. <a href="https://kaayko.com/legal/kortex-terms">Terms</a></p>
-            <div id="rq-ok" class="form-success" role="status">Inquiry received. We&rsquo;ll write to <strong id="rq-ok-email"></strong>.</div>
-          </form>
-          </div>
-        </details>
+        <a href="#connect" class="btn second" data-from="direct">Contact us</a>
         <p class="small plain ent-in">Already a team? <a id="team-signin" href="https://kaayko.com/kortex/signin">Sign in</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ FOR BUSINESS: the one form, at #connect. Its own place, so the maker stays as short as it was; what was
+     typed there and the key on screen are still there on the way back. Offered only while the server takes requests. ═══ -->
+<main id="business" hidden>
+  <section class="wrap sec" id="connect" aria-labelledby="connect-h" style="padding-top:28px">
+    <div class="plate key-plate">
+      <h2 id="connect-h" tabindex="-1">For business</h2>
+      <p class="note" id="rq-off" hidden>Requests cannot be taken here right now. <a href="https://kaayko.com/kortex/support">Write to us through Help</a>.</p>
+      <form id="request-form" novalidate hidden>
+        <p class="note" style="margin-bottom:16px">Need more links, longer history or a team? Tell us what you need.</p>
+        <div class="field"><label class="field-label" for="rq-name">Name</label><input class="field-input" type="text" id="rq-name" required maxlength="100" autocomplete="name"></div>
+        <div class="field"><label class="field-label" for="rq-email">Email</label><input class="field-input" type="email" id="rq-email" required maxlength="254" autocomplete="email"></div>
+        <div class="field"><label class="field-label" for="rq-org">Organisation</label><input class="field-input" type="text" id="rq-org" required maxlength="150" autocomplete="organization"></div>
+        <div class="field"><label class="field-label" for="rq-use-case">What you need</label>
+          <select class="field-select" id="rq-use-case" required>
+            <option value="" selected>Choose one</option>
+            <option value="Longer history">Longer history</option>
+            <option value="More links">More links</option>
+            <option value="Direct forwarding">No kaay.link page before the redirect</option>
+            <option value="Teams">A team</option>
+            <option value="Campaigns">Campaigns</option>
+            <option value="API access">The API</option>
+            <option value="Other">Something else</option>
+          </select></div>
+        <input type="text" id="rq-website" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+        <div id="rq-alert" class="alert" role="alert"></div>
+        <button type="submit" class="btn">Send request</button>
+        <p class="hint" style="margin-top:12px">Paid plans are set up by request. <a href="https://kaayko.com/legal/kortex-terms">Plan terms</a><br>Already a team? <a href="https://kaayko.com/kortex/signin">Sign in</a></p>
+      </form>
+      <div id="rq-ok" role="status" tabindex="-1" hidden>
+        <p>Request received. We&rsquo;ll reply by email. Your links and plan haven&rsquo;t changed.</p>
+        <p style="margin-top:14px"><a class="btn second small" id="rq-back" href="#make">Make a QR</a></p>
       </div>
     </div>
   </section>
@@ -1361,6 +1360,7 @@ body { font-weight:400 }
       <a href="https://kaayko.com/kortex/support">Help</a>
       <a href="https://kaayko.com/legal/kortex-terms">Terms</a>
       <a href="https://kaayko.com/privacy">Privacy</a>
+      <a href="#connect" data-from="footer" data-biz hidden>For business</a>
     </nav>
     <p class="foot-by">&copy; <span id="year">2026</span> <a href="https://kaayko.com">Kaayko</a></p>
   </div>
@@ -1368,8 +1368,8 @@ body { font-weight:400 }
 
 <!-- ═══ SCRIPTS ═══ -->
 <script src="/js/vendor/qrcode-generator.js"></script>
-<script src="/js/kortex-views.js?v=20261209a"></script>
-<script src="/js/kortex-app.js?v=20261224a"></script>
-<script src="/js/kaaylink-invite.js?v=20261220e"></script>
+<script src="/js/kortex-views.js?v=20261224b"></script>
+<script src="/js/kortex-app.js?v=20261224b"></script>
+<script src="/js/kaaylink-invite.js?v=20261224b"></script>
 </body>
 </html>

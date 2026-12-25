@@ -1,5 +1,5 @@
 /* kaay.link — the page's own script: the maker, the result, My links, one
-   link's page and the team request form. Shared by
+   link's page and the business request form. Shared by
    kaay.link and kaayko.com/kortex (the same file, byte for byte).
 
    Expects window.KortexViews and the vendored qrcode() to be loaded first.
@@ -183,15 +183,17 @@ function friendly(data, fallback) { return (data && (FRIENDLY[data.code] || data
    Email delivery is optional infrastructure. The page asks before it
    promises anything, so nobody is offered something that would silently
    do nothing. The numbers come from the same config the limits use. */
-const CAPS = { email: false, lifetimeDays: 365, linkLimit: 25, analyticsDays: 7, sessionHours: 12 };
+const CAPS = { email: false, lifetimeDays: 365, linkLimit: 25, analyticsDays: 7, sessionHours: 12, business: null };   // business: null until the server has answered
 function applyCaps() {
   const on = !!CAPS.email;
   ['ws-email', 'ws-email-help', 'mg-lost'].forEach(id => { $(id).hidden = !on; });
   $('mg-lost-off').hidden = on;
   if (!on) { $('recover-form').hidden = true; $('ws-email-form').hidden = true; }
+  paintBusiness();
 }
 async function loadCaps() {
   const { ok, data } = await guestApi('/capabilities', { session: '' });
+  CAPS.business = !!(ok && data && data.businessInquiryEnabled === true);
   if (ok && data) { CAPS.email = !!data.email; ['lifetimeDays', 'linkLimit', 'analyticsDays', 'sessionHours'].forEach(k => { if (data[k]) CAPS[k] = data[k]; }); }
   applyCaps();
 }
@@ -248,23 +250,24 @@ async function keyCard(code, link, ws) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   PLACES: the front page, or My links
+   PLACES: the front page, My links, or the business form (#connect; #pricing is its old address)
    ══════════════════════════════════════════════════════════════════════ */
 let pendingOpen = null;   // a link to open as soon as My links has loaded
 let pendingRow = null;    // and the row to open on it
 let wsStale = true;       // My links must be read again (first visit)
 function route() {
   const h = (location.hash || '').replace(/^#/, '');
-  const owner = h === 'manage';
-  $('visitor').hidden = owner; $('owner').hidden = !owner;
-  document.documentElement.classList.toggle('at-maker', !owner);   // New QR is not offered on the maker itself
+  const owner = h === 'manage', business = h === 'connect' || h === 'pricing' || h === 'team-ask';
+  $('visitor').hidden = owner || business; $('owner').hidden = !owner; $('business').hidden = !business;
+  document.documentElement.classList.toggle('at-maker', !owner && !business);   // New QR is not offered on the maker itself
   document.querySelectorAll('.top-nav a').forEach(a => {
     const n = a.dataset.nav;
-    const here = owner ? n === 'manage' : (n === h || (n === 'features' && (h === 'how' || h === 'examples' || h === 'cases')) || (n === 'pricing' && h === 'connect'));
+    const here = owner ? n === 'manage' : (n === h || (n === 'features' && (h === 'how' || h === 'examples' || h === 'cases')));
     if (here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   // The skip link goes to the main thing of the place you are in.
-  const skip = $('skip'); if (skip) { skip.setAttribute('href', owner ? '#manage' : '#mk-url'); skip.textContent = owner ? 'Skip to my links' : 'Skip to the maker'; }
+  const skip = $('skip'); if (skip) { skip.setAttribute('href', owner ? '#manage' : business ? '#connect' : '#mk-url'); skip.textContent = owner ? 'Skip to my links' : business ? 'Skip to the form' : 'Skip to the maker'; }
+  if (business) { openBusiness(); return; }
   if (owner) {
     if (guestSession()) { if (wsStale || $('workspace').hidden) openWorkspaceFromSession(); else if (pendingOpen) { const c = pendingOpen, r = pendingRow; pendingOpen = null; pendingRow = null; openDetail(c).then(() => { if (r && $('detail').querySelector(`.row[data-row="${r}"]`)) openRow(r); }); } }
     else { renderWorkspace(null); }
@@ -471,6 +474,7 @@ async function liveSync() {
   if (!res.ok) {
     const why = res.data && res.data.reasons && res.data.reasons.length ? ' ' + res.data.reasons.map(r => r.detail).join(' ') : '';
     setAlert('mk-alert', 'error', friendly(res.data || {}, live ? 'That change could not be saved. The QR still goes where it did.' : 'Could not make the link. Please try again.') + why);
+    if (res.data && res.data.code === 'PLAN_LIMIT_EXCEEDED') limitDoors('mk-alert');
     liveState('');
   } else { setAlert('mk-alert'); liveSent = sig; lvPaint(); paintOpts(); liveState('Saved'); }
   if (liveAgain) { liveAgain = false; liveSync(); }
@@ -601,7 +605,7 @@ function showResult(r, { live: isLive = false } = {}) {
     if (r.link.ask && !r.link.invite) set.push(`A question first: “${r.link.ask.question}”`);
     const ph = phonesValue(r.link); if (ph.on) set.push(ph.text);
     $('rs-set').hidden = !set.length; $('rs-set').innerHTML = set.map(t => `<li>${escapeHtml(t)}</li>`).join('');
-    const newWorkspace = !!r.accessCode;
+    const newWorkspace = !!r.accessCode, useBy = r.workspace && r.workspace.expiresAt;
     if (newWorkspace) keyShown(r.accessCode, r.workspace && r.workspace.id);
     const code = r.accessCode || knownCode();
     const offerKey = !!code && (newWorkspace || !codeSaved);   // a key already kept is not shown again: nothing new to keep
@@ -610,15 +614,14 @@ function showResult(r, { live: isLive = false } = {}) {
       $('rs-code').textContent = code;
       $('rs-code-label').textContent = 'Your key';
       $('rs-code-note').innerHTML = newWorkspace
-        || offerKey ? 'Keep it. To change this QR later, press <strong>My links</strong> and paste it. Shown once.'
+        || offerKey ? `Shown once. Keep it: paste it in <strong>My links</strong> to change this QR. ${useBy ? `Use it by ${escapeHtml(fmtDate(useBy))} and your QR keeps working.` : 'Using it once a year keeps your QR working.'}`
         : 'The same key as before.';
     }
     // One line of housekeeping, not two paragraphs at the moment of success.
     const exp = r.workspace && r.workspace.expiresAt;
-    const span = CAPS.lifetimeDays >= 365 ? 'a year' : CAPS.lifetimeDays + ' days';
     const bits = [];
     if (!newWorkspace && r.workspace) bits.push(`Added to your key: ${r.workspace.links} of the ${r.workspace.linkLimit} links it can hold`);
-    if (exp) bits.push(newWorkspace ? `Live until ${fmtDate(exp)}; each time you open it with your key, that becomes ${span} from then` : `live until ${fmtDate(exp)}`);
+    if (exp && !newWorkspace) bits.push(`live until ${fmtDate(exp)}`);
     $('rs-expiry').hidden = !bits.length; $('rs-expiry').textContent = bits.length ? bits.join(' · ') + '.' : '';
     wsStale = true;
   }
@@ -647,7 +650,8 @@ $('make-form').addEventListener('submit', (e) => {
 });
 
 /* Choose your own name: the card's QR is made with a random code the moment the address is typed; until it has been
-   opened, it can take a name instead (POST /guest/links/:code/name, kaay.link/<name>-<four>). The QR changes. */
+   opened, it can take a name instead (POST /guest/links/:code/name, kaay.link/<name>-<four>). The QR changes; the
+   first one goes on opening the same link (linkNames.forwardName). */
 function nameShown() {
   const can = !!(lastResult && lastResult.kind === 'dynamic' && !lastResult.link.invite && live && live.r === lastResult && $('maker').classList.contains('is-live'));
   $('rs-name-btn').hidden = !can || !$('rs-name-form').hidden;
@@ -659,7 +663,7 @@ const NAME_HELP = 'Four characters are added at the end, so the address is yours
 $('rs-name-btn').addEventListener('click', () => {
   $('rs-name-form').hidden = false; $('rs-name-btn').hidden = true; $('rs-name-btn').setAttribute('aria-expanded', 'true');
   document.querySelector('#result .result-top').classList.add('is-naming');
-  nameSay(live && live.shared ? 'The QR you copied or downloaded will stop working; use the new one. ' + NAME_HELP : NAME_HELP, live && live.shared ? 'bad' : '');
+  nameSay(live && live.shared ? 'The QR you already have goes on working. ' + NAME_HELP : NAME_HELP, '');
   $('rs-name-input').focus({ preventScroll: true });
 });
 $('rs-name-cancel').addEventListener('click', () => { nameClose(); nameShown(); $('rs-name-btn').focus({ preventScroll: true }); });
@@ -823,7 +827,7 @@ function renderWorkspace(ws, revived) {
   if (!ws) { showList(); arriving = true; return; }
   $('ws-meta').innerHTML = `<b>${ws.links}</b> of ${ws.linkLimit} links${revived ? ` · <b>${plural(revived, 'link')} brought back to life</b>` : ''}`;
   const span = ws.lifetimeDays >= 360 ? 'a year' : `${Math.round(ws.lifetimeDays / 30)} months`;
-  $('ws-lifetime').textContent = `Live until ${fmtDate(ws.expiresAt)}.` + (ws.hasEmail ? ` Key email: ${ws.email}.` : '');
+  $('ws-lifetime').textContent = `Live until ${fmtDate(ws.expiresAt)}. Each time you use your key, that moves to ${span} from then. A scan does not count.` + (ws.hasEmail ? ` Key email: ${ws.email}.` : '');
   $('ws-email').textContent = ws.hasEmail ? 'Email me a new key' : 'Attach my email';
   $('ws-email-help').textContent = 'Makes a new key and emails it. The key you hold now stops working.';
   const kc = knownCode();
@@ -916,10 +920,11 @@ const ROWS = [
     value: (c) => ({ on: true, text: stripScheme(destOf(c.link)) }),
     body: (c) => `<div class="lp-goes">${field('dt-url', 'Goes to', 'type="url" inputmode="url"', destOf(c.link))}<button type="button" class="btn small" data-save="goes">Save</button></div><p class="hint" style="margin-top:6px">Every scan goes here from the moment you save. The QR does not change.</p>${rowStatus('goes')}` },
   { id: 'scans', name: 'Scans', go: 'See',
-    value: (c) => { const n = (c.a.points || []).length, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days${life > n ? ` · ${life} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
+    value: (c) => { const n = (c.a.totals && c.a.totals.events) || 0, life = c.data.lifetime.clicks; return { on: life > 0, text: life ? `${n} in the last ${c.days} days${life > n ? ` · ${life} in all` : ''} · last scan ${fmtAgo(c.data.lifetime.lastClickedAt)}` : 'None yet. Scan it once with your own phone to try it' }; },
     body: (c) => `<div id="dt-scans"></div>
       ${(c.a.recentScans || []).length ? `<div class="mini-list"><h4>The last few</h4><ul>${c.a.recentScans.slice(0, 5).map(s => `<li><span>${fmtAgo(s.at)} · ${escapeHtml(scanDevice(s))}</span><b>${escapeHtml(window.KortexViews.placeName(s.country))}</b></li>`).join('')}</ul></div>` : ''}
-      <p class="hint" style="margin:12px 0">Each scan is kept for ${c.days} days; the total is kept for good. The CSV has every scan, one per line.</p>
+      <p class="hint" style="margin:12px 0">You see the last ${c.days} days; the total is kept for good. The CSV has the same scans, one per line.</p>
+      <p class="hint" data-biz${CAPS.business ? '' : ' hidden'} style="margin:12px 0">Need more than ${c.days} days? <a href="#connect" data-from="history">Contact us</a></p>
       <div class="btn-row"><button type="button" class="btn second small" id="dt-csv">Download as CSV</button></div>${rowStatus('scans')}` },
   { id: 'qr', name: 'QR code', go: 'Open',
     value: () => ({ on: true, text: 'PNG or SVG, in your own colours' }),
@@ -1444,29 +1449,63 @@ if (featBox) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   ASK FOR A TEAM (a request a person answers)
+   FOR BUSINESS (a request a person answers: Kortex → Operate → Business inquiries)
    ══════════════════════════════════════════════════════════════════════ */
+/* Which door was used, for the request alone: one word from this list, never an address, a link or a key. */
+const DOORS = ['footer', 'history', 'link_limit', 'billing', 'legacy_plan', 'direct'];
+let bizFrom = null;
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href="#connect"]'); if (a) bizFrom = DOORS.includes(a.dataset.from) ? a.dataset.from : 'direct'; }, true);
+/* Every way to the form is on the page only while the server says it can store a request. */
+function paintBusiness() {
+  document.querySelectorAll('[data-biz]').forEach(el => { el.hidden = !CAPS.business; });
+  const sent = !$('rq-ok').hidden;
+  $('request-form').hidden = !CAPS.business || sent;
+  $('rq-off').hidden = CAPS.business !== false || sent;
+}
+function openBusiness() {
+  if (!bizFrom) { const from = new URLSearchParams(location.search).get('from'); bizFrom = DOORS.includes(from) ? from : 'direct'; }   // the console's link: kaay.link/?from=billing#connect
+  $('rq-ok').hidden = true; paintBusiness();   // a second visit is a second request
+  const back = $('rq-back'), mine = !!guestSession(); back.href = mine ? '#manage' : '#make'; back.textContent = mine ? 'Back to My links' : 'Make a QR';
+  window.scrollTo(0, 0); $('connect-h').focus({ preventScroll: true });
+}
+/* The free limit stops only the one more: everything already made goes on working, so the message leads to both ways on. */
+function limitDoors(id) {
+  const el = $(id); if (!el) return;
+  el.insertAdjacentHTML('beforeend', ` <a href="#manage">Manage links</a>${CAPS.business ? ' or <a href="#connect" data-from="link_limit">contact us</a>' : ''}.`);
+}
+function newId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('');
+}
+/* The same words sent again after a lost answer carry the same id, so the server keeps one record; changed words are a new request. */
+let bizSent = { words: '', id: '' };
 $('request-form').addEventListener('submit', async function (e) {
   e.preventDefault(); setAlert('rq-alert');
-  const btn = this.querySelector('button[type="submit"]');
-  const name = $('rq-name').value.trim(); const email = $('rq-email').value.trim(); const org = $('rq-org').value.trim();
-  if (!name || !email || !org) { setAlert('rq-alert', 'error', 'Your name, email and organisation are needed.'); return; }
+  const btn = this.querySelector('button[type="submit"]'); if (btn.disabled) return;
+  const v = (id) => $(id).value.trim();
+  const missing = [['rq-name', 'Enter your name.'], ['rq-email', 'Enter your email.'], ['rq-org', 'Enter your organisation.'], ['rq-use-case', 'Choose what you need.']].find(([id]) => !v(id));
+  const bad = missing || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('rq-email')) ? null : ['rq-email', 'That email address does not look right.']);
+  if (bad) { setAlert('rq-alert', 'error', bad[1]); $(bad[0]).focus(); return; }
+  const body = { name: v('rq-name'), email: v('rq-email'), organization: v('rq-org'), useCase: v('rq-use-case'), intent: 'business_inquiry', entryPoint: bizFrom || 'direct' };
+  const words = JSON.stringify(body);
+  if (bizSent.words !== words) bizSent = { words, id: newId() };
   btn.disabled = true; btn.textContent = 'Sending…';
+  const unsure = 'We couldn’t confirm receipt. Please try again.';
   try {
-    const res = await fetch(`${CONFIG.API_BASE}/kortex/tenants/register`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, organization: org, useCase: `Enterprise inquiry — ${$('rq-use-case').value}` })
-    });
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+    const res = await fetch(`${CONFIG.API_BASE}/kortex/tenants/register`, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, requestId: bizSent.id, website: $('rq-website').value || undefined }) }).finally(() => clearTimeout(timer));
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.error || 'Something went wrong.');
-    $('rq-ok-email').textContent = email; $('rq-ok').classList.add('show');
-    btn.textContent = 'Sent';
-  } catch (err) {
-    setAlert('rq-alert', 'error', err.message || 'Something went wrong. Please try again.');
-    btn.disabled = false; btn.textContent = 'Send inquiry';
-  }
+    if (res.ok && data.success === true) {
+      bizSent = { words: '', id: '' }; this.reset(); $('rq-ok').hidden = false; paintBusiness(); $('rq-ok').focus();
+    } else {
+      const mins = Math.ceil(Number(data.retryAfter || res.headers.get('Retry-After')) / 60);
+      setAlert('rq-alert', 'error', res.status === 429 ? `Too many requests from here. Try again in ${mins > 1 ? `${mins} minutes` : 'a while'}.` : (res.status < 500 && data.error) || unsure);
+      if (data.code === 'REQUEST_ID_REUSED') bizSent = { words: '', id: '' };
+    }
+  } catch { setAlert('rq-alert', 'error', unsure); }
+  btn.disabled = false; btn.textContent = 'Send request';
 });
-if (/^#connect/.test(location.hash)) $('team-ask').open = true;
 
 /* ── start ── */
 $('year').textContent = new Date().getFullYear();
